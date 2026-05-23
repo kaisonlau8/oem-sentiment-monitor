@@ -90,15 +90,70 @@
 
 ---
 
-## 快速开始
+## 如何开始（从 clone 到跑通）
 
-运行中枢与仪表板见 [crawler-launcher/README.md](crawler-launcher/README.md)。最短路径：
+> `node_modules` 与构建产物不入库，clone 后需自行 `npm install`。日常开发主要在 [crawler-launcher](crawler-launcher/)（运行中枢 + 仪表板）。
+
+### 前置依赖
+
+- Node.js ≥ 20
+- Docker（用于 PostgreSQL；也可用本机已有的 PG）
+- 一个 TikHub API Token（实际抓取时才需要；只看已有数据可先用占位）
+
+### 1. 克隆
+
+```bash
+git clone https://github.com/kaisonlau8/leadsHunter.git
+cd leadsHunter
+```
+
+### 2. 启动数据库（PostgreSQL :55432）
 
 ```bash
 cd crawler-launcher
-docker compose up -d postgres   # 起 PostgreSQL (:55432)
-npm install && npm run apply-schema   # 建表（幂等）
-cp .env.example .env            # 填入 TIKHUB_API_TOKEN
-npm run dev                     # 后端 :3000
-cd web && npm install && npm run dev  # 内部仪表板 :5173
+docker compose up -d postgres
 ```
+
+库名/用户/密码均为 `leadshunter`，端口 `55432`。
+
+> ⚠️ 容器名 `leadshunter-postgres` 是全局唯一的。若你**之前已用 `tikhub_importer` 起过同名容器**，这一步会报 “name already in use” 冲突——这是**正常的**，说明数据库已经在跑，直接跳过本步即可（两个子项目共用同一个 PG 实例）。
+
+### 3. 起后端（:3000）
+
+```bash
+# 仍在 crawler-launcher/ 目录
+npm install
+cp .env.example .env          # 编辑 .env 填入 TIKHUB_API_TOKEN
+npm run apply-schema          # 建表（幂等，可重复执行）
+npm run dev                   # 开发模式，热重载
+```
+
+后端默认连 `postgres://leadshunter:leadshunter@localhost:55432/leadshunter`（见 `.env`）。
+
+### 4. 起前端仪表板（:5173）
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+打开 http://localhost:5173 。
+
+> 💡 仪表板本身不存数据，所有数据都经 `/api` 代理打到后端 `:3000`。**后端没起，面板就是空的**——这不是数据丢了，先确认第 3 步在跑。
+
+### 5. 跑测试（可选）
+
+```bash
+# 在 crawler-launcher/ 目录
+npm test                      # 19 个用例（单元 + 集成）
+```
+
+集成测试需要数据库可达；不可达时整组自动跳过。
+
+### 其它子项目
+
+- **离线导入历史 JSON** → 见 [tikhub_importer/README.md](tikhub_importer/README.md)
+- **API 样本与字段设计** → 见 [tikhub_search_validation/README.md](tikhub_search_validation/README.md)
+
+更细的 API 列表、数据库表、Docker 一键部署见 [crawler-launcher/README.md](crawler-launcher/README.md)。

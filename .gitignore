@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 
+# 压缩包（样本目录已是解压态，不提交冗余 zip）
+*.zip
+
 # Env / secrets（保留 .env.example 模板）
 .env
 .env.local
