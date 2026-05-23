@@ -92,57 +92,63 @@
 
 ## 如何开始（从 clone 到跑通）
 
-> `node_modules` 与构建产物不入库，clone 后需自行 `npm install`。日常开发主要在 [crawler-launcher](crawler-launcher/)（运行中枢 + 仪表板）。
+> **部署/运行统一用 Docker Compose**（postgres + 后端 + 前端三件套一把起，已配 `restart: unless-stopped`）。**不要在服务器上手跑 `npm run dev` / `vite`**——手跑进程没守护，终端关闭或机器重启后会挂，导致 nginx 502。详细运维见 [crawler-launcher/README.md](crawler-launcher/README.md#4-启动服务部署唯一方式docker-compose)。
 
 ### 前置依赖
 
-- Node.js ≥ 20
-- Docker（用于 PostgreSQL；也可用本机已有的 PG）
-- 一个 TikHub API Token（实际抓取时才需要；只看已有数据可先用占位）
+- Docker（含 Compose v2）
+- 一个 TikHub API Token（实际抓取时才需要；只看已有数据可先留空）
+- Node.js ≥ 20（**仅本地开发/跑测试需要**，compose 部署不需要装）
 
 ### 1. 克隆
 
 ```bash
 git clone https://github.com/kaisonlau8/leadsHunter.git
-cd leadsHunter
+cd leadsHunter/crawler-launcher
 ```
 
-### 2. 启动数据库（PostgreSQL :55432）
+### 2. 配置环境变量
 
 ```bash
-cd crawler-launcher
-docker compose up -d postgres
-```
-
-库名/用户/密码均为 `leadshunter`，端口 `55432`。
-
-> ⚠️ 容器名 `leadshunter-postgres` 是全局唯一的。若你**之前已用 `tikhub_importer` 起过同名容器**，这一步会报 “name already in use” 冲突——这是**正常的**，说明数据库已经在跑，直接跳过本步即可（两个子项目共用同一个 PG 实例）。
-
-### 3. 起后端（:3000）
-
-```bash
-# 仍在 crawler-launcher/ 目录
-npm install
 cp .env.example .env          # 编辑 .env 填入 TIKHUB_API_TOKEN
-npm run apply-schema          # 建表（幂等，可重复执行）
-npm run dev                   # 开发模式，热重载
 ```
 
-后端默认连 `postgres://leadshunter:leadshunter@localhost:55432/leadshunter`（见 `.env`）。
-
-### 4. 起前端仪表板（:5173）
+### 3. 一键启动（compose）
 
 ```bash
-cd web
-npm install
-npm run dev
+docker compose up -d --build
 ```
 
-打开 http://localhost:5173 。
+| 服务 | 容器名 | 端口 | 说明 |
+|------|--------|------|------|
+| PostgreSQL | leadshunter-postgres | 55432 | 数据库（库名/用户/密码均为 `leadshunter`）|
+| server | leadshunter-server | 3000 | 后端 API |
+| web | leadshunter-web | 5173 | 前端仪表板（容器内 nginx 托管构建产物，`/api/` 转发到 server）|
 
-> 💡 仪表板本身不存数据，所有数据都经 `/api` 代理打到后端 `:3000`。**后端没起，面板就是空的**——这不是数据丢了，先确认第 3 步在跑。
+> ⚠️ 容器名 `leadshunter-postgres` 全局唯一。若**之前已用 `tikhub_importer` 起过同名容器**，compose 会自动复用，无需处理。
 
-### 5. 跑测试（可选）
+### 4. 初始化表结构（仅首次部署需要）
+
+```bash
+docker compose exec server node server/db/apply-schema.mjs
+```
+
+幂等，可重复执行；含旧库兼容迁移。打开 http://localhost:5173 （或线上域名）即可使用。
+
+> 💡 仪表板本身不存数据，所有数据经 `/api` 打到后端。面板为空通常是后端/库未就绪，先 `docker compose ps` 看三个容器是否都 Up。
+
+### 本地开发（可选，仅本机调试，勿用于服务器）
+
+需要热更调试时，可只用 compose 起 PG，前后端在本机手跑：
+
+```bash
+docker compose up -d postgres                 # 只起数据库
+npm install && npm run apply-schema           # 建表
+npm run dev                                    # 后端 :3000，热重载
+cd web && npm install && npm run dev           # 前端 :5173（另开终端）
+```
+
+### 跑测试（可选）
 
 ```bash
 # 在 crawler-launcher/ 目录
