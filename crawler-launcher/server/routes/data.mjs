@@ -2,7 +2,8 @@
  * 数据查询路由
  */
 
-import { query } from '../db/pool.mjs';
+import { query, one, oneOrNull } from '../db/pool.mjs';
+import { jsonb, toTs } from '../../shared/utils.mjs';
 
 export default async function dataRoutes(fastify) {
   // 账号列表
@@ -26,11 +27,12 @@ export default async function dataRoutes(fastify) {
 
   // 内容列表
   fastify.get('/api/contents', async (req) => {
-    const { platform, content_type, keyword, limit = '20', offset = '0' } = req.query;
+    const { id, platform, content_type, keyword, limit = '20', offset = '0' } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
 
+    if (id) { conditions.push(`id = $${idx++}`); values.push(id); }
     if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
     if (content_type) { conditions.push(`content_type = $${idx++}`); values.push(content_type); }
     if (keyword) { conditions.push(`(title ilike $${idx++} or body ilike $${idx++} or source_keyword ilike $${idx++})`); values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`); }
@@ -45,13 +47,21 @@ export default async function dataRoutes(fastify) {
   });
 
   // 评论列表
+  // 额外过滤（为「评论→线索」Agent 增量处理而加）：
+  //   content_id  只看某帖子下的评论
+  //   since        只看 published_at 晚于该时间的评论（ISO 或时间戳）
+  //   has_lead     'false' = 只看尚未生成线索的评论；'true' = 只看已生成的
   fastify.get('/api/comments', async (req) => {
-    const { platform, limit = '20', offset = '0' } = req.query;
+    const { platform, content_id, since, has_lead, limit = '20', offset = '0' } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
 
     if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
+    if (content_id) { conditions.push(`content_id = $${idx++}`); values.push(content_id); }
+    if (since) { conditions.push(`published_at >= $${idx++}`); values.push(toTs(since)); }
+    if (has_lead === 'false') { conditions.push(`not exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
+    if (has_lead === 'true') { conditions.push(`exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
 
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const limitVal = Math.min(parseInt(limit, 10), 100);
@@ -86,5 +96,73 @@ export default async function dataRoutes(fastify) {
     const rows = await query(`select * from leads where id = $1`, [req.params.id]);
     if (!rows[0]) throw fastify.httpErrors.notFound('lead not found');
     return rows[0];
+  });
+
+  // 写入/更新线索（评论→线索 Agent 落库入口，按 (platform, lead_key) 幂等 upsert）
+  // body: { platform*, lead_key?, source_comment_id, source_content_id, commenter_account_id,
+  //         city, own_brand, own_series, competitor_brand, competitor_series,
+  //         intent_level, judgement, next_action, captured_at, monitoring_batch, raw }
+  // lead_key 缺省时取 source_comment_id（保证「一条评论一条线索」的幂等）。
+  fastify.post('/api/leads', async (req) => {
+    const b = req.body ?? {};
+    if (!b.platform) throw fastify.httpErrors.badRequest('platform is required');
+    const leadKey = b.lead_key || b.source_comment_id;
+    if (!leadKey) throw fastify.httpErrors.badRequest('lead_key or source_comment_id is required');
+
+    try {
+      return await one(
+        `insert into leads
+           (platform, lead_key, source_content_id, source_comment_id, commenter_account_id,
+            city, own_brand, own_series, competitor_brand, competitor_series,
+            intent_level, judgement, next_action, captured_at, monitoring_batch, raw)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+         on conflict (platform, lead_key) do update set
+           source_content_id = coalesce(excluded.source_content_id, leads.source_content_id),
+           source_comment_id = coalesce(excluded.source_comment_id, leads.source_comment_id),
+           commenter_account_id = coalesce(excluded.commenter_account_id, leads.commenter_account_id),
+           city = coalesce(excluded.city, leads.city), own_brand = coalesce(excluded.own_brand, leads.own_brand),
+           own_series = coalesce(excluded.own_series, leads.own_series),
+           competitor_brand = coalesce(excluded.competitor_brand, leads.competitor_brand),
+           competitor_series = coalesce(excluded.competitor_series, leads.competitor_series),
+           intent_level = coalesce(excluded.intent_level, leads.intent_level),
+           judgement = coalesce(excluded.judgement, leads.judgement),
+           next_action = coalesce(excluded.next_action, leads.next_action),
+           captured_at = coalesce(excluded.captured_at, leads.captured_at),
+           monitoring_batch = coalesce(excluded.monitoring_batch, leads.monitoring_batch),
+           raw = excluded.raw
+         returning *`,
+        [
+          b.platform, leadKey, b.source_content_id ?? null, b.source_comment_id ?? null, b.commenter_account_id ?? null,
+          b.city ?? null, b.own_brand ?? null, b.own_series ?? null, b.competitor_brand ?? null, b.competitor_series ?? null,
+          b.intent_level ?? null, b.judgement ?? null, b.next_action ?? null, toTs(b.captured_at), b.monitoring_batch ?? null,
+          jsonb(b.raw ?? b),
+        ],
+      );
+    } catch (e) {
+      // 外键非法（source_comment_id / content_id / account_id 不存在）等
+      if (e.code === '23503' || e.code === '22P02') throw fastify.httpErrors.badRequest(e.detail || e.message);
+      throw e;
+    }
+  });
+
+  // 按 id 局部更新线索
+  fastify.put('/api/leads/:id', async (req) => {
+    const b = req.body ?? {};
+    const row = await oneOrNull(
+      `update leads set
+         city = coalesce($1, city), own_brand = coalesce($2, own_brand), own_series = coalesce($3, own_series),
+         competitor_brand = coalesce($4, competitor_brand), competitor_series = coalesce($5, competitor_series),
+         intent_level = coalesce($6, intent_level), judgement = coalesce($7, judgement),
+         next_action = coalesce($8, next_action), monitoring_batch = coalesce($9, monitoring_batch),
+         raw = coalesce($10, raw)
+       where id = $11 returning *`,
+      [
+        b.city ?? null, b.own_brand ?? null, b.own_series ?? null, b.competitor_brand ?? null, b.competitor_series ?? null,
+        b.intent_level ?? null, b.judgement ?? null, b.next_action ?? null, b.monitoring_batch ?? null,
+        b.raw === undefined ? null : jsonb(b.raw), req.params.id,
+      ],
+    );
+    if (!row) throw fastify.httpErrors.notFound('lead not found');
+    return row;
   });
 }

@@ -1,0 +1,290 @@
+# 移交文档：评论 → 线索分析 Agent
+
+> 接收人：Jeff　|　移交人：线索猎手后端　|　更新日期：2026-05-24
+> 目标：在现有「线索猎手」数据底座上，构建**评论 → 线索**的 LLM Agent 应用。
+
+---
+
+## 0. TL;DR（先读这段）
+
+- **线上地址**：https://controlpanel-leadshunter.41box.com/ （前端仪表板）
+- **API 基址**：`https://controlpanel-leadshunter.41box.com/api` （与前端**同域**，HTTPS 已就绪，CORS 全开 `origin:true`）
+- **你的输入**：`GET /api/comments` —— 已有 **61 条真实评论**（小红书购车场景）。
+- **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
+- **现状**：系统**已内置**一套评论→线索流水线，但意向判定是**占位级关键词规则**（命中"想买/订车"才算"强"），这正是你要用 LLM 替换的部分。
+- **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
+- **唯一未决硬项**：🔴 全站无鉴权且 `/api/config/*`、postgres 端口公网可达，**上线前必须处理**。详见 [§5 第 5 条]。
+
+---
+
+## 1. 系统是什么 / 数据怎么流
+
+线索猎手 = 调 TikHub 抓抖音/小红书公域数据 → 落 PostgreSQL → 提供 REST API + Vue 仪表板。面向运营自用，**不是给客户的系统**。
+
+```
+TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
+        │
+        ▼
+  accounts(账号) ── contents(笔记/视频) ── comments(评论)   ← 原始公域数据
+        │
+        ▼  ★ 你的 Agent 接管这一段 ★
+   [评论意向分析]  现状=关键词规则(占位)  目标=LLM Agent
+        │
+        ▼
+      leads(线索)   intent_level / judgement / next_action ...
+```
+
+- 抓取/写库是**内部流水线**（`server/services/task-engine.mjs` + `shared/upserts.mjs`），你**不需要**碰抓取。
+- 你只需：**读 comments（+关联的 content/account 上下文）→ LLM 分析 → 写 leads**。
+
+---
+
+## 2. 部署与运维（你大概率不用动，但要知道）
+
+- 运行方式：服务器 `~/leadsHunter/crawler-launcher` 下 **Docker Compose**（`postgres` + `server` + `web` 三容器，已配 `restart: unless-stopped`）。
+- **禁止**在服务器上手跑 `npm run dev` / `vite`（手跑进程没守护，重启即挂 → nginx 502）。
+- 请求链路：Cloudflare(HTTPS) → 主机 nginx:80 → web 容器(5173) → `/api/` 转发到 server 容器(3000) → postgres。
+- 常用命令：`docker compose ps` / `docker compose logs -f server` / `docker compose up -d --build`。
+- 数据库：容器内 `postgres:5432`，宿主机映射 `localhost:55432`，库/用户/密码均为 `leadshunter`。
+
+---
+
+## 3. 可用接口清单（✅=Agent 可直接用）
+
+基址统一：`https://controlpanel-leadshunter.41box.com/api`
+
+### 3.1 数据读取（你的主要入口）
+
+| 方法 | 路径 | 用途 | Agent |
+|------|------|------|:----:|
+| GET | `/api/comments?platform=&content_id=&since=&has_lead=&limit=&offset=` | 评论列表（**输入源**）| ✅ |
+| GET | `/api/contents?id=&platform=&content_type=&keyword=&limit=&offset=` | 内容/笔记列表（评论所在帖子的上下文）| ✅ |
+| GET | `/api/accounts?platform=&keyword=&limit=&offset=` | 账号列表（评论者身份）| ✅ |
+| GET | `/api/leads?platform=&intent_level=&limit=&offset=` | 线索列表（**看已有产出/参考样例**）| ✅ |
+| GET | `/api/leads/:id` | 线索详情 | ✅ |
+
+- 所有列表返回 `{ rows: [...], total: <int> }`，分页用 `limit`（默认 20，**上限 100**）+ `offset`。
+- `platform` 取值实际为 **`xhs`**（小红书）/ `douyin`，**不是** `xiaohongshu`。务必用 `xhs` 过滤。
+- **增量处理过滤（新增）**：
+  - `/api/comments?has_lead=false` → **只取尚未生成线索的评论**（你的待处理队列）；`has_lead=true` 反之。
+  - `/api/comments?content_id=<UUID>` → 某帖子下的全部评论；`since=<ISO时间>` → 增量取新评论。
+  - `/api/contents?id=<UUID>` → 按评论的 `content_id` 直查所在帖子（取标题/正文/URL 作上下文）。
+
+### 3.1b 写入与智能层（✅ 已补齐，Agent 纯 API 闭环）
+
+| 方法 | 路径 | 用途 | Agent |
+|------|------|------|:----:|
+| POST | `/api/leads` | **写入/更新线索**，按 `(platform, lead_key)` 幂等 upsert | ✅ |
+| PUT | `/api/leads/:id` | 按 id 局部更新线索 | ✅ |
+| POST | `/api/annotations` | **写回分析结果**，按 `(subject_table,subject_id,task_type,model,prompt_version)` 幂等 upsert | ✅ |
+| GET | `/api/annotations?subject_table=&subject_id=&task_type=&model=&prompt_version=` | 读回分析结果 | ✅ |
+| GET | `/api/llm-jobs?status=pending&job_type=&subject_table=` | 拉取待办分析任务（按优先级/时间排序）| ✅ |
+| PATCH | `/api/llm-jobs/:id` | 认领/完结任务（`status`: running/done/failed/skipped）| ✅ |
+
+**`POST /api/leads` body 示例：**
+
+```bash
+curl -X POST https://controlpanel-leadshunter.41box.com/api/leads \
+  -H "Content-Type: application/json" \
+  -d '{
+    "platform": "xhs",
+    "source_comment_id": "c1a909f9-abe1-4ae8-b68c-4937b9f6dce5",
+    "source_content_id": "6ba063e6-b853-4a74-9c45-4a4269f0923a",
+    "intent_level": "强",
+    "judgement": "询问首付/月供，购车意向明确，建议私信报价。",
+    "next_action": "私信报价 + 邀约到店",
+    "city": "武汉", "own_brand": "智己", "own_series": "LS6",
+    "raw": { "comment_text": "老哥，这款车首付大概多少钱？月供怎么算？" }
+  }'
+# lead_key 缺省时自动取 source_comment_id（一条评论一条线索，幂等可重跑）
+```
+
+**`POST /api/annotations` body 示例：**
+
+```bash
+curl -X POST https://controlpanel-leadshunter.41box.com/api/annotations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "subject_table": "comments",
+    "subject_id": "c1a909f9-abe1-4ae8-b68c-4937b9f6dce5",
+    "task_type": "comment_intent",
+    "model": "deepseek-v3.2",
+    "prompt_version": "v2-llm-20260524",
+    "summary": "高意向购车评论",
+    "tags": ["询价", "首付", "月供"],
+    "confidence": 0.92,
+    "result": { "intent_level": "强", "city": "武汉" }
+  }'
+```
+
+### 3.2 统计 / 健康
+
+| 方法 | 路径 | 说明 | Agent |
+|------|------|------|:----:|
+| GET | `/api/health` | 健康检查 `{status:"ok"}` | ✅ |
+| GET | `/api/stats/overview` | 各表计数（accounts/contents/comments/leads/tasks）| ✅ |
+| GET | `/api/stats/trend?days=7` | 趋势 | ◯ |
+| GET | `/api/api-usage?days=7` | TikHub 调用统计 | ◯ |
+
+### 3.3 任务 / 配置（抓取与运营用，**Agent 基本用不到**）
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET/POST | `/api/tasks`、`PATCH/DELETE /api/tasks/:id` | 抓取任务管理 |
+| GET/POST | `/api/crawl/status`、`/api/crawl/run`、`/api/crawl/cancel` | 即时抓取 |
+| GET/PUT | `/api/config/tikhub-token`、`/api/config/rpm` | TikHub Token / 速率（⚠️ 公网可写，见 §5）|
+| CRUD | `/api/config/competitors`、`/api/config/keywords`、`/api/config/schedules` | 竞品/关键词/定时 |
+
+> ❌ **不存在**的写接口（你最需要却没有的）：`POST/PUT /api/leads`、`/api/comments`、`/api/llm-jobs`、`/api/annotations`。见 [§5]。
+
+### 3.4 实测连通结果（2026-05-24，经线上 HTTPS 域名）
+
+```
+GET /                       -> 200   前端
+GET /api/health             -> 200
+GET /api/stats/overview     -> 200   {accounts:135, contents:73, comments:61, leads:5}
+GET /api/comments?limit=1   -> 200
+GET /api/contents?limit=1   -> 200
+GET /api/accounts?limit=1   -> 200
+GET /api/leads?limit=1      -> 200
+GET /api/tasks?limit=1      -> 200
+GET /api/api-usage?days=1   -> 200
+```
+全部连通，前端与 API 已统一在同一域名下。
+
+---
+
+## 4. 数据模型（你会用到的字段）
+
+### 4.1 `comments`（输入）—— `GET /api/comments` 真实样本
+
+```jsonc
+{
+  "id": "c1a909f9-...",                 // 内部 UUID（写 lead 时作 source_comment_id）
+  "platform": "xhs",
+  "platform_comment_id": "664c76b2...", // 平台原始评论 ID
+  "content_id": "6ba063e6-...",         // 所属内容(帖子) UUID → 关联 contents
+  "parent_comment_id": null,            // 楼中楼父评论
+  "author_account_id": "d2101e8a-...",  // 评论者 → 关联 accounts
+  "comment_type": "comment",
+  "body": "老哥，这款车首付大概多少钱？月供怎么算？",  // ★ 评论正文(分析主体)
+  "like_count": null, "reply_count": null,
+  "published_at": "2026-05-20T16:06:42.000Z",
+  "raw_latest": {                       // ★ 原始字段，含昵称等列上没有的信息
+    "commenter": "小红书看车党",         // 评论者昵称（列上没有，只能从这取）
+    "commenter_id": "5a123f11...",
+    "parent_note_id": "6a033e32..."
+  },
+  "first_seen_at": "...", "last_seen_at": "..."
+}
+```
+
+**注意**：接口是 `select *`，**不带 join**。评论者昵称只在 `raw_latest.commenter`；帖子标题/链接需另查 `contents`（但见 §5 第 4 条：`/api/contents` 不支持按 `content_id` 直查）。
+
+### 4.2 `leads`（输出目标）—— 已有线索样本（内部流水线产出）
+
+```jsonc
+{
+  "platform": "xhs",
+  "lead_key": "6a05e1d4..._664c76b2...",  // ★ 去重键 = {帖子ID}_{评论ID}，(platform,lead_key) 唯一
+  "source_content_id": "...", "source_comment_id": "...", "commenter_account_id": "...",
+  "city": "武汉",
+  "own_brand": "智己", "own_series": "LS6",
+  "competitor_brand": "...", "competitor_series": "多车系",
+  "intent_level": "强",                    // ★ 意向等级（现状：关键词规则；目标：你的 LLM 判定）
+  "judgement": "客户直接询问交易要素[多少钱,月供,首付]，意向等级判定为强，建议私信。", // ★ 判定理由
+  "next_action": null,                     // 下一步动作（现状为空，可由 Agent 填）
+  "captured_at": "...", "monitoring_batch": "2026-05-20",
+  "raw": { /* 含 comment_text, source_post_title, source_post_url, commenter_nickname ... */ }
+}
+```
+
+> 这条样本就是「评论→线索」的**黄金范例**：把上面那条"首付/月供"评论判成"强意向"。你的 Agent 应产出同构结果。`raw` 里冗余保存了 comment_text / 帖子标题 / 帖子 URL / 昵称，便于下游飞书交付，建议沿用。
+
+### 4.3 智能层（已建表、**无 API**、为 LLM 预留）
+
+- `llm_jobs`：分析任务队列。字段 `job_type, subject_table, subject_id, status(pending/...), model, prompt_version, input_hash`。task-engine 抓取时会为评论创建 `pending` job（`createLlmJobs:true, promptVersion:'v1'`），**但没有 worker 消费**。
+- `llm_annotations`：分析结果。字段 `subject_table, subject_id, task_type, model, prompt_version, summary, tags text[], confidence numeric, result jsonb`，唯一键 `(subject_table, subject_id, task_type, model, prompt_version)` —— **天然支持幂等 upsert + 多模型/多版本对比**。
+
+> 架构意图很清楚：**评论→`llm_jobs`(待办)→Agent 分析→`llm_annotations`(结果)→提炼成 `leads`**。你的 Agent 正好填这条空链路。
+
+---
+
+## 5. ⚠️ 重大缺陷与接口缺失（务必先看）
+
+| # | 问题 | 状态 | 说明 |
+|---|------|------|------|
+| 1 | `leads` 无写接口 | ✅ **已修复** | 已新增 `POST /api/leads`（按 `(platform,lead_key)` upsert）+ `PUT /api/leads/:id`。见 §3.1b |
+| 2 | 智能层 `llm_jobs`/`llm_annotations` 零 API | ✅ **已修复** | 已新增 `GET/PATCH /api/llm-jobs`、`POST/GET /api/annotations`。见 §3.1b |
+| 4 | `/api/comments` 过滤太弱 | ✅ **已修复** | 已加 `content_id`/`since`/`has_lead` 过滤，`/api/contents` 加 `id` 过滤。增量闭环可行 |
+| 3 | 现有意向判定是占位关键词规则 | ⚠️ **待你替换** | `intent_level` 仅靠命中"想买/订车"（`shared/tikhub-api.mjs:353/397`）。这是 Agent 的核心价值；现有 5 条 leads 仅供参考结构 |
+| 5 | **全站无鉴权 + 公网可写配置** | 🔴 **未解决（需决策）** | 任何人可读全部数据，且 `PUT /api/config/tikhub-token` 公网可改 Token；postgres `55432` 也对公网开放。**上线前必须加鉴权**或限制到内网 |
+| 6 | platform 值不一致 | ℹ️ 注意 | 存的是 `xhs`，抓取参数却用 `xiaohongshu`。过滤一律用 `xhs`/`douyin` |
+| 7 | server 日志告警 `"root path /app/web/dist must exist"` | ℹ️ 无害 | 前端由 web 容器托管，可忽略 |
+
+> 缺陷 1/2/4 已由移交人补齐并上线（见 §3.4 实测）。**剩下缺陷 5（鉴权）是上线前唯一硬性安全项**，需产品/运维决策：Agent 用哪种凭证调 API、`/api/config/*` 与 DB 端口是否收敛到内网。
+
+---
+
+## 6. Agent 开发建议
+
+### 6.1 推荐架构（与现有智能层对齐）
+
+```
+拉取  GET /api/comments (+contents/accounts 补上下文)
+  └─ 增量游标：用 published_at / first_seen_at + offset 翻页；建议自存「已处理 comment_id」
+分析  LLM 单条/批量判定 → {intent_level, judgement, next_action, city, brand...}
+落库  ① 结果写 llm_annotations(subject_table='comments', subject_id=comment.id)  ← 幂等、可多版本
+      ② 达标线索提炼成 leads（lead_key = {帖子ID}_{评论ID}，upsert 去重）
+```
+
+- **幂等键**：annotations 用 `(subject_table,subject_id,task_type,model,prompt_version)`；leads 用 `(platform,lead_key)`。重跑不会重复，换 prompt_version 可 A/B。
+- **批处理**：评论短，建议一次喂 10–30 条做批量分类，降本提速。
+
+### 6.2 Prompt 设计（直接复用现有产出口径）
+
+让输出对齐现有 `leads` 字段，下游飞书交付零改造：
+
+- `intent_level`：枚举 **强 / 中 / 弱**（沿用中文，与现有数据一致）。
+- `judgement`：一句话中文理由（参考样例："客户直接询问交易要素[…]，意向等级判定为强，建议私信。"）。
+- `next_action`：现状为空，建议 Agent 补（如"私信报价/邀约到店/留资跟进"）。
+- 结构化抽取：`city / own_brand / own_series / competitor_brand / competitor_series`（购车场景关键维度）。
+- 输入给模型：评论正文 `body` + 帖子标题/正文（`contents.title/body`）+ 评论者昵称（`raw_latest.commenter`）。**帖子上下文对判定意向很关键**（同一句话在不同帖子下意向不同）。
+
+### 6.3 意向判定要点（业务）
+
+- 现有规则只看"想买/订车"，漏召严重。高意向信号还包括：**询价（首付/月供/落地价）、问库存/现车、约试驾、问门店地址、对比竞品**——样例那条"首付/月供"就属此类。
+- 建议让模型给 `confidence`（写入 `llm_annotations.confidence`），低置信走人工复核。
+
+### 6.4 落库方式（✅ 纯 API 已就绪）
+
+写接口已上线，**全程走 API 即可，无需直连 DB**：
+
+```
+1) 拉待办  GET  /api/llm-jobs?status=pending&subject_table=comments
+   或直接   GET  /api/comments?platform=xhs&has_lead=false      ← 未生成线索的评论
+2) 补上下文 GET /api/contents?id=<comment.content_id>           ← 帖子标题/正文/URL
+3) LLM 分析
+4) 写结果  POST /api/annotations  (subject_table='comments', subject_id=<comment.id>)
+5) 提炼线索 POST /api/leads       (source_comment_id=<comment.id>, 不传 lead_key 则自动用它)
+6) 标记完成 PATCH /api/llm-jobs/:id  {status:'done'}            ← 若走 llm-jobs 队列
+```
+
+- 全部写接口幂等，重跑安全；换 `prompt_version` 可与旧结果并存做 A/B。
+- 直连 DB（`localhost:55432`，库 `leadshunter`）仅作应急联调备选，参考 `shared/upserts.mjs`。
+
+### 6.5 模型与成本
+
+- 本仓库 server 侧暂无 LLM SDK 依赖；Agent 可独立部署（Python/Node 皆可），只通过上面 API 与数据层交互。
+- `llm_jobs.model` / `llm_annotations.model` / `prompt_version` 字段已就绪，务必每次写清，便于成本归因与回归对比。
+
+---
+
+## 7. 联系与交接清单
+
+- [x] 缺陷 1/2/4 写接口/过滤已补齐并上线（见 §3.1b、§3.4）
+- [ ] 缺陷 5 鉴权方案确认（Agent 用哪种凭证调 API；`/api/config/*` 与 DB 端口是否收敛内网）— **唯一硬性遗留**
+- [ ] Agent 部署位置（同服务器 / 独立机），及其访问 DB/API 的网络与凭证
+- [ ] prompt_version 命名约定（建议 `v2-llm-<date>` 起步，区别于占位的 `v1`）
+
+代码参考：`shared/upserts.mjs`（leads/llm 写法）、`shared/tikhub-api.mjs:353`（占位规则待替换）、`server/routes/data.mjs`（读接口实现）、`shared/schema.sql`（全表结构）。

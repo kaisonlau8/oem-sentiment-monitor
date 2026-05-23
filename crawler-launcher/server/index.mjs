@@ -11,6 +11,7 @@ import taskRoutes from './routes/tasks.mjs';
 import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
 import configRoutes from './routes/config.mjs';
+import intelligenceRoutes from './routes/intelligence.mjs';
 import { startScheduler } from './services/scheduler.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,7 @@ await app.register(taskRoutes);
 await app.register(dataRoutes);
 await app.register(statsRoutes);
 await app.register(configRoutes);
+await app.register(intelligenceRoutes);
 
 // 健康检查
 app.get('/api/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
