@@ -1,0 +1,65 @@
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: '/api',
+  timeout: 30_000,
+});
+
+export default api;
+
+// ---- 任务 ----
+export const fetchTasks = (params?: Record<string, string>) => api.get('/tasks', { params });
+export const createTask = (data: { task_type: string; params: Record<string, any> }) => api.post('/tasks', data);
+export const fetchTask = (id: number) => api.get(`/tasks/${id}`);
+export const updateTask = (id: number, action: string) => api.patch(`/tasks/${id}`, { action });
+export const deleteTask = (id: number) => api.delete(`/tasks/${id}`);
+export const fetchTaskLogs = (id: number, params?: Record<string, string>) => api.get(`/tasks/${id}/logs`, { params });
+export const fetchTaskStats = (id: number) => api.get(`/tasks/${id}/stats`);
+export const fetchCrawlStatus = () => api.get('/crawl/status');
+export const crawlRun = (data: { task_type: string; params: Record<string, any> }) => api.post('/crawl/run', data);
+export const crawlCancel = (taskId: number) => api.post('/crawl/cancel', { task_id: taskId });
+
+// ---- 数据 ----
+export const fetchAccounts = (params?: Record<string, string>) => api.get('/accounts', { params });
+export const fetchContents = (params?: Record<string, string>) => api.get('/contents', { params });
+export const fetchComments = (params?: Record<string, string>) => api.get('/comments', { params });
+export const fetchLeads = (params?: Record<string, string>) => api.get('/leads', { params });
+export const fetchLead = (id: string) => api.get(`/leads/${id}`);
+
+// ---- 统计 ----
+export const fetchOverview = () => api.get('/stats/overview');
+export const fetchTrend = (days?: number) => api.get('/stats/trend', { params: { days } });
+export const fetchApiUsage = (days?: number) => api.get('/api-usage', { params: { days } });
+
+// ---- 系统 ----
+export const fetchHealth = () => api.get('/health');
+
+// ---- 竞品配置 ----
+export const fetchCompetitors = (params?: Record<string, string>) => api.get('/config/competitors', { params });
+export const createCompetitor = (data: { platform: string; platform_account_id: string; nickname?: string; group_name?: string; notes?: string }) => api.post('/config/competitors', data);
+export const updateCompetitor = (id: number, data: { nickname?: string; group_name?: string; notes?: string }) => api.put(`/config/competitors/${id}`, data);
+export const deleteCompetitor = (id: number) => api.delete(`/config/competitors/${id}`);
+export const importCompetitors = (data: { platform: string; items: { id: string; nickname?: string; group_name?: string }[] }) => api.post('/config/competitors/import', data);
+export const fetchCompetitorGroups = () => api.get('/config/competitors/groups');
+
+// ---- 关键词 ----
+export const fetchKeywords = (params?: Record<string, string>) => api.get('/config/keywords', { params });
+export const createKeyword = (data: { keyword: string; group_name?: string; platform?: string; notes?: string }) => api.post('/config/keywords', data);
+export const updateKeyword = (id: number, data: { keyword?: string; group_name?: string; platform?: string; notes?: string }) => api.put(`/config/keywords/${id}`, data);
+export const deleteKeyword = (id: number) => api.delete(`/config/keywords/${id}`);
+export const fetchKeywordGroups = () => api.get('/config/keywords/groups');
+
+// ---- 定时任务 ----
+export const fetchSchedules = () => api.get('/config/schedules');
+export const createSchedule = (data: { name: string; cron: string; enabled?: boolean; task_template: { task_type: string; params: Record<string, any> } }) => api.post('/config/schedules', data);
+export const updateSchedule = (id: number, data: { name?: string; cron?: string; task_template?: { task_type: string; params: Record<string, any> } }) => api.put(`/config/schedules/${id}`, data);
+export const deleteSchedule = (id: number) => api.delete(`/config/schedules/${id}`);
+export const toggleSchedule = (id: number) => api.patch(`/config/schedules/${id}/toggle`);
+
+// ---- TikHub Token ----
+export const fetchTikhubToken = () => api.get('/config/tikhub-token');
+export const updateTikhubToken = (token: string) => api.put('/config/tikhub-token', { token });
+
+// ---- 速率限制 ----
+export const fetchRpm = () => api.get('/config/rpm');
+export const updateRpm = (rpm: number) => api.put('/config/rpm', { rpm });

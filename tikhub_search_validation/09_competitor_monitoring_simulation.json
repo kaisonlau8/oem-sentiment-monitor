@@ -1,0 +1,438 @@
+{
+  "simulation_meta": {
+    "generated_at": "2026-05-20T16:51:51.045Z",
+    "competitor_sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+    "competitor_nickname": "武汉兵哥二手车批发商城",
+    "posts_scanned_count": 2,
+    "total_comments_fetched": 40,
+    "potential_leads_identified": 1
+  },
+  "competitor_profile": {
+    "sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+    "nickname": "武汉兵哥二手车批发商城",
+    "enterprise_verify_reason": "兵哥哥二手车（武汉）有限公司"
+  },
+  "scanned_posts": [
+    {
+      "post_id": "7599969249743245809",
+      "title": "兵哥二手车搬家啦 #二手车 #搬家",
+      "publish_time": "2026-01-27T09:22:15.000Z",
+      "statistics": {
+        "recommend_count": 30,
+        "comment_count": 207,
+        "digg_count": 2937,
+        "admire_count": 0,
+        "play_count": 0,
+        "share_count": 55,
+        "collect_count": 236
+      },
+      "author": {
+        "nickname": "武汉兵哥二手车批发商城",
+        "sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+        "enterprise_verify": "兵哥哥二手车（武汉）有限公司"
+      }
+    },
+    {
+      "post_id": "7598042940711321585",
+      "title": "你18岁的照片还在吗 #18岁 #找一张18岁的照片",
+      "publish_time": "2026-01-22T04:47:11.000Z",
+      "statistics": {
+        "recommend_count": 2,
+        "comment_count": 227,
+        "digg_count": 863,
+        "admire_count": 0,
+        "play_count": 0,
+        "share_count": 5,
+        "collect_count": 37
+      },
+      "author": {
+        "nickname": "武汉兵哥二手车批发商城",
+        "sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+        "enterprise_verify": "兵哥哥二手车（武汉）有限公司"
+      }
+    }
+  ],
+  "leads_identified": [
+    {
+      "lead_key": "7599969249743245809_7616739675454079771",
+      "captured_at": "2026-05-20T16:51:48.687Z",
+      "city": "武汉",
+      "own_brand": "智己",
+      "own_series": "LS6",
+      "competitor_brand": "兵哥二手车",
+      "competitor_series": "多车系",
+      "source_post_id": "7599969249743245809",
+      "source_post_title": "兵哥二手车搬家啦 #二手车 #搬家",
+      "source_post_url": "https://www.douyin.com/video/7599969249743245809",
+      "commenter_nickname": "阿虎",
+      "commenter_sec_uid": "MS4wLjABAAAAFp8_HoK2zPUwdq05dYul2pRQPLGgMEXv0P5HBLTboznRgScdtvl7BLlFDFJ9ZO4F",
+      "comment_text": "看了你视频，报的都是很便宜的价格，感觉你的收车团队好强大[呲牙]",
+      "comment_time": "2026-03-13T14:00:03.000Z",
+      "intent_level": "强",
+      "judgement": "客户直接询问交易要素 [价格]，意向等级判定为强，建议立即跟进。",
+      "monitoring_batch": "2026-05-20"
+    }
+  ],
+  "all_comments_sample": [
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7640795735445013305",
+      "text": "兵哥靠谱，真实。打假失败[比心]",
+      "commenter": "小彭电器行",
+      "user_sec_uid": "MS4wLjABAAAAD7ouUKgKwL-zDj0z7sU1UFlpCfLj3kBsMCLrm8sZEHA",
+      "create_time": "2026-05-17T09:49:51.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600121351278609201",
+      "text": "红星汇    mmc的位置",
+      "commenter": "拾光.",
+      "user_sec_uid": "MS4wLjABAAAA0GE0P4aJvyn2q2wNPN05DbK8Ud75bWLUD6DjEv1ZMKI",
+      "create_time": "2026-01-27T19:12:37.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600013938864177935",
+      "text": "小胡说车一个地方[呲牙]",
+      "commenter": "不会烧菜的厨师不是好修理工",
+      "user_sec_uid": "MS4wLjABAAAAKHV7RrhOHcoMgi7osa8_iU0-hJpOwoxQZ3hpWFdIAMM",
+      "create_time": "2026-01-27T12:15:39.000Z",
+      "digg_count": 4
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600020751794373434",
+      "text": "直接跟小胡竞争抢生意了，牛逼[灵机一动][捂脸]",
+      "commenter": "不吃鱼的猫",
+      "user_sec_uid": "MS4wLjABAAAALC7VvrVUp_URHjdTeacgKkHsY9iM0sUwkUYb1jwL-DE",
+      "create_time": "2026-01-27T12:42:05.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600278789399315249",
+      "text": "干过蓝犀牛[赞]",
+      "commenter": "搬砖王者",
+      "user_sec_uid": "MS4wLjABAAAA8WaXRF9mQEKauz3luB1bKvOcOkuXGWaeZfu6Q2sl8UA",
+      "create_time": "2026-01-28T05:23:26.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600106030647116579",
+      "text": "兵哥生意兴隆啊！",
+      "commenter": "辞修",
+      "user_sec_uid": "MS4wLjABAAAA21XwUI2V907OMVxtz2XrRw66ZMMZJ-vie-ebWSyQlm0",
+      "create_time": "2026-01-27T18:13:06.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600128813880673073",
+      "text": "准备明天去买车，你吓了我一跳！以为没有车了[捂脸]",
+      "commenter": "神行伟大龙游天下",
+      "user_sec_uid": "MS4wLjABAAAAmK5Y1hb6bph1YBOU7BlAAr_z9Xu_CImHNEXnds8P0UtbTrrI8V8Xag79cVBcaBEq",
+      "create_time": "2026-01-27T19:41:34.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7601146259089179449",
+      "text": "加油卖，我又给你收了几十台[看]",
+      "commenter": "YY别闹→",
+      "user_sec_uid": "MS4wLjABAAAAJuCXeT1xCpR8g3k8QcxFesLDqbNWwHGqthS-7RyMycY",
+      "create_time": "2026-01-30T13:29:37.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7599981804087444283",
+      "text": "今天去了，可以的，下次有时间在去看看👀",
+      "commenter": "鄢♞朵朵爸",
+      "user_sec_uid": "MS4wLjABAAAADrnl6i8Jk5u5-MqCi2rVA3uXFHolE5aOAWfG_cG-RMo",
+      "create_time": "2026-01-27T10:10:58.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7630740774154339113",
+      "text": "兵哥靠谱，安排！阿杜服务好！",
+      "commenter": "鹏哥",
+      "user_sec_uid": "MS4wLjABAAAASnFoGlqb8Q-d_nnB5jW1jYxE63MVji8OY0JZz42nomc",
+      "create_time": "2026-04-20T07:31:30.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600307432217166626",
+      "text": "这里过户方便不",
+      "commenter": "致青春(重生）36096998888",
+      "user_sec_uid": "MS4wLjABAAAA012euK5jCukz--ZrpP8x8LuhbXyAUNIGz3WUg9EVtos",
+      "create_time": "2026-01-28T07:14:35.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7599991949428523785",
+      "text": "当开始进军高端路线的时候说明开始要变天了，比如雷总",
+      "commenter": "大米西西",
+      "user_sec_uid": "MS4wLjABAAAAfUDHZ8b5V3tQSWAKMkBnP6kSJyd79K3ILSww2XpOg_GyGtz22HTRcwnbYRtUxraK",
+      "create_time": "2026-01-27T10:50:18.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7610807837451551497",
+      "text": "关注你，是因为我也是当兵的，我最近要买台二手车，看了很多家，如果最终选择了你，希望，不要辜负我对你的信任。",
+      "commenter": "李彩儿",
+      "user_sec_uid": "MS4wLjABAAAAN5Iq6jUDYPn89kFSUs6TjalVAY40I4ucN0Rt-aNBpqJfQaAAJUsWPxEtiO-Vbdcc",
+      "create_time": "2026-02-25T14:21:30.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7610451771471758138",
+      "text": "武汉兵哥二手车靠谱吗？有去买的兄弟吗？",
+      "commenter": "丿昔_年丶",
+      "user_sec_uid": "MS4wLjABAAAAGKQjHTyCfEwsJEQw6RxGBDSy8qO8IwzHiKmAgHzXoYA",
+      "create_time": "2026-02-24T15:19:47.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7616739675454079771",
+      "text": "看了你视频，报的都是很便宜的价格，感觉你的收车团队好强大[呲牙]",
+      "commenter": "阿虎",
+      "user_sec_uid": "MS4wLjABAAAAFp8_HoK2zPUwdq05dYul2pRQPLGgMEXv0P5HBLTboznRgScdtvl7BLlFDFJ9ZO4F",
+      "create_time": "2026-03-13T14:00:03.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7636611376111616805",
+      "text": "车子质保多久，",
+      "commenter": "有办有眼",
+      "user_sec_uid": "MS4wLjABAAAARU_K_nZQB-GuY6-7ePP6mE7z6VQPQF-qzI3rvrY4HKs",
+      "create_time": "2026-05-06T03:12:24.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7601514764958860086",
+      "text": "还是兵哥给力[666][666]",
+      "commenter": "潇洒人生",
+      "user_sec_uid": "MS4wLjABAAAA6LsH8iZ31te4ja0fL_TrL-ai7X-J4_2hZ4vEbLj4DlqChbN4k3bb2kbCF8iwrTw0",
+      "create_time": "2026-01-31T13:19:37.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7600345697435059003",
+      "text": "怎么在地下室里面？",
+      "commenter": "孤儿",
+      "user_sec_uid": "MS4wLjABAAAA_t_Vvs9wOisjMfDCfiryTHJVpGCYFS8yBpv0dVXWfGISSlCi8x3t615hi85CQ3_G",
+      "create_time": "2026-01-28T09:43:03.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7630768931221259065",
+      "text": "喜提新车，感谢兵哥！祝兵哥生意兴隆，万事胜意！也感谢小周热情服务！",
+      "commenter": "এº᭄💞沈是欢喜 ༊ړ💞",
+      "user_sec_uid": "MS4wLjABAAAA1jm_lfPJqa3gVGcX0-sQRgzHplHUsWwimBbCxMiepBA",
+      "create_time": "2026-04-20T09:20:44.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7599969249743245809",
+      "comment_id": "7627437455507931941",
+      "text": "服务态度热情[赞][赞][赞][赞]",
+      "commenter": "微光。",
+      "user_sec_uid": "MS4wLjABAAAA3FhuO3dYBcw2sl0XUsEWQIVjJhIPajJlZRgoQKywFU4",
+      "create_time": "2026-04-11T09:52:54.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598363011993617189",
+      "text": "是左三",
+      "commenter": "联乐",
+      "user_sec_uid": "MS4wLjABAAAAu7cVwO5g6Jvu46ND3IzzFX70EsIiEhr4XFE7Msz2EHA",
+      "create_time": "2026-01-23T01:29:15.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7600871813536072505",
+      "text": "左边的是不是姜元金",
+      "commenter": "<<落子无悔>>",
+      "user_sec_uid": "MS4wLjABAAAAvW-Iqv9_UBj9ExGseL3JJytg7RsvGQI4BU-vvOyyiZiyeWJsDGGxLnz18DcoHRDZ",
+      "create_time": "2026-01-29T19:44:47.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598044035647980345",
+      "text": "能看出来哪个是我吗[捂脸]",
+      "commenter": "武汉兵哥二手车批发商城",
+      "user_sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+      "create_time": "2026-01-22T04:51:26.000Z",
+      "digg_count": 7
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7601675631595799315",
+      "text": "学到了",
+      "commenter": "三八妇女节",
+      "user_sec_uid": "MS4wLjABAAAAbuzj23KfWaOILN0RfwwSZrKQbAjGMx9hWodrWNT_N-xJgMkl7bffcekle_ymMUqJ",
+      "create_time": "2026-01-31T23:59:21.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598044922989708084",
+      "text": "兵哥最高那个哈哈",
+      "commenter": "下马问前程",
+      "user_sec_uid": "MS4wLjABAAAAs2WseAz6ZrEEZ7STdbs7mihH0a0ZyDZ2TPVfFJATDjY",
+      "create_time": "2026-01-22T04:54:51.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598415373310280486",
+      "text": "陆军啊",
+      "commenter": "阿七💤",
+      "user_sec_uid": "MS4wLjABAAAAp21H7P4rGH2sM-h5p4zs6b625A5Dl_1d13Squmg-o7k",
+      "create_time": "2026-01-23T04:52:24.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598106736654041914",
+      "text": "我当年杠杠不是弯的[看]",
+      "commenter": "依然饭特浠",
+      "user_sec_uid": "MS4wLjABAAAASrw8mNL4Vzv2wLCgenr7Ix4-LyOUTIdSGykU6pH4fEQ",
+      "create_time": "2026-01-22T08:54:44.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598055542447751988",
+      "text": "最右边，高个",
+      "commenter": "(鬆.鬆）",
+      "user_sec_uid": "MS4wLjABAAAAV9cOXWB67sfxCmf4wwhL-bPnaAYvxi83VhxpSOqm1yA",
+      "create_time": "2026-01-22T05:36:05.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7599733196704858922",
+      "text": "肖波和张允成[灵机一动]额外多个了啥",
+      "commenter": "莱州市文峰种地的小赵商行",
+      "user_sec_uid": "MS4wLjABAAAAomycnea0_O3Q6gnNPU9F2NoA5BWt1EFymCbGNajhgHnPzexpBXpdKjDtLIdnsjFO",
+      "create_time": "2026-01-26T18:06:25.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7602773382258574123",
+      "text": "老班长找不到你",
+      "commenter": "熊猫教官阿泽",
+      "user_sec_uid": "MS4wLjABAAAAqg8-ak5ReLuNZlNHvR7Z5nnlZ92uDYG7WIKTkFxCjOM",
+      "create_time": "2026-02-03T22:43:48.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7602849931628888884",
+      "text": "",
+      "commenter": "用户2600364329740",
+      "user_sec_uid": "MS4wLjABAAAARsNYMz4OYM1pU7OMgEcn9sFweeelrMEzvsYgI8Wynpo",
+      "create_time": "2026-02-04T03:40:48.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598160529006494504",
+      "text": "两年兵",
+      "commenter": "拱门 气球 出租",
+      "user_sec_uid": "MS4wLjABAAAAPL05W1ki9yOmkmFY2NOYgjMQO1X-EyvptElyJ9SkznqC7_N7jWCyYGiDN-wqX7eh",
+      "create_time": "2026-01-22T12:23:28.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7603284900791321407",
+      "text": "老班长勾肩搭配要抄条令条例的[大笑][大笑]",
+      "commenter": "潇洒小十一",
+      "user_sec_uid": "MS4wLjABAAAAVfEpFF31meZs66JmFRrQAZSdlvU0MHsUnsdUyoRzBYE",
+      "create_time": "2026-02-05T07:48:39.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598752678823445285",
+      "text": "",
+      "commenter": "向杨90-3",
+      "user_sec_uid": "MS4wLjABAAAASzR_anfWIAupkqNoI_hhA1gQKpaO3Ae-4v6dbiDsPIg",
+      "create_time": "2026-01-24T02:41:20.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598369982234575652",
+      "text": "新同志",
+      "commenter": "快乐前行mr.li",
+      "user_sec_uid": "MS4wLjABAAAAeM_H6oC6-h6xgsDluLNg-Jac91ndyKWFseaGYfs1skQ",
+      "create_time": "2026-01-23T01:56:20.000Z",
+      "digg_count": 1
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598102164631782196",
+      "text": "帅不帅吧",
+      "commenter": "武汉奔宝利汽车钣喷中心",
+      "user_sec_uid": "MS4wLjABAAAALdazkn_5KDTYWf5xMmBZmS4JJWw-O_SrzWCRijh7CkI",
+      "create_time": "2026-01-22T08:37:00.000Z",
+      "digg_count": 4
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7598338832517497646",
+      "text": "1994年原中国人民解放军陆军特种部队侦察兵路过！",
+      "commenter": "吉哥",
+      "user_sec_uid": "MS4wLjABAAAAf7XCrzYLJUyygwkcmpA-KSBillL3jcpUfUbg9kClt34",
+      "create_time": "2026-01-22T23:55:24.000Z",
+      "digg_count": 3
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7599150454187328290",
+      "text": "666",
+      "commenter": "莎莎少妇",
+      "user_sec_uid": "MS4wLjABAAAApDlowMBdgPFrVvo6BuRxvNqXJPFO1oTI8ij6xfbHtpR4m0k9yETH2b05jPpJH8sf",
+      "create_time": "2026-01-25T04:41:09.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7611531893389181711",
+      "text": "遗憾",
+      "commenter": "用户8823124236147",
+      "user_sec_uid": "MS4wLjABAAAAREJtPZtZjB1BGSiY60ytPqMIJik8zmsoF2wlqaykO4s",
+      "create_time": "2026-02-27T13:11:11.000Z",
+      "digg_count": 0
+    },
+    {
+      "parent_post_id": "7598042940711321585",
+      "comment_id": "7631228980499579686",
+      "text": "95年兵报到",
+      "commenter": "野钓猎人《军哥》",
+      "user_sec_uid": "MS4wLjABAAAA5xdXDTMXJFf7tXMU7K-4M6csmjNGMHz8-gTkcrIa0qw",
+      "create_time": "2026-04-21T15:05:59.000Z",
+      "digg_count": 1
+    }
+  ]
+}

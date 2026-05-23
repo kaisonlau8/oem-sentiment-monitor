@@ -1,0 +1,215 @@
+{
+  "user_id": "686f8f07000000001b022af6",
+  "meta": {
+    "method": "GET",
+    "url": "https://api.tikhub.io/api/v1/xiaohongshu/app_v2/get_user_info?user_id=686f8f07000000001b022af6",
+    "http_status": 200,
+    "ok": true
+  },
+  "body": {
+    "code": 200,
+    "request_id": "5716936d-5212-4fca-b541-cc997557427a",
+    "message": "Request successful. This request will incur a charge.",
+    "message_zh": "请求成功，本次请求将被计费。",
+    "support": "Discord: https://discord.gg/aMEAS8Xsvz",
+    "time": "2026-05-20 10:06:40",
+    "time_stamp": 1779296800,
+    "time_zone": "America/Los_Angeles",
+    "docs": "https://api.tikhub.io/#/Xiaohongshu-App-V2-API/get_user_info_api_v1_xiaohongshu_app_v2_get_user_info_get",
+    "cache_message": "This request will be cached. You can access the cached result directly using the URL below, valid for 24 hours. Accessing the cache will not incur additional charges.",
+    "cache_message_zh": "本次请求将被缓存，你可以使用下面的 URL 直接访问缓存结果，有效期为 24 小时，访问缓存不会产生额外费用。",
+    "cache_url": "https://cache.tikhub.io/api/v1/cache/public/5716936d-5212-4fca-b541-cc997557427a?sign=2453cae23660ada71d05409ab9d6cb0f5a6e0b0198bddfec0f355a3164745a8a",
+    "router": "/api/v1/xiaohongshu/app_v2/get_user_info",
+    "params": {
+      "user_id": "686f8f07000000001b022af6"
+    },
+    "data": {
+      "code": 0,
+      "data": {
+        "tab_visible": {
+          "hotel": false,
+          "collect": true,
+          "note": true,
+          "seed": true,
+          "like": false
+        },
+        "collected_poi_num": 0,
+        "ip_location": "Hubei",
+        "blocked": false,
+        "liked": 168,
+        "follows": 5,
+        "is_login_user_pro_account": false,
+        "result": {
+          "success": true,
+          "message": "success",
+          "code": 0
+        },
+        "collected": 41,
+        "recommend_info": "",
+        "real_name_info": "",
+        "default_collection_tab": "note",
+        "block_view_to_user": false,
+        "red_club_info": {
+          "red_club_url": "https://www.xiaohongshu.com/store/mc/landing"
+        },
+        "share_link": "https://www.xiaohongshu.com/user/profile/686f8f07000000001b022af6?xsec_token=YBlEeFT3gE3fMqrQLoS0ZVFNR8sUQyRYc8ooLSSUVeMlI=&xsec_source=app_share",
+        "banner_info": {
+          "image": "http://sns-avatar-qc.rednotecdn.com/user_banner/1040g2k031p3m85aj3c005q3fhs3msanmopsomlo?imageView2/2/w/540/format/jpg&ap=28&sc=USR_BG&src=A",
+          "bg_color": "585554",
+          "like_status": false
+        },
+        "share_info": {
+          "title": "武汉天之渊汽车服务有限公司",
+          "content": "😻武汉优卡好车 芳姐\n🎂专业二手车十三年\n💐一万到五十万车都有\n🍎双记录和第三方检测\n😘三年九万公里质保"
+        },
+        "identity_deeplink": "xhsdiscover://rn/app-settings/official/certification/details?type=2&user_id=686f8f07000000001b022af6&is_mcn=false",
+        "red_official_verify_type": 2,
+        "imageb": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31t5ramsulk6g5q3fhs3msanmkorfh7o?imageView2/2/w/540/format/webp",
+        "show_extra_info_button": false,
+        "avatar_like_status": false,
+        "collected_product_num": 0,
+        "collected_notes_num": 1,
+        "red_official_full_name": "武汉天之渊汽车服务有限公司",
+        "location_jump": false,
+        "desc": "😻武汉优卡好车 芳姐\n🎂专业二手车十三年\n💐一万到五十万车都有\n🍎双记录和第三方检测\n😘三年九万公里质保",
+        "location": "",
+        "remark_name": "",
+        "hula_tabs": {
+          "tab_id_selected": "note",
+          "all_show_tab_config": [
+            {
+              "tab_id": "note",
+              "tab_name": "Notes",
+              "tab_index_weight": 0
+            },
+            {
+              "tab_id": "collect",
+              "tab_name": "Saves",
+              "is_show_lock": false
+            }
+          ]
+        },
+        "is_recommend_level_illegal": false,
+        "seller_info": {
+          "tab_code_names": [],
+          "is_tab_goods_first": true,
+          "tab_goods_api_version": 1
+        },
+        "ndiscovery": 150,
+        "userid": "686f8f07000000001b022af6",
+        "collected_movie_num": 0,
+        "red_official_verify_arrow": 0,
+        "fstatus": "none",
+        "identity_label_migrated": false,
+        "collected_brand_num": 0,
+        "avatar_pendant": {
+          "current_user_pendant": false,
+          "current_user_pet": false
+        },
+        "user_widget_switch": false,
+        "note_num_stat": {
+          "liked": 168,
+          "posted": 150,
+          "collected": 41
+        },
+        "red_official_verified": false,
+        "tags": [],
+        "community_rule_url": "https://www.xiaohongshu.com/user/community-rule",
+        "collected_book_num": 0,
+        "red_id": "95545404147",
+        "atme_notes_num": 1,
+        "mute_view_to_user": false,
+        "blocking": false,
+        "block_view_from_user": false,
+        "recommend_info_icon": "",
+        "user_desc_info": {
+          "button": {
+            "original": {
+              "button_content": "Translate",
+              "translation_strategy": 1
+            },
+            "replace": {
+              "button_content": "See original",
+              "translation_strategy": 3
+            }
+          },
+          "trans_api_param": {
+            "text_inputs": [
+              {
+                "content": "😻武汉优卡好车 芳姐\n🎂专业二手车十三年\n💐一万到五十万车都有\n🍎双记录和第三方检测\n😘三年九万公里质保",
+                "key": "desc"
+              }
+            ],
+            "biz_type": "user_profile",
+            "biz_id": "user_profile_686f8f07000000001b022af6"
+          },
+          "desc_with_placeholder": "😻武汉优卡好车 芳姐\n🎂专业二手车十三年\n💐一万到五十万车都有\n🍎双记录和第三方检测\n😘三年九万公里质保",
+          "desc_keywords_switch": true,
+          "desc_at_users": [],
+          "translation_desc": "😻 Wuhan Youka Good Cars, Sister Fang\n🎂 Thirteen years as a professional used car dealer\n💐 Cars from 10,000 to 500,000 RMB\n🍎 Dual records and third-party inspections\n😘 Three-year, 90,000 km warranty",
+          "desc": "😻武汉优卡好车 芳姐\n🎂专业二手车十三年\n💐一万到五十万车都有\n🍎双记录和第三方检测\n😘三年九万公里质保"
+        },
+        "red_official_verify_content": "二手车交易",
+        "level": {
+          "image": "",
+          "image_link": "",
+          "level_name": ""
+        },
+        "interactions": [
+          {
+            "is_private": false,
+            "count": 5,
+            "type": "follows",
+            "name": "Following",
+            "toast": ""
+          },
+          {
+            "is_private": false,
+            "count": 152,
+            "toast": "",
+            "type": "fans",
+            "name": "Followers"
+          },
+          {
+            "is_private": false,
+            "count": 209,
+            "type": "interaction",
+            "name": "Likes & Collects",
+            "toast": ""
+          }
+        ],
+        "sec_account_deeplink": "xhsdiscover://rn/accounts/account-detail?targetId=686f8f07000000001b022af6&new_page_exp=1",
+        "nickname": "武汉天之渊汽车服务有限公司",
+        "desc_at_users": [],
+        "user_role_type": 4,
+        "gender": 2,
+        "nboards": 0,
+        "tab_public": {
+          "collection": true,
+          "seed": true,
+          "collection_board": true,
+          "collection_note": true
+        },
+        "fans": 152,
+        "collected_tags_num": 0,
+        "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31t5ramsulk6g5q3fhs3msanmkorfh7o?imageView2/2/w/360/format/webp",
+        "share_info_v2": {
+          "title": "@武汉天之渊汽车服务有限公司‘s profile",
+          "content": "Followers: 152\nLikes&Col: 209"
+        },
+        "brand_account_info": {
+          "account_type_name": "企业账号",
+          "trade_type_first_name": "",
+          "conversions": []
+        },
+        "zhong_tong_bar_info": {
+          "conversions": []
+        },
+        "show_red_official_verify_icon": false,
+        "real_name_deep_target": 1
+      },
+      "success": true,
+      "msg": "成功"
+    }
+  }
+}

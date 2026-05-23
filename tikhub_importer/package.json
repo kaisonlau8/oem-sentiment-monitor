@@ -1,0 +1,14 @@
+{
+  "name": "leadshunter-tikhub-importer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "schema:apply": "node src/apply-schema.mjs",
+    "import:samples": "node src/import-tikhub-json.mjs --input ../tikhub_search_validation --create-llm-jobs true",
+    "import": "node src/import-tikhub-json.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

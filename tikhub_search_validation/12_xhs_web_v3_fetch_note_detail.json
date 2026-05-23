@@ -1,0 +1,36 @@
+{
+  "note_id": "6982beb4000000022103a8bf",
+  "xsec_token": "YB1RjAZ7r4aKseSnd31kqLCgAWqwHrMC3WW4TMjKaMCu0=",
+  "meta": {
+    "method": "GET",
+    "url": "https://api.tikhub.io/api/v1/xiaohongshu/web_v3/fetch_note_detail?note_id=6982beb4000000022103a8bf&xsec_token=YB1RjAZ7r4aKseSnd31kqLCgAWqwHrMC3WW4TMjKaMCu0%3D",
+    "http_status": 200,
+    "ok": true
+  },
+  "body": {
+    "code": 200,
+    "request_id": "a842b350-793d-4c6e-8848-468653c1f87c",
+    "message": "Request successful. This request will incur a charge.",
+    "message_zh": "请求成功，本次请求将被计费。",
+    "support": "Discord: https://discord.gg/aMEAS8Xsvz",
+    "time": "2026-05-20 10:06:33",
+    "time_stamp": 1779296793,
+    "time_zone": "America/Los_Angeles",
+    "docs": "https://api.tikhub.io/#/Xiaohongshu-Web-V3-API/fetch_note_detail_api_v1_xiaohongshu_web_v3_fetch_note_detail_get",
+    "cache_message": "This request will be cached. You can access the cached result directly using the URL below, valid for 24 hours. Accessing the cache will not incur additional charges.",
+    "cache_message_zh": "本次请求将被缓存，你可以使用下面的 URL 直接访问缓存结果，有效期为 24 小时，访问缓存不会产生额外费用。",
+    "cache_url": "https://cache.tikhub.io/api/v1/cache/public/a842b350-793d-4c6e-8848-468653c1f87c?sign=33d7311d524103077452e4054c630d7a96b0646cde76afce68b412d38e3266eb",
+    "router": "/api/v1/xiaohongshu/web_v3/fetch_note_detail",
+    "params": {
+      "note_id": "6982beb4000000022103a8bf",
+      "xsec_token": "YB1RjAZ7r4aKseSnd31kqLCgAWqwHrMC3WW4TMjKaMCu0="
+    },
+    "data": {
+      "ok": true,
+      "error": "[t] {\"name\":\"HTTPBizError\",\"message\":\"Error\",\"code\":300031,\"detail\":\"{\\\"success\\\":false,\\\"code\\\":300031,\\\"data\\\":null,\\\"msg\\\":\\\"Error\\\"}\",\"statusCode\":200,\"data_code\":300031,\"data_msg\":\"Error\",\"status\":200,\"data\":{\"success\":false,\"code\":300031,\"data\":null,\"msg\":\"Error\"}}",
+      "status": null,
+      "data": null,
+      "_slot_ready": true
+    }
+  }
+}

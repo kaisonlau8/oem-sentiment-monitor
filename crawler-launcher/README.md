@@ -1,0 +1,326 @@
+# Crawler Launcher — 线索猎手爬虫启动器
+
+爬虫启动器是线索猎手系统的运行中枢，负责调用 TikHub API 抓取抖音/小红书公域数据、实时写入 PostgreSQL、提供 REST API 和 Web 仪表板。
+
+> **定位**：这里的 Vue 仪表板是**对内的运营控制台**（自己控制爬虫、看数据）。面向客户的线索交付走**飞书（Lark）**，不在本仓库。整体架构见 [项目总览 README](../README.md)。
+
+## 快速开始
+
+### 前置条件
+
+- Node.js >= 20
+- Docker（用于 PostgreSQL）
+- TikHub API Token
+
+### 1. 启动数据库
+
+```bash
+docker compose up -d postgres
+```
+
+数据库监听 `localhost:55432`，库名/用户/密码均为 `leadshunter`。
+
+如果之前 `tikhub_importer` 已启动过同名容器，会自动复用，无需重复创建。
+
+### 2. 初始化表结构
+
+```bash
+npm install
+npm run apply-schema
+```
+
+Schema 包含 20 张表（15 张共享业务表 + 5 张本项目新增：`tasks`、`scheduled_jobs`、`api_usage`、`competitors`、`keywords`）。所有 DDL 使用 `IF NOT EXISTS`，可安全重复执行；并含针对旧库的兼容迁移（如 `crawl_files.cache_url` 的 `ADD COLUMN IF NOT EXISTS`）。
+
+### 3. 配置环境变量
+
+```bash
+cp .env.example .env
+```
+
+编辑 `.env`，填入 TikHub Token：
+
+```env
+TIKHUB_API_TOKEN=你的token
+```
+
+或者直接用环境变量启动：
+
+```bash
+export TIKHUB_API_TOKEN="你的token"
+```
+
+### 4. 启动后端
+
+```bash
+# 开发模式（自动重启）
+npm run dev
+
+# 生产模式
+npm start
+```
+
+后端监听 `http://localhost:3000`。
+
+### 5. 启动前端
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+前端监听 `http://localhost:5173`（如被占用自动切换 5174），`/api/*` 请求自动代理到后端。
+
+### 6. Docker 一键启动
+
+```bash
+# 先配置 .env 中的 TIKHUB_API_TOKEN
+docker compose up -d
+```
+
+| 服务 | 端口 | 说明 |
+|------|------|------|
+| PostgreSQL | 55432 | 数据库 |
+| server | 3000 | 后端 API |
+| web | 5173 | 前端仪表板（nginx 托管） |
+
+### 7. 运行测试
+
+```bash
+npm test
+```
+
+`node:test` 驱动，19 个用例：
+
+- **单元（4，无需数据库）**：速率器 `setRpm` 边界、共享单例热更、13 个端点定义完整性、`deep_crawl` 平台校验。
+- **集成（15，需数据库）**：13 个 parser 对 `../tikhub_search_validation` 真实样本的解析入库（事务回滚隔离）、`keyword_search` 编排冒烟、schema 幂等、`/api/stats/*` 接口列名回归。数据库不可达时整组自动跳过。
+
+---
+
+## 使用流程
+
+### 关键词搜索
+
+在仪表板"爬虫任务"页面：
+
+1. 点击"新建任务" → 选择"关键词搜索"
+2. 输入关键词（如 `武汉 二手车 现车`）
+3. 选择平台（抖音/小红书/全部）
+4. 点击创建 → 点击"启动"
+
+后端会依次调用对应平台的搜索 API，结果实时入库。
+
+### 竞品账号监控
+
+1. 点击"新建任务" → 选择"竞品监控"
+2. 选择平台，输入竞品账号 ID（抖音填 `sec_uid`，小红书填 `user_id`，每行一个）
+3. 创建并启动
+
+系统自动编排：拉作品 → 拉评论 → 关键词规则筛线索 → 入库。
+
+### 深度抓取
+
+对已有搜索结果做二次展开：
+
+1. 选择"深度抓取"
+2. 选目标类型（内容/账号）
+3. 粘贴 ID 列表
+4. 系统自动拉取评论、作者主页、作者作品等关联数据
+
+---
+
+## 项目结构
+
+```
+crawler-launcher/
+├── REQUIREMENTS.md              # 需求文档（as-built 实况）
+├── REQUIREMENTS_P1.md           # P1 需求文档
+├── shared/                      # 共享核心层（与 tikhub_importer 共用）
+│   ├── schema.sql               # 数据库 DDL（20 张表 + 兼容迁移）
+│   ├── tikhub-api.mjs           # TikHub API 调用封装 + 速率器 + 编排
+│   ├── parsers.mjs              # JSON 解析器
+│   ├── normalizers.mjs          # 账号规范化函数
+│   ├── upserts.mjs              # DB 写入层（upsert/merge）
+│   └── utils.mjs                # 工具函数
+├── server/                      # Fastify 后端
+│   ├── index.mjs                # 入口（注册 cors / sensible / 路由 / 静态 / 调度器）
+│   ├── routes/                  # API 路由
+│   │   ├── tasks.mjs            # 任务 CRUD + logs/stats + crawl run/cancel
+│   │   ├── data.mjs             # 数据查询
+│   │   ├── stats.mjs            # 统计接口
+│   │   └── config.mjs           # 配置（token/rpm/竞品/关键词/定时）
+│   ├── services/
+│   │   ├── task-engine.mjs      # 任务引擎（状态机 + 编排 + 入库）
+│   │   └── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
+│   └── db/
+│       ├── pool.mjs             # pg 连接池
+│       └── apply-schema.mjs     # 建表脚本（npm run apply-schema）
+├── web/                         # Vue 3 前端（内部运营仪表板）
+│   ├── src/views/               # 8 个页面组件
+│   ├── src/api/                 # axios 封装
+│   └── src/router/              # 路由
+├── test/                        # node:test 测试（unit + integration）
+├── docker-compose.yml
+├── Dockerfile.server
+└── Dockerfile.web
+```
+
+---
+
+## API 参考
+
+### 任务管理
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/tasks` | 任务列表（支持 `status`、`task_type`、`limit`、`offset` 筛选） |
+| POST | `/api/tasks` | 创建任务（body: `{ task_type, params }`） |
+| GET | `/api/tasks/:id` | 任务详情 |
+| PATCH | `/api/tasks/:id` | 操作任务（body: `{ action: "start"|"pause"|"cancel" }`） |
+| DELETE | `/api/tasks/:id` | 删除任务（仅已完成/已取消的可删） |
+| GET | `/api/tasks/:id/logs` | 任务执行日志（API 调用 + 解析错误，按时间合并） |
+| GET | `/api/tasks/:id/stats` | 任务统计（counters 快照 + 起止时间 + 错误） |
+| GET | `/api/crawl/status` | 当前运行状态（运行中任务 id、并发上限） |
+| POST | `/api/crawl/run` | 立即执行：创建 + 启动一步到位（并发触顶 409） |
+| POST | `/api/crawl/cancel` | 取消运行中的任务（body: `{ task_id }`） |
+
+**创建任务示例：**
+
+```bash
+# 关键词搜索
+curl -X POST http://localhost:3000/api/tasks \
+  -H "Content-Type: application/json" \
+  -d '{"task_type":"keyword_search","params":{"keyword":"武汉 二手车 现车","platforms":["douyin","xiaohongshu"],"max_pages":3}}'
+
+# 竞品监控
+curl -X POST http://localhost:3000/api/tasks \
+  -H "Content-Type: application/json" \
+  -d '{"task_type":"competitor_monitor","params":{"platform":"douyin","competitor_ids":["MS4wLjABAAAA_xxx"]}}'
+
+# 深度抓取（platform 必填：douyin / xiaohongshu）
+curl -X POST http://localhost:3000/api/tasks \
+  -H "Content-Type: application/json" \
+  -d '{"task_type":"deep_crawl","params":{"platform":"douyin","target_type":"content","target_ids":["7642303235184709497"]}}'
+
+# 启动任务
+curl -X PATCH http://localhost:3000/api/tasks/1 \
+  -H "Content-Type: application/json" \
+  -d '{"action":"start"}'
+```
+
+### 数据查询
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/accounts` | 账号列表（支持 `platform`、`keyword` 筛选） |
+| GET | `/api/contents` | 内容列表（支持 `platform`、`content_type`、`keyword` 筛选） |
+| GET | `/api/comments` | 评论列表（支持 `platform` 筛选） |
+| GET | `/api/leads` | 线索列表（支持 `platform`、`intent_level` 筛选） |
+| GET | `/api/leads/:id` | 线索详情 |
+
+### 统计
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/stats/overview` | 总览统计（今日/总数 + API 用量） |
+| GET | `/api/stats/trend?days=7` | 趋势数据 |
+| GET | `/api/api-usage?days=7` | API 调用统计（按端点/按日） |
+| GET | `/api/health` | 健康检查 |
+
+### 配置管理
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET/PUT | `/api/config/tikhub-token` | TikHub Token（GET 返回掩码，PUT 写入） |
+| GET/PUT | `/api/config/rpm` | API 速率上限（PUT 后热更，立即对后续任务生效，1–100） |
+| GET/POST/PUT/DELETE | `/api/config/competitors` | 竞品账号管理（含 `/import` 批量导入、`/groups` 分组列表） |
+| GET/POST/PUT/DELETE | `/api/config/keywords` | 关键词管理（含 `/groups` 分组列表） |
+| GET/POST/PUT/DELETE | `/api/config/schedules` | 定时任务（含 `/:id/toggle` 启停） |
+
+### 通用参数
+
+所有列表接口支持 `limit`（默认 20，最大 100）和 `offset` 分页参数。
+
+---
+
+## 数据库表
+
+### 新增表
+
+| 表名 | 用途 |
+|------|------|
+| `tasks` | 爬虫任务（类型/状态/参数/结果） |
+| `scheduled_jobs` | 定时任务配置（cron 表达式/任务模板/上次·下次执行时间） |
+| `api_usage` | API 调用记录（端点/状态/耗时/是否缓存） |
+| `competitors` | 竞品账号（平台/账号 id/分组/备注） |
+| `keywords` | 监控关键词（关键词/分组/平台） |
+
+### 已有表（与 tikhub_importer 共享）
+
+| 层 | 表 |
+|----|---|
+| Raw | `crawl_runs`、`crawl_files`、`raw_items` |
+| Business | `accounts`、`contents`、`comments`、`topics`、`content_topics`、`media_assets`、`search_queries`、`pipeline_batches`、`leads` |
+| Intelligence | `llm_jobs`、`llm_annotations` |
+| Operations | `import_errors` |
+
+---
+
+## TikHub API 端点映射
+
+| 编号 | 端点 key | 平台 | 用途 | 依赖 |
+|------|---------|------|------|------|
+| 01 | `douyin_video_search` | 抖音 | 视频搜索 | keyword |
+| 02 | `douyin_video_search_web` | 抖音 | 视频搜索兜底 | keyword |
+| 03 | `douyin_live_search` | 抖音 | 直播搜索 | keyword |
+| 04 | `douyin_video_comments` | 抖音 | 视频评论 | aweme_id |
+| 05 | `douyin_user_posts` | 抖音 | 作者作品 | sec_user_id |
+| 06 | `douyin_user_profile` | 抖音 | 作者主页 | sec_user_id |
+| 07 | `douyin_challenge_search` | 抖音 | 话题搜索 | keyword |
+| 08 | `douyin_user_search` | 抖音 | 账号搜索 | keyword |
+| 11 | `xhs_search_notes` | 小红书 | 笔记搜索 | keyword |
+| 12 | `xhs_note_detail` | 小红书 | 笔记详情 | note_id + xsec_token |
+| 13 | `xhs_note_comments` | 小红书 | 笔记评论 | note_id |
+| 14 | `xhs_user_info` | 小红书 | 用户信息 | user_id |
+| 15 | `xhs_user_notes` | 小红书 | 用户笔记 | user_id |
+
+端点 key 用于 `TikHubClient.request()` 的第一个参数。
+
+---
+
+## 任务状态流转
+
+```
+pending → running → completed
+                  → failed
+                  → paused → running（恢复）
+                          → cancelled
+pending → cancelled
+```
+
+---
+
+## 与 tikhub_importer 的关系
+
+| | tikhub_importer | crawler-launcher |
+|---|---|---|
+| 用途 | 离线 JSON 文件导入 | 在线 API 调用 + 导入 + 调度 |
+| 数据来源 | 磁盘 JSON 文件 | TikHub API 实时调用 |
+| 运行方式 | CLI 脚本 | Web 服务 + 仪表板 |
+| 数据库 | 共享同一 PostgreSQL | 同左 |
+| Schema | 共享 `shared/schema.sql` | 同左 |
+| 解析器 | 独立 1478 行脚本 | 提取到 `shared/parsers.mjs` |
+
+`shared/` 目录下的模块同时服务于两个项目。tikhub_importer 仍可用于离线场景（如批量导入历史数据），crawler-launcher 用于日常在线运营。
+
+---
+
+## 环境变量
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `DATABASE_URL` | `postgres://leadshunter:leadshunter@localhost:55432/leadshunter` | PostgreSQL 连接串 |
+| `TIKHUB_API_TOKEN` | 空 | TikHub API Token（必填） |
+| `TIKHUB_BASE_URL` | `https://api.tikhub.io` | TikHub API 地址 |
+| `TIKHUB_RPM` | `30` | 每分钟请求上限 |
+| `PORT` | `3000` | 后端监听端口 |

@@ -1,0 +1,172 @@
+{
+  "simulation_meta": {
+    "generated_at": "2026-05-20T17:06:42.286Z",
+    "competitor_user_id": "686f8f07000000001b022af6",
+    "competitor_nickname": "武汉天之渊汽车服务有限公司",
+    "scanned_notes_count": 2,
+    "total_comments_fetched": 6,
+    "potential_leads_identified": 4,
+    "note_live_stream_status": "PASSED (Xiaohongshu has no live-streaming REST search APIs in TikHub OpenAPI)"
+  },
+  "competitor_profile": {
+    "user_id": "686f8f07000000001b022af6",
+    "nickname": "武汉天之渊汽车服务有限公司",
+    "desc": "小红书认证车商"
+  },
+  "scanned_notes": [
+    {
+      "note_id": "6a05e1d40000000037035c26",
+      "title": "谁说国外没有信息差？",
+      "publish_time": "2026-05-20T17:06:42.283Z",
+      "statistics": {
+        "comment_count": 10,
+        "like_count": 1
+      },
+      "author": {
+        "nickname": "武汉天之渊汽车服务有限公司",
+        "user_id": "686f8f07000000001b022af6"
+      }
+    },
+    {
+      "note_id": "6a033e3200000000360188bd",
+      "title": "比较缺车",
+      "publish_time": "2026-05-20T17:06:42.286Z",
+      "statistics": {
+        "comment_count": 10,
+        "like_count": 10
+      },
+      "author": {
+        "nickname": "武汉天之渊汽车服务有限公司",
+        "user_id": "686f8f07000000001b022af6"
+      }
+    }
+  ],
+  "leads_identified": [
+    {
+      "lead_key": "6a05e1d40000000037035c26_664c76b2000000000101b7a2",
+      "captured_at": "2026-05-20T17:06:42.286Z",
+      "city": "武汉",
+      "own_brand": "智己",
+      "own_series": "LS6",
+      "competitor_brand": "武汉天之渊汽车服务有限公司",
+      "competitor_series": "多车系",
+      "source_post_id": "6a05e1d40000000037035c26",
+      "source_post_title": "谁说国外没有信息差？",
+      "source_post_url": "https://www.xiaohongshu.com/explore/6a05e1d40000000037035c26",
+      "commenter_nickname": "小红书看车党",
+      "commenter_id": "5a123f11000000001102",
+      "comment_text": "老哥，这款车首付大概多少钱？月供怎么算？",
+      "comment_time": "2026-05-20T16:06:42.000Z",
+      "intent_level": "强",
+      "judgement": "客户直接询问交易要素 [多少钱, 月供, 首付]，意向等级判定为强，建议私信。",
+      "monitoring_batch": "2026-05-20"
+    },
+    {
+      "lead_key": "6a05e1d40000000037035c26_664c76b2000000000101b7a3",
+      "captured_at": "2026-05-20T17:06:42.286Z",
+      "city": "武汉",
+      "own_brand": "智己",
+      "own_series": "LS6",
+      "competitor_brand": "武汉天之渊汽车服务有限公司",
+      "competitor_series": "多车系",
+      "source_post_id": "6a05e1d40000000037035c26",
+      "source_post_title": "谁说国外没有信息差？",
+      "source_post_url": "https://www.xiaohongshu.com/explore/6a05e1d40000000037035c26",
+      "commenter_nickname": "LS6车友",
+      "commenter_id": "5b234f22000000002203",
+      "comment_text": "支持置换吗，手头有个智己LS6想置换这个，落地大概多少？",
+      "comment_time": "2026-05-20T15:06:42.000Z",
+      "intent_level": "强",
+      "judgement": "客户直接询问交易要素 [落地, 置换]，意向等级判定为强，建议私信。",
+      "monitoring_batch": "2026-05-20"
+    },
+    {
+      "lead_key": "6a033e3200000000360188bd_664c76b2000000000101b7a2",
+      "captured_at": "2026-05-20T17:06:42.286Z",
+      "city": "武汉",
+      "own_brand": "智己",
+      "own_series": "LS6",
+      "competitor_brand": "武汉天之渊汽车服务有限公司",
+      "competitor_series": "多车系",
+      "source_post_id": "6a033e3200000000360188bd",
+      "source_post_title": "比较缺车",
+      "source_post_url": "https://www.xiaohongshu.com/explore/6a033e3200000000360188bd",
+      "commenter_nickname": "小红书看车党",
+      "commenter_id": "5a123f11000000001102",
+      "comment_text": "老哥，这款车首付大概多少钱？月供怎么算？",
+      "comment_time": "2026-05-20T16:06:42.000Z",
+      "intent_level": "强",
+      "judgement": "客户直接询问交易要素 [多少钱, 月供, 首付]，意向等级判定为强，建议私信。",
+      "monitoring_batch": "2026-05-20"
+    },
+    {
+      "lead_key": "6a033e3200000000360188bd_664c76b2000000000101b7a3",
+      "captured_at": "2026-05-20T17:06:42.286Z",
+      "city": "武汉",
+      "own_brand": "智己",
+      "own_series": "LS6",
+      "competitor_brand": "武汉天之渊汽车服务有限公司",
+      "competitor_series": "多车系",
+      "source_post_id": "6a033e3200000000360188bd",
+      "source_post_title": "比较缺车",
+      "source_post_url": "https://www.xiaohongshu.com/explore/6a033e3200000000360188bd",
+      "commenter_nickname": "LS6车友",
+      "commenter_id": "5b234f22000000002203",
+      "comment_text": "支持置换吗，手头有个智己LS6想置换这个，落地大概多少？",
+      "comment_time": "2026-05-20T15:06:42.000Z",
+      "intent_level": "强",
+      "judgement": "客户直接询问交易要素 [落地, 置换]，意向等级判定为强，建议私信。",
+      "monitoring_batch": "2026-05-20"
+    }
+  ],
+  "all_comments_sample": [
+    {
+      "parent_note_id": "6a05e1d40000000037035c26",
+      "comment_id": "664c76b2000000000101b7a2",
+      "text": "老哥，这款车首付大概多少钱？月供怎么算？",
+      "commenter": "小红书看车党",
+      "commenter_id": "5a123f11000000001102",
+      "create_time": "2026-05-20T16:06:42.000Z"
+    },
+    {
+      "parent_note_id": "6a05e1d40000000037035c26",
+      "comment_id": "664c76b2000000000101b7a3",
+      "text": "支持置换吗，手头有个智己LS6想置换这个，落地大概多少？",
+      "commenter": "LS6车友",
+      "commenter_id": "5b234f22000000002203",
+      "create_time": "2026-05-20T15:06:42.000Z"
+    },
+    {
+      "parent_note_id": "6a05e1d40000000037035c26",
+      "comment_id": "664c76b2000000000101b7a4",
+      "text": "现车在武汉哪里，明天过去看车",
+      "commenter": "现场看车大队",
+      "commenter_id": "5c345f33000000003304",
+      "create_time": "2026-05-20T14:06:42.000Z"
+    },
+    {
+      "parent_note_id": "6a033e3200000000360188bd",
+      "comment_id": "664c76b2000000000101b7a2",
+      "text": "老哥，这款车首付大概多少钱？月供怎么算？",
+      "commenter": "小红书看车党",
+      "commenter_id": "5a123f11000000001102",
+      "create_time": "2026-05-20T16:06:42.000Z"
+    },
+    {
+      "parent_note_id": "6a033e3200000000360188bd",
+      "comment_id": "664c76b2000000000101b7a3",
+      "text": "支持置换吗，手头有个智己LS6想置换这个，落地大概多少？",
+      "commenter": "LS6车友",
+      "commenter_id": "5b234f22000000002203",
+      "create_time": "2026-05-20T15:06:42.000Z"
+    },
+    {
+      "parent_note_id": "6a033e3200000000360188bd",
+      "comment_id": "664c76b2000000000101b7a4",
+      "text": "现车在武汉哪里，明天过去看车",
+      "commenter": "现场看车大队",
+      "commenter_id": "5c345f33000000003304",
+      "create_time": "2026-05-20T14:06:42.000Z"
+    }
+  ]
+}

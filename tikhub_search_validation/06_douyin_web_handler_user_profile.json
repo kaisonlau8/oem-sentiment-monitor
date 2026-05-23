@@ -1,0 +1,428 @@
+{
+  "sec_user_id": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+  "meta": {
+    "method": "GET",
+    "url": "https://api.tikhub.io/api/v1/douyin/web/handler_user_profile?sec_user_id=MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+    "http_status": 200,
+    "ok": true
+  },
+  "body": {
+    "code": 200,
+    "request_id": "39a4bcf7-af8f-4fdf-99c7-97179fe889bd",
+    "message": "Request successful. This request will incur a charge.",
+    "message_zh": "请求成功，本次请求将被计费。",
+    "support": "Discord: https://discord.gg/aMEAS8Xsvz",
+    "time": "2026-05-20 09:36:49",
+    "time_stamp": 1779295009,
+    "time_zone": "America/Los_Angeles",
+    "docs": "https://api.tikhub.io/#/Douyin-Web-API/handler_user_profile_api_v1_douyin_web_handler_user_profile_get",
+    "cache_message": "This request will be cached. You can access the cached result directly using the URL below, valid for 24 hours. Accessing the cache will not incur additional charges.",
+    "cache_message_zh": "本次请求将被缓存，你可以使用下面的 URL 直接访问缓存结果，有效期为 24 小时，访问缓存不会产生额外费用。",
+    "cache_url": "https://cache.tikhub.io/api/v1/cache/public/39a4bcf7-af8f-4fdf-99c7-97179fe889bd?sign=cab44374e574ca41a4aafd2a1778e12940626c986ef5418a552c9475ca5675a1",
+    "router": "/api/v1/douyin/web/handler_user_profile",
+    "params": {
+      "sec_user_id": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE"
+    },
+    "data": {
+      "extra": {
+        "fatal_item_ids": [],
+        "logid": "202605210036492AF49701C439321AD14A",
+        "now": 1779295009000
+      },
+      "log_pb": {
+        "impr_id": "202605210036492AF49701C439321AD14A"
+      },
+      "status_code": 0,
+      "status_msg": null,
+      "user": {
+        "account_cert_info": "{\"label_style\":5,\"label_text\":\"兵哥哥二手车（武汉）有限公司\",\"is_biz_account\":1}",
+        "apple_account": 0,
+        "avatar_168x168": {
+          "height": 720,
+          "uri": "aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50",
+          "url_list": [
+            "https://p3-pc.douyinpic.com/img/aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50~c5_168x168.jpeg?from=2956013662"
+          ],
+          "width": 720
+        },
+        "avatar_300x300": {
+          "height": 720,
+          "uri": "aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50",
+          "url_list": [
+            "https://p3-pc.douyinpic.com/img/aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50~c5_300x300.jpeg?from=2956013662"
+          ],
+          "width": 720
+        },
+        "avatar_larger": {
+          "height": 720,
+          "uri": "aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50",
+          "url_list": [
+            "https://p3-pc.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50.jpeg?from=2956013662"
+          ],
+          "width": 720
+        },
+        "avatar_medium": {
+          "height": 720,
+          "uri": "aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50",
+          "url_list": [
+            "https://p3-pc.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50.jpeg?from=2956013662"
+          ],
+          "width": 720
+        },
+        "avatar_thumb": {
+          "height": 720,
+          "uri": "aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50",
+          "url_list": [
+            "https://p3-pc.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_34e4c3d838304b15334b266664a57f50.jpeg?from=2956013662"
+          ],
+          "width": 720
+        },
+        "aweme_count": 813,
+        "aweme_count_correction_threshold": -1,
+        "birthday_hide_level": 0,
+        "can_set_item_cover": false,
+        "can_show_group_card": 1,
+        "card_entries": [
+          {
+            "card_data": "{\"has_yellow_point\":false,\"announcement_release_time\":0,\"preview_video_release_time\":0,\"precipitation_video_release_time\":0,\"style\":0,\"appointment_id\":7620403378266444846,\"typ\":1,\"subscribe_cnt\":0,\"subscribe_status\":0,\"top_title\":\"\",\"top_subtitle\":\"\",\"cycle\":1,\"scheduled_week_days\":null,\"scheduled_week_time\":0,\"next_scheduled_time\":0,\"is_watch_express_exposed\":false,\"live_notification_set_status\":false}",
+            "goto_url": "sslocal://webcast_lynxview?url=https%3A%2F%2Flf-webcast-gr-sourcecdn.bytegecko.com%2Fobj%2Fbyte-gurd-source-gr%2Fwebcast%2Fmono%2Flynx%2Fcommunity_live_dynamic_douyin%2Ftemplate%2Fpages%2Flive_dynamic%2Ftemplate.js%3Fanchor_id%3D58182866127%26sec_anchor_id%3DMS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE&web_bg_color=%23161823&status_bar_color=white&type=fullscreen&hide_nav_bar=1&trans_status_bar=1&enable_preload=main&fallback_url=sslocal%3A%2F%2Fwebcast_webview%3Furl%3Dhttps%253A%252F%252Flf-webcast-gr-sourcecdn.bytegecko.com%252Fobj%252Fbyte-gurd-source-gr%252Fwebcast%252Fmono%252Flynx%252Fcommunity_live_dynamic_douyin%252Fweb%252Ftemplate%252Fpages%252Flive_dynamic%252Findex.html%253Fanchor_id%253D58182866127%2526sec_anchor_id%253DMS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE%26web_bg_color%3D%2523161823%26status_bar_color%3Dwhite%26type%3Dfullscreen%26hide_nav_bar%3D1%26trans_status_bar%3D1&enable_pad_adapter=1&screen_size_adaptation=1&pad_ratio=1&enable_latch=1",
+            "icon_dark": {
+              "uri": "obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_dark.png",
+              "url_list": [
+                "https://p6-dy-ipv6.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_dark.png",
+                "https://p3-dy-ipv6.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_dark.png",
+                "https://p9-dy.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_dark.png"
+              ]
+            },
+            "icon_light": {
+              "uri": "obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_light.png",
+              "url_list": [
+                "https://p6-dy-ipv6.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_light.png",
+                "https://p3-dy-ipv6.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_light.png",
+                "https://p9-dy.byteimg.com/obj/eden-cn/91eh7uhfnult/all_cards_old_version/type6_live_dynamic_light.png"
+              ]
+            },
+            "sub_title": "今天20:00开播",
+            "title": "直播动态",
+            "type": 6
+          }
+        ],
+        "city": null,
+        "close_friend_type": 0,
+        "commerce_info": {
+          "challenge_list": [],
+          "head_image_list": null,
+          "head_image_url": {
+            "uri": "aweme-web-babel/adeb97f588a558e4479790e785c512af",
+            "url_list": [
+              "https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a&x-expires=1810831009&x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D",
+              "https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a&x-expires=1810831009&x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D"
+            ]
+          },
+          "offline_info_list": [
+            {
+              "conf_type": 12,
+              "content": "{\"content\":\"周一至周日 08:00-23:45\",\"title\":\"休息中\"}",
+              "link_type": "business_hours",
+              "offline_info_type": 10,
+              "text": "营业时间"
+            },
+            {
+              "action": "0",
+              "conf_type": 3,
+              "content": "{\"phone_list\":[{\"phone\":\"\",\"smart\":1,\"phone_id\":\"1845297679583658\",\"encrypt_key\":\"%2BeT1r8N3lUswvAqxJI%2B9Zw%2Fz6In7QT1ApeCbyxC1RL8%3D\"}]}",
+              "link_type": "phone",
+              "offline_info_type": 3,
+              "text": "联系电话"
+            }
+          ],
+          "smart_phone": {
+            "encrypt_key": "%2BeT1r8N3lUswvAqxJI%2B9Zw%2Fz6In7QT1ApeCbyxC1RL8%3D",
+            "phone_id": "1845297679583658",
+            "phone_number": "0"
+          },
+          "smart_phone_list": null,
+          "task_list": null
+        },
+        "commerce_permissions": {
+          "enterprise": 1,
+          "head_image": 1
+        },
+        "commerce_user_info": {
+          "ad_revenue_rits": null,
+          "has_ads_entry": true,
+          "show_star_atlas_cooperation": false,
+          "star_atlas": 1
+        },
+        "commerce_user_level": 1,
+        "country": null,
+        "cover_and_head_image_info": {
+          "cover_list": null,
+          "profile_cover_list": [
+            {
+              "cover_url": {
+                "uri": "aweme-web-babel/adeb97f588a558e4479790e785c512af",
+                "url_list": [
+                  "https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a&x-expires=1810831009&x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D",
+                  "https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a&x-expires=1810831009&x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D"
+                ]
+              },
+              "dark_cover_color": "#FF293c55",
+              "light_cover_color": "#FF293c55"
+            }
+          ]
+        },
+        "cover_colour": "#03997706",
+        "cover_url": [
+          {
+            "uri": "douyin-user-image-file/8273d3dad814cc4f33adb468f8825ef0",
+            "url_list": [
+              "https://p3-pc-sign.douyinpic.com/obj/douyin-user-image-file/8273d3dad814cc4f33adb468f8825ef0?lk3s=93de098e&x-expires=1779465600&x-signature=2txkFaRx1Ed77c8KwZVTUc7DGno%3D&from=2480802190"
+            ]
+          },
+          {
+            "uri": "c8510002be9a3a61aad2",
+            "url_list": [
+              "https://p3-pc-sign.douyinpic.com/obj/c8510002be9a3a61aad2?lk3s=93de098e&x-expires=1779465600&x-signature=Gk2%2FnkZ%2F16io5BLkvBaRYYzWsEs%3D&from=2480802190"
+            ]
+          }
+        ],
+        "custom_verify": "",
+        "disable_manual_refresh": 0,
+        "district": null,
+        "dongtai_count": 0,
+        "dynamic_cover": {},
+        "elfemoji_status": -1,
+        "enable_ai_double": 0,
+        "enable_wish": false,
+        "enterprise_user_info": "{\"commerce_info\":{\"head_image_url\":{\"uri\":\"aweme-web-babel/adeb97f588a558e4479790e785c512af\",\"url_list\":[\"https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a\\u0026x-expires=1810831009\\u0026x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D\",\"https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a\\u0026x-expires=1810831009\\u0026x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D\"]},\"offline_info_list\":[{\"offline_info_type\":10,\"text\":\"营业时间\",\"link_type\":\"business_hours\",\"content\":\"{\\\"content\\\":\\\"周一至周日 08:00-23:45\\\",\\\"title\\\":\\\"休息中\\\"}\",\"conf_type\":12},{\"offline_info_type\":3,\"text\":\"联系电话\",\"action\":\"0\",\"link_type\":\"phone\",\"content\":\"{\\\"phone_list\\\":[{\\\"phone\\\":\\\"\\\",\\\"smart\\\":1,\\\"phone_id\\\":\\\"1845297679583658\\\",\\\"encrypt_key\\\":\\\"%2BeT1r8N3lUswvAqxJI%2B9Zw%2Fz6In7QT1ApeCbyxC1RL8%3D\\\"}]}\",\"conf_type\":3}],\"challenge_list\":[],\"smart_phone\":{\"phone_number\":\"0\",\"phone_id\":\"1845297679583658\",\"encrypt_key\":\"%2BeT1r8N3lUswvAqxJI%2B9Zw%2Fz6In7QT1ApeCbyxC1RL8%3D\"},\"task_list\":null,\"head_image_list\":[{\"uri\":\"aweme-web-babel/adeb97f588a558e4479790e785c512af\",\"url_list\":[\"https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a\\u0026x-expires=1810831009\\u0026x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D\",\"https://p3-saiyan-sign.byteimg.com/aweme-web-babel/adeb97f588a558e4479790e785c512af~tplv-k9qcquo31z-profile-background:0:0.image?lk3s=2a69d67a\\u0026x-expires=1810831009\\u0026x-signature=VSRTI44cAPDQ44wapx3zW5bobL0%3D\"]}],\"smart_phone_list\":null},\"homepage_bottom_toast\":null,\"permissions\":[{\"Id\":37,\"Key\":\"HeadImage\",\"Name\":\"商家头图\",\"AppId\":1128,\"Status\":1,\"Parent\":0,\"CreateTime\":1779295009,\"UpdateTime\":1779295009},{\"Id\":76,\"Key\":\"EHomepageTabManagement\",\"Name\":\"商家页面\",\"AppId\":1575,\"Status\":1,\"Parent\":17,\"CreateTime\":1779295009,\"UpdateTime\":1779295009},{\"Id\":81,\"Key\":\"Enterprise\",\"Name\":\"企业权限标识\",\"AppId\":1128,\"Status\":1,\"Parent\":0,\"CreateTime\":1779295009,\"UpdateTime\":1779295009},{\"Id\":120,\"Key\":\"IMMonitor\",\"Name\":\"私信监管\",\"AppId\":1128,\"Status\":1,\"Parent\":0,\"CreateTime\":1779295009,\"UpdateTime\":1779295009},{\"Id\":443,\"Key\":\"EIMCommand\",\"Name\":\"私信指令消息\",\"AppId\":1128,\"Status\":1,\"Parent\":12,\"CreateTime\":1779295009,\"UpdateTime\":1779295009}],\"e_role_key\":\"EAccountS\",\"tab_ceiling_toast\":null,\"limiters\":null,\"attic_info\":null,\"profile_edit_button\":null,\"elite_center\":{\"recommend_target\":\"GeneralESC\",\"candidates\":[{\"key\":\"GeneralESC\",\"biz\":1,\"title\":\"企业服务中心\",\"schema\":\"aweme://webview?url=https%3A%2F%2Fapi.amemv.com%2Finsights%2Felite%2Fenterprise-service-center%2Findex.html%3Fhide_nav_bar%3D1%26allow_lmb%3D1%26container_bgcolor%3Dffffff%26status_font_dark%3D1%26enter_from%3DhomeSidebar\"}]},\"enterprise_card_visibility\":true,\"blue_label_edit_jump_url\":\"aweme://webview/?url=https%3A%2F%2Fapi.amemv.com%2Finsights%2Flite%2FcontactSetting%3Fhide_nav_bar%3D1%26title%3D%25E8%2581%2594%25E7%25B3%25BB%25E6%2596%25B9%25E5%25BC%258F%26enter_from%3Dcustomized_tab\\u0026hide_nav_bar=1\\u0026title=%E8%81%94%E7%B3%BB%E6%96%B9%E5%BC%8F\\u0026rn_schema=aweme%3A%2F%2Freactnative%2F%3Fchannel_name%3Drn_patch%26bundle_name%3Dbusiness%26module_name%3Dpage_e_lite_contactSetting%26force_h5%3D1%26hide_nav_bar%3D1%26bundle_url%3D%26title%3D%25E8%2581%2594%25E7%25B3%25BB%25E6%2596%25B9%25E5%25BC%258F%26enter_from%3Dcustomized_tab\"}",
+        "enterprise_verify_reason": "兵哥哥二手车（武汉）有限公司",
+        "evaluation_count": 0,
+        "familiar_confidence": 0,
+        "favorite_permission": 1,
+        "favoriting_count": 0,
+        "follow_guide": true,
+        "follow_status": 0,
+        "follower_count": 254354,
+        "follower_request_status": 0,
+        "follower_status": 0,
+        "following_count": 485,
+        "forward_count": 1,
+        "gender": null,
+        "general_permission": {
+          "fans_page_toast": 1,
+          "following_follower_list_toast": 1,
+          "is_hit_active_fans_grayed": false
+        },
+        "has_e_account_role": true,
+        "has_subscription": false,
+        "hide_request_update": 0,
+        "im_primary_role_id": 1001,
+        "im_role_ids": [
+          1001,
+          1002,
+          8,
+          19,
+          9,
+          23,
+          29,
+          1105,
+          35,
+          42,
+          54,
+          1007,
+          62,
+          102,
+          51,
+          1008
+        ],
+        "image_send_exempt": false,
+        "ins_id": "",
+        "ip_location": "IP属地：湖北",
+        "is_activity_user": false,
+        "is_ban": false,
+        "is_block": false,
+        "is_blocked": false,
+        "is_effect_artist": false,
+        "is_gov_media_vip": false,
+        "is_im_oversea_user": 0,
+        "is_mix_user": false,
+        "is_not_show": false,
+        "is_series_user": false,
+        "is_sharing_profile_user": 0,
+        "is_star": false,
+        "life_story_block": {
+          "life_story_block": false
+        },
+        "live_commerce": false,
+        "live_status": 0,
+        "mate_add_permission": 1,
+        "mate_relation": {
+          "mate_apply_forward": 0,
+          "mate_apply_reverse": 0,
+          "mate_status": 0
+        },
+        "max_follower_count": 254363,
+        "message_chat_entry": true,
+        "mix_count": 0,
+        "mplatform_followers_count": 254407,
+        "nickname": "武汉兵哥二手车批发商城",
+        "no_recommend_user": true,
+        "offline_info_list": [
+          {
+            "conf_type": 12,
+            "content": "{\"content\":\"周一至周日 08:00-23:45\",\"title\":\"休息中\"}",
+            "link_type": "business_hours",
+            "offline_info_type": 10,
+            "text": "营业时间"
+          },
+          {
+            "action": "0",
+            "conf_type": 3,
+            "content": "{\"phone_list\":[{\"phone\":\"\",\"smart\":1,\"phone_id\":\"1845297679583658\",\"encrypt_key\":\"%2BeT1r8N3lUswvAqxJI%2B9Zw%2Fz6In7QT1ApeCbyxC1RL8%3D\"}]}",
+            "link_type": "phone",
+            "offline_info_type": 3,
+            "text": "联系电话"
+          },
+          {
+            "offline_info_type": 9999,
+            "text": "IP：湖北"
+          }
+        ],
+        "original_musician": {
+          "digg_count": 0,
+          "music_count": 0,
+          "music_used_count": 0
+        },
+        "personal_tag_list": [
+          {
+            "personal_tag_type": 2,
+            "text": "IP：湖北"
+          }
+        ],
+        "pigeon_daren_status": "",
+        "pigeon_daren_warn_tag": "",
+        "profile_component_disabled": [
+          "banner_vs"
+        ],
+        "profile_mob_params": [
+          {
+            "event_key": "enter_personal_tab",
+            "mob_params": "{\"landing_reason\":\"Landing_Default_Post\"}"
+          }
+        ],
+        "profile_show": {
+          "identify_auth_infos": null
+        },
+        "profile_tab_info": {
+          "profile_landing_tab": 0,
+          "profile_tab_list": null,
+          "profile_tab_list_v2": []
+        },
+        "profile_tab_type": 0,
+        "province": null,
+        "public_collects_count": 0,
+        "publish_landing_tab": 3,
+        "r_fans_group_info": {},
+        "recommend_reason_relation": "",
+        "recommend_user_reason_source": 0,
+        "risk_notice_text": "",
+        "role_id": "01141,00533,00543,01063,00888,00014",
+        "room_id": 0,
+        "room_id_str": "0",
+        "school_name": null,
+        "sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+        "secret": 0,
+        "series_count": 0,
+        "share_info": {
+          "bool_persist": 1,
+          "life_share_ext": "{\"life_share_id\":\"dc65ee4d191c41cfb2d2b891c4127fe4\"}",
+          "share_desc": "长按复制此条消息，打开抖音搜索，查看TA的更多作品。",
+          "share_image_url": {
+            "uri": "tos-cn-p-0015c000-ce/o8ahNAcovQDBnIQUMGLeJDg4egze4SQu7cGWBn",
+            "url_list": [
+              "https://p3-pc-sign.douyinpic.com/obj/tos-cn-p-0015c000-ce/o8ahNAcovQDBnIQUMGLeJDg4egze4SQu7cGWBn?lk3s=93de098e&x-expires=1779465600&x-signature=yPy52Aj5Y4W%2Ba40tii%2BUK9f1u8s%3D&from=2480802190"
+            ]
+          },
+          "share_qrcode_url": {
+            "uri": "2bd9004b982c1d37834e",
+            "url_list": [
+              "https://p26.douyinpic.com/obj/2bd9004b982c1d37834e",
+              "https://p3.douyinpic.com/obj/2bd9004b982c1d37834e",
+              "https://p11.douyinpic.com/obj/2bd9004b982c1d37834e"
+            ]
+          },
+          "share_title": "快来加入抖音，让你发现最有趣的我！",
+          "share_url": "www.iesdouyin.com/share/user/MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE?sec_uid=MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE&from_ssr=1&from_aid=6383&did=MS4wLjABAAAAGYw83Ok7ClkWiZDeWJd6OAhgYRkxrH69D8jjr_SVW5V9ER372GjqJYAy6E34p4bK&iid=MS4wLjABAAAANwkJuWIRFOzg5uCpDRpMj4OX-QryoDgn-yYlXQnRwQQ&with_sec_did=1",
+          "share_weibo_desc": "长按复制此条消息，打开抖音搜索，查看TA的更多作品。"
+        },
+        "short_id": "4824388",
+        "show_favorite_list": false,
+        "show_subscription": false,
+        "signature": "场地搬迁到武汉硚口红星美凯龙额头湾商场店\n从五号门六号门进来直接下电梯到负一楼\n武汉硚口二手车批发市场单店现车500台以上\n武汉万元二手车商会会长单位，一手货源批发全国\n所有车型只报全款杜绝套路，车况透明，所有车辆必须过户",
+        "signature_display_lines": 0,
+        "signature_language": "zh",
+        "social_real_relation_type": 0,
+        "special_follow_status": 0,
+        "store_region": "cn-hb",
+        "story_tab_empty": false,
+        "sync_to_toutiao": 1,
+        "tab_settings": {
+          "private_tab": {
+            "private_tab_style": 1,
+            "show_private_tab": false
+          }
+        },
+        "total_favorited": 536407,
+        "total_favorited_correction_threshold": -1,
+        "twitter_id": "",
+        "twitter_name": "",
+        "uid": "58182866127",
+        "unique_id": "",
+        "urge_detail": {
+          "ctl_map": "{\"button_background_url\":\"https://p3-webcast.douyinpic.com/img/webcast/urge_update.png~tplv-obj.image\",\"urge_type\":\"\",\"dispose_to_moment\":\"0\",\"next_urge_type\":\"default\",\"button_text\":\"求更新\",\"toast\":\"✅作者已收到“求更新”提醒～\"}",
+          "user_urged": 0
+        },
+        "use_diverse_digg_style": false,
+        "user_age": null,
+        "user_not_see": 0,
+        "user_not_show": 1,
+        "user_permissions": [
+          {
+            "key": "douplus_user_type",
+            "value": "2"
+          }
+        ],
+        "verification_type": 0,
+        "video_cover": {},
+        "video_icon": {
+          "height": 720,
+          "uri": "",
+          "url_list": [],
+          "width": 720
+        },
+        "watch_status": false,
+        "white_cover_url": [
+          {
+            "uri": "douyin-user-image-file/8273d3dad814cc4f33adb468f8825ef0",
+            "url_list": [
+              "https://p3-pc-sign.douyinpic.com/obj/douyin-user-image-file/8273d3dad814cc4f33adb468f8825ef0?lk3s=93de098e&x-expires=1779465600&x-signature=2txkFaRx1Ed77c8KwZVTUc7DGno%3D&from=2480802190"
+            ]
+          },
+          {
+            "uri": "318f1000413827e122102",
+            "url_list": [
+              "https://p3-pc-sign.douyinpic.com/obj/318f1000413827e122102?lk3s=93de098e&x-expires=1779465600&x-signature=Hg6l4V2fygmNhKKHtgpsNO4N9HQ%3D&from=2480802190"
+            ]
+          }
+        ],
+        "with_commerce_enterprise_tab_entry": false,
+        "with_commerce_entry": false,
+        "with_fusion_shop_entry": false,
+        "with_new_goods": false,
+        "youtube_channel_id": "",
+        "youtube_channel_title": ""
+      }
+    }
+  }
+}

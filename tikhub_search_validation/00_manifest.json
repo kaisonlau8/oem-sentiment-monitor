@@ -1,0 +1,107 @@
+{
+  "generated_at": "2026-05-20T16:36:53.170Z",
+  "keyword": "武汉 二手车 现车",
+  "seed_aweme_id": "7641907132392722277",
+  "seed_sec_uid": "MS4wLjABAAAA_nricY7oKaPnUOQ9c3fOh6J2pDuPwgnG3e9AdMaH9yE",
+  "output_dir": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation",
+  "files": [
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\01_douyin_fetch_video_search_v2.json",
+      "api": "POST fetch_video_search_v2",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\02_douyin_web_fetch_video_search_result_v2.json",
+      "api": "GET fetch_video_search_result_v2",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\03_douyin_search_fetch_live_search_v1.json",
+      "api": "POST fetch_live_search_v1",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\04_douyin_web_fetch_video_comments.json",
+      "api": "GET fetch_video_comments",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\05_douyin_web_fetch_user_post_videos.json",
+      "api": "GET fetch_user_post_videos",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\06_douyin_web_handler_user_profile.json",
+      "api": "GET handler_user_profile",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\07_douyin_search_fetch_challenge_search_v2.json",
+      "api": "POST fetch_challenge_search_v2 (hashtag)",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\08_douyin_search_fetch_user_search_v2.json",
+      "api": "POST fetch_user_search_v2",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\09_competitor_monitoring_simulation.json",
+      "api": "COMPETITOR MONITOR PIPELINE (SIMULATED)",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\11_xhs_app_v2_search_notes.json",
+      "api": "GET app_v2/search_notes",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\12_xhs_web_get_note_info_v2.json",
+      "api": "GET web/get_note_info_v2",
+      "http_ok": false,
+      "http_status": 400
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\13_xhs_app_v2_get_note_comments.json",
+      "api": "GET app_v2/get_note_comments",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\14_xhs_app_v2_get_user_info.json",
+      "api": "GET app_v2/get_user_info",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\15_xhs_app_v2_get_user_posted_notes.json",
+      "api": "GET app_v2/get_user_posted_notes",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\16_xhs_competitor_monitoring_simulation.json",
+      "api": "XHS Competitor Pipeline (Simulated)",
+      "http_ok": true,
+      "http_status": 200
+    },
+    {
+      "path": "E:\\Re-Lead-hunter-ini\\Lead-hunter-ini\\samples\\tikhub_search_validation\\12_xhs_web_v3_fetch_note_detail.json",
+      "api": "GET web_v3/fetch_note_detail",
+      "http_ok": true,
+      "http_status": 200
+    }
+  ],
+  "xhs_seed_note_id": "6982beb4000000022103a8bf",
+  "xhs_seed_user_id": "686f8f07000000001b022af6"
+}

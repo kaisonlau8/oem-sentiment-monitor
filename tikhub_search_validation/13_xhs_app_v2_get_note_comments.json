@@ -1,0 +1,430 @@
+{
+  "note_id": "6982beb4000000022103a8bf",
+  "meta": {
+    "method": "GET",
+    "url": "https://api.tikhub.io/api/v1/xiaohongshu/app_v2/get_note_comments?note_id=6982beb4000000022103a8bf&index=0&pageArea=UNFOLDED&sort_strategy=latest_v2",
+    "http_status": 200,
+    "ok": true
+  },
+  "body": {
+    "code": 200,
+    "request_id": "ec7cc1ee-f2c2-4b64-a915-40ed8aa75b43",
+    "message": "Request successful. This request will incur a charge.",
+    "message_zh": "请求成功，本次请求将被计费。",
+    "support": "Discord: https://discord.gg/aMEAS8Xsvz",
+    "time": "2026-05-20 10:06:38",
+    "time_stamp": 1779296798,
+    "time_zone": "America/Los_Angeles",
+    "docs": "https://api.tikhub.io/#/Xiaohongshu-App-V2-API/get_note_comments_api_v1_xiaohongshu_app_v2_get_note_comments_get",
+    "cache_message": "This request will be cached. You can access the cached result directly using the URL below, valid for 24 hours. Accessing the cache will not incur additional charges.",
+    "cache_message_zh": "本次请求将被缓存，你可以使用下面的 URL 直接访问缓存结果，有效期为 24 小时，访问缓存不会产生额外费用。",
+    "cache_url": "https://cache.tikhub.io/api/v1/cache/public/ec7cc1ee-f2c2-4b64-a915-40ed8aa75b43?sign=3aee1dbdee8c276fb292e457004efe7afd8b4891df13dd5e07352c0743c0d8ba",
+    "router": "/api/v1/xiaohongshu/app_v2/get_note_comments",
+    "params": {
+      "note_id": "6982beb4000000022103a8bf",
+      "index": "0",
+      "pageArea": "UNFOLDED",
+      "sort_strategy": "latest_v2"
+    },
+    "data": {
+      "code": 0,
+      "success": true,
+      "data": {
+        "cursor": "{\"index\":2,\"pageArea\":\"ALL\"}",
+        "comments": [
+          {
+            "liked": false,
+            "status": 0,
+            "time": 1770339850,
+            "friend_liked_msg": "",
+            "hidden": false,
+            "downvoted": false,
+            "show_type": "common",
+            "show_tags": [],
+            "note_id": "6982beb40000000021032d85",
+            "sub_comment_cursor": "{\"cursor\":\"698547cc000000000b03591e\",\"index\":1}",
+            "score": 0,
+            "collected": false,
+            "sub_comments": [
+              {
+                "friend_liked_msg": "",
+                "status": 0,
+                "time": 1770342348,
+                "liked": false,
+                "hidden": false,
+                "downvoted": false,
+                "show_type": "common",
+                "show_tags": [],
+                "note_id": "6982beb40000000021032d85",
+                "like_count": 0,
+                "collected": false,
+                "score": -4,
+                "target_comment": {
+                  "id": "69853e0a0000000009020406",
+                  "status": 0,
+                  "user": {
+                    "userid": "a7aea00cf9d4739aac94c5ba72dfe",
+                    "images": "https://sns-avatar-qc.xhscdn.com/avatar/5fe5a71f000000000101c909.jpg?imageView2/2/w/120/format/jpg",
+                    "red_id": "1037523156",
+                    "nickname": "Z",
+                    "ai_agent": false,
+                    "level": {
+                      "image": ""
+                    },
+                    "current_user": "false",
+                    "additional_tags": {}
+                  }
+                },
+                "translation_strategy": 9,
+                "comment_type": 0,
+                "id": "698547cc000000000b03591e",
+                "user": {
+                  "userid": "a458653ad246f1ea4ba78b92d3bcc",
+                  "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31t5ramsulk6g5q3fhs3msanmkorfh7o?imageView2/2/w/120/format/jpg",
+                  "red_id": "95545404147",
+                  "nickname": "武汉天之渊汽车服务有限公司",
+                  "ai_agent": false,
+                  "level": {
+                    "image": ""
+                  },
+                  "current_user": "false",
+                  "additional_tags": {}
+                },
+                "share_strategy": 0,
+                "biz_label": {
+                  "product_review": false,
+                  "group_invite": "false",
+                  "rich_text": "unknown"
+                },
+                "relatable_to_note": false,
+                "at_users": [],
+                "show_tags_v2": [
+                  {
+                    "style_id": "red",
+                    "type": "is_author",
+                    "pos": "post_name",
+                    "text": "Author"
+                  }
+                ],
+                "content": "丝你[偷笑R]"
+              }
+            ],
+            "translation_strategy": 9,
+            "like_count": 0,
+            "comment_type": 0,
+            "id": "69853e0a0000000009020406",
+            "track_id": "interaction-service.local",
+            "user": {
+              "userid": "a7aea00cf9d4739aac94c5ba72dfe",
+              "images": "https://sns-avatar-qc.xhscdn.com/avatar/5fe5a71f000000000101c909.jpg?imageView2/2/w/120/format/jpg",
+              "red_id": "1037523156",
+              "nickname": "Z",
+              "ai_agent": false,
+              "level": {
+                "image": ""
+              },
+              "current_user": "false",
+              "additional_tags": {}
+            },
+            "biz_label": {
+              "product_review": false,
+              "group_invite": "false",
+              "rich_text": "unknown"
+            },
+            "share_strategy": 0,
+            "relatable_to_note": false,
+            "at_users": [],
+            "show_tags_v2": [],
+            "content": "多少",
+            "sub_comment_count": 2
+          },
+          {
+            "liked": false,
+            "time": 1770211967,
+            "friend_liked_msg": "",
+            "status": 0,
+            "hidden": false,
+            "show_type": "common",
+            "downvoted": false,
+            "show_tags": [],
+            "note_id": "6982beb40000000021032d85",
+            "sub_comments": [
+              {
+                "liked": false,
+                "time": 1770257584,
+                "friend_liked_msg": "",
+                "status": 0,
+                "hidden": false,
+                "show_type": "common",
+                "downvoted": false,
+                "show_tags": [],
+                "note_id": "6982beb40000000021032d85",
+                "like_count": 0,
+                "score": -4,
+                "collected": false,
+                "target_comment": {
+                  "status": 0,
+                  "user": {
+                    "userid": "aceb17fc9430e59c1c501ec798c0d",
+                    "images": "https://sns-avatar-qc.xhscdn.com/avatar/62a6f4f891d7576ca2e834af.jpg?imageView2/2/w/120/format/jpg",
+                    "red_id": "633545186",
+                    "nickname": "Damon、5'",
+                    "ai_agent": false,
+                    "level": {
+                      "image": ""
+                    },
+                    "current_user": "false",
+                    "additional_tags": {}
+                  },
+                  "id": "69834a7e0000000004000335"
+                },
+                "translation_strategy": 9,
+                "comment_type": 0,
+                "id": "6983fcaf0000000008030da7",
+                "user": {
+                  "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31t5ramsulk6g5q3fhs3msanmkorfh7o?imageView2/2/w/120/format/jpg",
+                  "red_id": "95545404147",
+                  "userid": "a458653ad246f1ea4ba78b92d3bcc",
+                  "nickname": "武汉天之渊汽车服务有限公司",
+                  "ai_agent": false,
+                  "level": {
+                    "image": ""
+                  },
+                  "current_user": "false",
+                  "additional_tags": {}
+                },
+                "share_strategy": 0,
+                "biz_label": {
+                  "product_review": false,
+                  "group_invite": "false",
+                  "rich_text": "unknown"
+                },
+                "relatable_to_note": false,
+                "at_users": [],
+                "show_tags_v2": [
+                  {
+                    "style_id": "red",
+                    "type": "is_author",
+                    "pos": "post_name",
+                    "text": "Author"
+                  }
+                ],
+                "content": "丝你[偷笑R]"
+              }
+            ],
+            "sub_comment_cursor": "{\"cursor\":\"6983fcaf0000000008030da7\",\"index\":1}",
+            "collected": false,
+            "score": 0,
+            "translation_strategy": 9,
+            "like_count": 0,
+            "comment_type": 0,
+            "user": {
+              "userid": "aceb17fc9430e59c1c501ec798c0d",
+              "images": "https://sns-avatar-qc.xhscdn.com/avatar/62a6f4f891d7576ca2e834af.jpg?imageView2/2/w/120/format/jpg",
+              "red_id": "633545186",
+              "nickname": "Damon、5'",
+              "ai_agent": false,
+              "level": {
+                "image": ""
+              },
+              "current_user": "false",
+              "additional_tags": {}
+            },
+            "track_id": "interaction-service.local",
+            "id": "69834a7e0000000004000335",
+            "biz_label": {
+              "product_review": false,
+              "group_invite": "false",
+              "rich_text": "unknown"
+            },
+            "share_strategy": 0,
+            "relatable_to_note": false,
+            "at_users": [],
+            "show_tags_v2": [],
+            "content": "多少",
+            "sub_comment_count": 1
+          },
+          {
+            "liked": false,
+            "status": 0,
+            "time": 1770202344,
+            "friend_liked_msg": "",
+            "hidden": false,
+            "downvoted": false,
+            "show_type": "common",
+            "show_tags": [],
+            "note_id": "6982beb40000000021032d85",
+            "like_count": 0,
+            "collected": false,
+            "score": 0,
+            "sub_comment_cursor": "{\"cursor\":\"6983fc9f0000000008030aa2\",\"index\":1}",
+            "translation_strategy": 9,
+            "sub_comments": [
+              {
+                "friend_liked_msg": "",
+                "time": 1770257567,
+                "liked": false,
+                "status": 0,
+                "hidden": false,
+                "show_type": "common",
+                "downvoted": false,
+                "show_tags": [],
+                "note_id": "6982beb40000000021032d85",
+                "like_count": 0,
+                "score": -4,
+                "collected": false,
+                "target_comment": {
+                  "id": "698324e7000000000c0156c1",
+                  "status": 0,
+                  "user": {
+                    "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31tb5r7srls6g5pmda2t7c2ae442h878?imageView2/2/w/120/format/jpg",
+                    "red_id": "95493583452",
+                    "userid": "a6276aa5c39a946eb08d755c77b41",
+                    "nickname": "一树寒雪",
+                    "ai_agent": false,
+                    "level": {
+                      "image": ""
+                    },
+                    "current_user": "false",
+                    "additional_tags": {}
+                  }
+                },
+                "translation_strategy": 9,
+                "comment_type": 0,
+                "id": "6983fc9f0000000008030aa2",
+                "user": {
+                  "userid": "a458653ad246f1ea4ba78b92d3bcc",
+                  "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31t5ramsulk6g5q3fhs3msanmkorfh7o?imageView2/2/w/120/format/jpg",
+                  "red_id": "95545404147",
+                  "nickname": "武汉天之渊汽车服务有限公司",
+                  "ai_agent": false,
+                  "level": {
+                    "image": ""
+                  },
+                  "current_user": "false",
+                  "additional_tags": {}
+                },
+                "share_strategy": 0,
+                "biz_label": {
+                  "product_review": false,
+                  "group_invite": "false",
+                  "rich_text": "unknown"
+                },
+                "relatable_to_note": false,
+                "at_users": [],
+                "show_tags_v2": [
+                  {
+                    "style_id": "red",
+                    "type": "is_author",
+                    "pos": "post_name",
+                    "text": "Author"
+                  }
+                ],
+                "content": "丝你"
+              }
+            ],
+            "comment_type": 0,
+            "user": {
+              "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31tb5r7srls6g5pmda2t7c2ae442h878?imageView2/2/w/120/format/jpg",
+              "red_id": "95493583452",
+              "userid": "a6276aa5c39a946eb08d755c77b41",
+              "nickname": "一树寒雪",
+              "ai_agent": false,
+              "level": {
+                "image": ""
+              },
+              "current_user": "false",
+              "additional_tags": {}
+            },
+            "track_id": "interaction-service.local",
+            "share_strategy": 0,
+            "id": "698324e7000000000c0156c1",
+            "biz_label": {
+              "product_review": false,
+              "group_invite": "false",
+              "rich_text": "unknown"
+            },
+            "relatable_to_note": false,
+            "at_users": [],
+            "show_tags_v2": [],
+            "sub_comment_count": 1,
+            "content": "多少？"
+          },
+          {
+            "liked": false,
+            "status": 0,
+            "time": 1770176820,
+            "friend_liked_msg": "",
+            "hidden": false,
+            "show_type": "common",
+            "downvoted": false,
+            "show_tags": [],
+            "note_id": "6982beb40000000021032d85",
+            "like_count": 0,
+            "collected": false,
+            "score": 0,
+            "sub_comments": [],
+            "translation_strategy": 9,
+            "comment_type": 0,
+            "id": "6982c1330000000019000901",
+            "track_id": "interaction-service.local",
+            "user": {
+              "userid": "a16384b4d8bcaa08ead4c4ccfecb6",
+              "images": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31671jq3a2o5g5oh3avdk1gk0ljps2rg?imageView2/2/w/120/format/jpg",
+              "red_id": "2819925820",
+              "nickname": "D.K.",
+              "ai_agent": false,
+              "level": {
+                "image": ""
+              },
+              "current_user": "false",
+              "additional_tags": {}
+            },
+            "share_strategy": 0,
+            "biz_label": {
+              "rich_text": "unknown",
+              "product_review": false,
+              "group_invite": "false"
+            },
+            "relatable_to_note": false,
+            "at_users": [],
+            "show_tags_v2": [
+              {
+                "style_id": "gray",
+                "pos": "cmt_bottom",
+                "type": "note_first",
+                "text": "First comment"
+              }
+            ],
+            "content": "多少出",
+            "sub_comment_count": 0
+          }
+        ],
+        "comment_count_l1": 4,
+        "all_sort_strategies": [
+          {
+            "type": "default",
+            "optional_name": "Default",
+            "suffix_name": ""
+          },
+          {
+            "type": "latest_v2",
+            "optional_name": "Latest",
+            "suffix_name": ""
+          },
+          {
+            "type": "like_count",
+            "optional_name": "Most liked",
+            "suffix_name": ""
+          }
+        ],
+        "comment_count": 8,
+        "current_sort_strategy": "latest_v2",
+        "user_id": "686f8f07000000001b022af6",
+        "page_context": "",
+        "has_more": false
+      },
+      "msg": ""
+    }
+  }
+}

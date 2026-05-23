@@ -1,0 +1,4 @@
+/* Element Plus select 下拉面板宽度自适应内容，不被触发按钮宽度截断 */
+.el-select-dropdown {
+  min-width: fit-content !important;
+}

@@ -1,0 +1,53 @@
+<template>
+  <el-container style="height: 100vh">
+    <el-aside width="200px" style="border-right: 1px solid #e6e6e6">
+      <div style="padding: 16px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #e6e6e6">
+        线索猎手
+      </div>
+      <el-menu :default-active="route.path" router style="border-right: none">
+        <el-menu-item index="/">
+          <el-icon><DataAnalysis /></el-icon>
+          <span>总览</span>
+        </el-menu-item>
+        <el-menu-item index="/tasks">
+          <el-icon><VideoPlay /></el-icon>
+          <span>爬虫任务</span>
+        </el-menu-item>
+        <el-menu-item index="/leads">
+          <el-icon><User /></el-icon>
+          <span>线索</span>
+        </el-menu-item>
+        <el-menu-item index="/data">
+          <el-icon><Document /></el-icon>
+          <span>数据浏览</span>
+        </el-menu-item>
+        <el-menu-item index="/competitors">
+          <el-icon><Monitor /></el-icon>
+          <span>竞品配置</span>
+        </el-menu-item>
+        <el-menu-item index="/keywords">
+          <el-icon><Search /></el-icon>
+          <span>关键词</span>
+        </el-menu-item>
+        <el-menu-item index="/schedules">
+          <el-icon><Timer /></el-icon>
+          <span>定时任务</span>
+        </el-menu-item>
+        <el-menu-item index="/settings">
+          <el-icon><Setting /></el-icon>
+          <span>系统设置</span>
+        </el-menu-item>
+      </el-menu>
+    </el-aside>
+    <el-main style="padding: 20px; background: #f5f7fa; overflow-y: auto">
+      <router-view />
+    </el-main>
+  </el-container>
+</template>
+
+<script setup lang="ts">
+import { useRoute } from 'vue-router';
+import { DataAnalysis, VideoPlay, User, Document, Monitor, Search, Timer, Setting } from '@element-plus/icons-vue';
+
+const route = useRoute();
+</script>

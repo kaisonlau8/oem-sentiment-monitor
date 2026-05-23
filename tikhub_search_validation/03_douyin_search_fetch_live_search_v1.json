@@ -1,0 +1,471 @@
+{
+  "keyword": "武汉 二手车 现车",
+  "meta": {
+    "method": "POST",
+    "url": "https://api.tikhub.io/api/v1/douyin/search/fetch_live_search_v1",
+    "http_status": 200,
+    "ok": true,
+    "request_body": {
+      "keyword": "武汉 二手车 现车",
+      "cursor": 0,
+      "sort_type": "0",
+      "publish_time": "0",
+      "filter_duration": "0",
+      "content_type": "0",
+      "search_id": "",
+      "backtrace": ""
+    }
+  },
+  "body": {
+    "code": 200,
+    "request_id": "37b96296-3cc3-4af9-8ad8-aa63452948ac",
+    "message": "Request successful. This request will incur a charge.",
+    "message_zh": "请求成功，本次请求将被计费。",
+    "support": "Discord: https://discord.gg/aMEAS8Xsvz",
+    "time": "2026-05-20 09:36:38",
+    "time_stamp": 1779294998,
+    "time_zone": "America/Los_Angeles",
+    "docs": "https://api.tikhub.io/#/Douyin-Search-API/fetch_live_search_v1_api_v1_douyin_search_fetch_live_search_v1_post",
+    "cache_message": "This request will be cached. You can access the cached result directly using the URL below, valid for 24 hours. Accessing the cache will not incur additional charges.",
+    "cache_message_zh": "本次请求将被缓存，你可以使用下面的 URL 直接访问缓存结果，有效期为 24 小时，访问缓存不会产生额外费用。",
+    "cache_url": "https://cache.tikhub.io/api/v1/cache/public/37b96296-3cc3-4af9-8ad8-aa63452948ac?sign=d8f441cddfae7f4e7af3c5702b93aa35ef0e84b78b345718ceaf22ca8f8922a0",
+    "router": "/api/v1/douyin/search/fetch_live_search_v1",
+    "params": {
+      "keyword": "武汉 二手车 现车",
+      "cursor": 0,
+      "sort_type": "0",
+      "publish_time": "0",
+      "filter_duration": "0",
+      "content_type": "0",
+      "search_id": "",
+      "backtrace": ""
+    },
+    "data": {
+      "status_code": 0,
+      "data": [
+        {
+          "type": 1,
+          "lives": {
+            "aweme_id": "7641988599507897103",
+            "author": {
+              "uid": "275318520687220",
+              "short_id": "75776127438",
+              "nickname": "武汉嫂子说车",
+              "avatar_larger": {
+                "uri": "1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d",
+                "url_list": [
+                  "https://p11.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p3.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p26.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334"
+                ]
+              },
+              "avatar_thumb": {
+                "uri": "100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d",
+                "url_list": [
+                  "https://p11.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p3.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p26.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334"
+                ]
+              },
+              "avatar_medium": {
+                "uri": "720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d",
+                "url_list": [
+                  "https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p26.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334",
+                  "https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334"
+                ]
+              },
+              "follow_status": 0,
+              "custom_verify": "",
+              "room_id": 7641988599507897000,
+              "enterprise_verify_reason": "武汉市汇驰二手车有限公司",
+              "followers_detail": null,
+              "platform_sync_info": null,
+              "geofencing": null,
+              "room_cover": {
+                "uri": "webcast-cover/7347713064430193418",
+                "url_list": [
+                  "https://p11-webcast-sign.douyinpic.com/webcast-cover/7347713064430193418~tplv-qz53dukwul-common-resize:0:0.image?biz_tag=app_615883_webcast&from=webcast.room.pack&l=202605210036370688D79D4C6D61E021C6&lk3s=39e7556e&s=aweme_search_server&sc=webcast_cover&x-expires=1781886998&x-signature=uG43GbYophNNXO%2BcCK2sxgvVW8I%3D",
+                  "https://p3-webcast-sign.douyinpic.com/webcast-cover/7347713064430193418~tplv-qz53dukwul-common-resize:0:0.image?biz_tag=app_615883_webcast&from=webcast.room.pack&l=202605210036370688D79D4C6D61E021C6&lk3s=39e7556e&s=aweme_search_server&sc=webcast_cover&x-expires=1781886998&x-signature=A%2B88kHhMORhUuS28pZ3yfaFQ888%3D"
+                ]
+              },
+              "cover_url": null,
+              "item_list": null,
+              "new_story_cover": null,
+              "type_label": null,
+              "ad_cover_url": null,
+              "relative_users": null,
+              "cha_list": null,
+              "sec_uid": "MS4wLjABAAAABrnTEGpMeQeg06P_RK8dp8sKNGbYHancl5pI8kTnXK4",
+              "need_points": null,
+              "homepage_bottom_toast": null,
+              "can_set_geofencing": null,
+              "room_id_str": "7641988599507897103",
+              "white_cover_url": null,
+              "user_tags": null,
+              "ban_user_functions": null,
+              "card_entries": null,
+              "display_info": null,
+              "card_entries_not_display": null,
+              "card_sort_priority": null,
+              "interest_tags": null,
+              "link_item_list": null,
+              "user_permissions": null,
+              "offline_info_list": null,
+              "signature_extra": null,
+              "personal_tag_list": null,
+              "cf_list": null,
+              "im_role_ids": null,
+              "not_seen_item_id_list": null,
+              "follower_list_secondary_information_struct": null,
+              "endorsement_info_list": null,
+              "text_extra": null,
+              "contrail_list": null,
+              "data_label_list": null,
+              "not_seen_item_id_list_v2": null,
+              "special_people_labels": null,
+              "familiar_visitor_user": null,
+              "enable_inner_live": false,
+              "avatar_schema_list": null,
+              "profile_mob_params": null,
+              "verification_permission_ids": null,
+              "batch_unfollow_relation_desc": null,
+              "batch_unfollow_contain_tabs": null,
+              "creator_tag_list": null,
+              "private_relation_list": null,
+              "identity_labels": null,
+              "profile_component_disabled": null
+            },
+            "cha_list": null,
+            "video": {
+              "bit_rate": null,
+              "tags": [
+                {
+                  "id": 1,
+                  "title": "97",
+                  "url": {
+                    "url_list": [
+                      "https://p1-tt.byteimg.com/img/tos-cn-i-tt/330a4e70e49a4e44a79b56f7d5b113b2~tplv-shrink:0:0.png"
+                    ]
+                  }
+                }
+              ],
+              "big_thumbs": null,
+              "bit_rate_audio": null
+            },
+            "text_extra": null,
+            "video_labels": null,
+            "aweme_type": 101,
+            "image_infos": null,
+            "position": null,
+            "uniqid_position": null,
+            "comment_list": null,
+            "geofencing": null,
+            "video_text": null,
+            "label_top_text": null,
+            "promotions": null,
+            "group_id": "7641988557506219316",
+            "nickname_position": null,
+            "challenge_position": null,
+            "long_video": null,
+            "interaction_stickers": null,
+            "origin_comment_ids": null,
+            "commerce_config_data": null,
+            "anchors": null,
+            "rawdata": "{\"id\":7641988599507897103,\"id_str\":\"7641988599507897103\",\"status\":2,\"owner_user_id\":275318520687220,\"title\":\"武汉嫂子说车正在直播\",\"user_count\":97,\"create_time\":1779289146,\"linkmic_layout\":1,\"extra\":{},\"os_type\":1,\"client_version\":380700,\"cover\":{\"url_list\":[\"https://p11-webcast-sign.douyinpic.com/webcast-cover/7347713064430193418~tplv-qz53dukwul-common-resize:0:0.image?biz_tag=app_615883_webcast\\u0026from=webcast.room.pack\\u0026l=202605210036370688D79D4C6D61E021C6\\u0026lk3s=39e7556e\\u0026s=aweme_search_server\\u0026sc=webcast_cover\\u0026x-expires=1781886998\\u0026x-signature=uG43GbYophNNXO%2BcCK2sxgvVW8I%3D\",\"https://p3-webcast-sign.douyinpic.com/webcast-cover/7347713064430193418~tplv-qz53dukwul-common-resize:0:0.image?biz_tag=app_615883_webcast\\u0026from=webcast.room.pack\\u0026l=202605210036370688D79D4C6D61E021C6\\u0026lk3s=39e7556e\\u0026s=aweme_search_server\\u0026sc=webcast_cover\\u0026x-expires=1781886998\\u0026x-signature=A%2B88kHhMORhUuS28pZ3yfaFQ888%3D\"],\"uri\":\"webcast-cover/7347713064430193418\",\"avg_color\":\"#A37C96\"},\"stream_url\":{\"id\":695866825220293465,\"id_str\":\"695866825220293465\",\"resolution_name\":{\"FULL_HD1\":\"蓝光\",\"HD1\":\"超清\",\"ORIGION\":\"原画\",\"SD1\":\"标清\",\"SD2\":\"高清\"},\"default_resolution\":\"HD1\",\"extra\":{\"height\":1920,\"width\":1088},\"rtmp_pull_url\":\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465.flv?expire=1779899798\\u0026sign=97cbef174d8c3b3917f8b9869669ce76\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\",\"flv_pull_url\":{\"FULL_HD1\":\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465.flv?expire=1779899798\\u0026sign=97cbef174d8c3b3917f8b9869669ce76\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\",\"HD1\":\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_hd5.flv?expire=1779899798\\u0026sign=ba37ab3e8dc1540de2e4a1d10124c904\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026neq=1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\",\"SD1\":\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000ld5.flv?expire=1779899798\\u0026sign=4ba9968e9b2c3b0b72225916beceeea5\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=h1\\u0026unique_id=stream-695866825220293465_857_flv_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\",\"SD2\":\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000sd5.flv?expire=1779899798\\u0026sign=cdb068baea11818736e3530120e2ea95\\u0026exp_hrchy=h1\\u0026neq=1\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\"},\"candidate_resolution\":[\"SD1\",\"SD2\",\"HD1\"],\"flv_pull_url_params\":{\"HD1\":\"{\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\",\\\"VideoRenderStallThreshold\\\":200}\",\"SD1\":\"{\\\"VideoRenderStallThreshold\\\":200,\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\"}\",\"SD2\":\"{\\\"VideoRenderStallThreshold\\\":200,\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\"}\"},\"live_core_sdk_data\":{\"pull_data\":{\"stream_data\":\"{\\\"common\\\":{\\\"ts\\\":\\\"1779294998\\\",\\\"session_id\\\":\\\"037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"stream\\\":\\\"695866825220293465\\\",\\\"version\\\":0,\\\"rule_ids\\\":\\\"{\\\\\\\"ab_version_trace\\\\\\\":null,\\\\\\\"sched\\\\\\\":\\\\\\\"{\\\\\\\\\\\\\\\"ids\\\\\\\\\\\\\\\":[\\\\\\\\\\\\\\\"ex_4151(Weight:0)\\\\\\\\\\\\\\\",\\\\\\\\\\\\\\\"ex_4038(Weight:0)\\\\\\\\\\\\\\\",\\\\\\\\\\\\\\\"ex_4166(Weight:0)\\\\\\\\\\\\\\\"],\\\\\\\\\\\\\\\"result\\\\\\\\\\\\\\\":{\\\\\\\\\\\\\\\"hit\\\\\\\\\\\\\\\":\\\\\\\\\\\\\\\"determined\\\\\\\\\\\\\\\",\\\\\\\\\\\\\\\"cdn\\\\\\\\\\\\\\\":1271}}\\\\\\\"}\\\",\\\"common_trace\\\":\\\"{\\\\\\\"StrategyTrace\\\\\\\":{\\\\\\\"Neptune\\\\\\\":{\\\\\\\"PlayStream\\\\\\\":{\\\\\\\"ids\\\\\\\":null}}},\\\\\\\"VpaasFunctionIDS\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"VpaasABOptionIDS\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"BusinessType\\\\\\\":\\\\\\\"default_business\\\\\\\",\\\\\\\"BigeventAnchorLevel\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"BizType\\\\\\\":\\\\\\\"show_room\\\\\\\"}\\\",\\\"secret_key\\\":\\\"e2ee298f-30d2-40e24dc5a743c8a85ddb551ec3e99a9958a9bfafacd97211b7eb17177f8f92153994bff6d240334d954de48d21642870c7\\\",\\\"app_id\\\":\\\"100100\\\",\\\"major_anchor_level\\\":\\\"common\\\",\\\"mode\\\":\\\"HotForward\\\",\\\"lines\\\":{\\\"main\\\":\\\"line_1271\\\"},\\\"p2p_params\\\":{\\\"PcdnIsolationConfig\\\":{\\\"StunV6Domain\\\":\\\"vc-mirror-v6.ndcpp.com\\\",\\\"HoleV4Domain\\\":\\\"vcl-hole.ndcppx.com\\\",\\\"HoleV6Domain\\\":\\\"vcl-hole-v6.ndcppx.com\\\",\\\"IsolationName\\\":\\\"isolation2\\\",\\\"FsV4Domain\\\":\\\"vcl-brain.ndcppx.com\\\",\\\"FsV6Domain\\\":\\\"vcl-brain-v6.ndcppx.com\\\",\\\"StunV4Domain\\\":\\\"vc-mirror.ndcpp.com\\\"}},\\\"label\\\":{\\\"peer_labels\\\":{\\\"corr_final_resolution_rate\\\":\\\"0.025492\\\",\\\"corr_resolution_rate\\\":\\\"-0.031354\\\",\\\"corr_stream_suffix_rate\\\":\\\"-0.019607\\\"},\\\"labels\\\":{\\\"user_cnt\\\":\\\"103\\\"}},\\\"stream_data_content_encoding\\\":\\\"default\\\",\\\"common_sdk_params\\\":{\\\"main\\\":\\\"{}\\\"},\\\"stream_name\\\":\\\"stream-695866825220293465\\\",\\\"main_push_id\\\":857,\\\"backup_push_id\\\":0},\\\"data\\\":{\\\"sd\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000sd5.flv?expire=1779899798\\u0026sign=cdb068baea11818736e3530120e2ea95\\u0026exp_hrchy=h1\\u0026neq=1\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"http://pull-hls-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000sd5.m3u8?expire=1779899798\\u0026sign=8a6442a47b2345e9ca7b9a0769c26a33\\u0026exp_hrchy=h1\\u0026neq=1\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000sd5.sdp?expire=1779899798\\u0026sign=3f0da22f27a3732d90a2dc567b576806\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026exp_hrchy=h1\\u0026neq=1\\u0026unique_id=stream-695866825220293465_857_lls_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":1600000,\\\\\\\"resolution\\\\\\\":\\\\\\\"540x952\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"Stage0T000sd5\\\",\\\"bitrateKbps\\\":1467,\\\"updatedTime\\\":1779294968443}}},\\\"ld\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000ld5.flv?expire=1779899798\\u0026sign=4ba9968e9b2c3b0b72225916beceeea5\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=h1\\u0026unique_id=stream-695866825220293465_857_flv_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"http://pull-hls-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000ld5.m3u8?expire=1779899798\\u0026sign=9ab1600504aeddc0251c7d9ced8b5270\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-h11.douyincdn.com/stage/stream-695866825220293465_Stage0T000ld5.sdp?expire=1779899798\\u0026sign=bef074dc14965ec495fcc7119c009140\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=h1\\u0026unique_id=stream-695866825220293465_857_lls_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":1000000,\\\\\\\"resolution\\\\\\\":\\\\\\\"480x847\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"Stage0T000ld5\\\",\\\"bitrateKbps\\\":1005,\\\"updatedTime\\\":1779294960726}}},\\\"md\\\":{\\\"main\\\":{\\\"flv\\\":\\\"https://pull-flv-h11-admin.douyincdn.com/stage/stream-695866825220293465_md.flv?expire=1779899798\\u0026sign=49dc02bc9114daf6aee92e06c9ba31c7\\u0026exp_hrchy=h1\\u0026neq=1\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv_md\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"http://pull-hls-h11.douyincdn.com/stage/stream-695866825220293465_md.m3u8?expire=1779899798\\u0026sign=ff1821f7af9edfab9f19fac8061d4727\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026exp_hrchy=h1\\u0026neq=1\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-h11.douyincdn.com/stage/stream-695866825220293465_md.sdp?expire=1779899798\\u0026sign=b170be19f5abe7b32574ae8995df726a\\u0026exp_hrchy=h1\\u0026neq=1\\u0026arch_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_lls_md\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h264\\\\\\\",\\\\\\\"vbitrate\\\\\\\":250000,\\\\\\\"resolution\\\\\\\":\\\\\\\"240x423\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":15}\\\",\\\"enableEncryption\\\":false}},\\\"ao\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465.flv?expire=1779899798\\u0026sign=97cbef174d8c3b3917f8b9869669ce76\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026only_audio=1\\u0026eupf_relay_mode=err\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h264\\\\\\\",\\\\\\\"vbitrate\\\\\\\":0,\\\\\\\"resolution\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false}},\\\"origin\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465.flv?expire=1779899798\\u0026sign=97cbef174d8c3b3917f8b9869669ce76\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"http://pull-hls-h11.douyincdn.com/stage/stream-695866825220293465.m3u8?expire=1779899798\\u0026sign=e17396299b860e324a30655a9933e573\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026major_anchor_level=common\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-h11.douyincdn.com/stage/stream-695866825220293465.sdp?expire=1779899798\\u0026sign=d983ed348b69e4a9e0c12c124a201a01\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026unique_id=stream-695866825220293465_857_lls\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":2616000,\\\\\\\"resolution\\\\\\\":\\\\\\\"1088x1920\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":true,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"origin\\\",\\\"bitrateKbps\\\":2649,\\\"updatedTime\\\":1779294981162}}},\\\"hd\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-h11.douyincdn.com/stage/stream-695866825220293465_hd5.flv?expire=1779899798\\u0026sign=ba37ab3e8dc1540de2e4a1d10124c904\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026neq=1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_flv_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"hls\\\":\\\"http://pull-hls-h11.douyincdn.com/stage/stream-695866825220293465_hd5.m3u8?expire=1779899798\\u0026sign=4fe5ef50221be6ba553ad16d2941eada\\u0026neq=1\\u0026major_anchor_level=common\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-h11.douyincdn.com/stage/stream-695866825220293465_hd5.sdp?expire=1779899798\\u0026sign=4adc2553aa1f179364b11084ed63744a\\u0026arch_hrchy=h1\\u0026exp_hrchy=h1\\u0026neq=1\\u0026major_anchor_level=common\\u0026unique_id=stream-695866825220293465_857_lls_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-22rWv4\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"vbitrate\\\\\\\":2000000,\\\\\\\"resolution\\\\\\\":\\\\\\\"720x1270\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"hd5\\\",\\\"bitrateKbps\\\":1508,\\\"updatedTime\\\":1779294981162}}}}}\",\"options\":{\"default_quality\":{\"name\":\"蓝光\",\"sdk_key\":\"origin\"},\"qualities\":[{\"name\":\"标清\",\"sdk_key\":\"ld\",\"v_codec\":\"bytevc1\",\"resolution\":\"480x847\",\"level\":1,\"v_bit_rate\":1000000,\"fps\":21},{\"name\":\"高清\",\"sdk_key\":\"sd\",\"v_codec\":\"bytevc1\",\"resolution\":\"540x952\",\"level\":2,\"v_bit_rate\":1600000,\"fps\":21},{\"name\":\"超清\",\"sdk_key\":\"hd\",\"v_codec\":\"bytevc1\",\"resolution\":\"720x1270\",\"level\":3,\"v_bit_rate\":2000000,\"fps\":21},{\"name\":\"蓝光\",\"sdk_key\":\"origin\",\"v_codec\":\"bytevc1\",\"resolution\":\"1088x1920\",\"level\":4,\"v_bit_rate\":2616000,\"fps\":21}],\"quality_strategy\":\"default\"}},\"size\":\"1088x1920\"},\"play\":{\"horizontal\":\"main\",\"vertical\":\"main\"}},\"stats\":{\"total_user\":11910,\"total_user_str\":\"1万+\",\"up_right_stats_str\":\"97\"},\"living_room_attrs\":{},\"owner\":{\"id\":275318520687220,\"short_id\":75776127438,\"nickname\":\"武汉嫂子说车\",\"signature\":\"🏆全国二手车经销商百强企业🏆\\n❤️我叫嫂子说车性格耿直爽快\\n🚙专注BBA 坚持车价车况透明\\n 现车300余台 三年9万公里质保\\n❤️二手车是门良心生意 不欺骗 不隐瞒 实实在在\\n❤️希望大家都能买到省心省钱好车\\n⬇️每天晚上23:00-24:00开播\",\"avatar_thumb\":{\"url_list\":[\"https://p11.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p3.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p26.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\"],\"uri\":\"100x100/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d\"},\"avatar_medium\":{\"url_list\":[\"https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p26.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\"],\"uri\":\"720x720/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d\"},\"avatar_large\":{\"url_list\":[\"https://p11.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p3.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\",\"https://p26.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d.jpeg?from=3067671334\"],\"uri\":\"1080x1080/aweme-avatar/tos-cn-avt-0015_c7bdba7d74c5bdd47d899caece31e70d\"},\"verified\":true,\"status\":1,\"modify_time\":1779292949,\"badge_image_list\":[{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_15.png\",\"height\":16,\"width\":32,\"image_type\":1,\"content\":{\"level\":15,\"alternative_text\":\"荣誉等级15级勋章\"}}],\"follow_info\":{\"following_count\":125,\"follower_count\":178458,\"follower_count_str\":\"17.8万\",\"following_count_str\":\"125\"},\"pay_grade\":{\"level\":15,\"this_grade_min_diamond\":960,\"this_grade_max_diamond\":1300,\"new_im_icon_with_level\":{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_15.png\",\"height\":16,\"width\":32,\"image_type\":1},\"new_live_icon\":{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/aweme_pay_grade_2x_15_19.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/aweme_pay_grade_2x_15_19.png~tplv-obj.image\"],\"uri\":\"webcast/aweme_pay_grade_2x_15_19.png\",\"height\":12,\"width\":12,\"image_type\":1}},\"fans_club\":{\"data\":{\"badge\":{\"icons\":{\"0\":{}}}}},\"user_attr\":{},\"own_room\":{\"room_ids\":[7641988599507897103],\"room_ids_str\":[\"7641988599507897103\"]},\"link_mic_stats\":1,\"display_id\":\"75776127438\",\"sec_uid\":\"MS4wLjABAAAABrnTEGpMeQeg06P_RK8dp8sKNGbYHancl5pI8kTnXK4\",\"authentication_info\":{\"enterprise_verify_reason\":\"武汉市汇驰二手车有限公司\",\"authentication_badge\":{\"url_list\":[\"https://p11-webcast.douyinpic.com/img/webcast/authentication_icon_02.png~tplv-obj.image\",\"https://p3-webcast.douyinpic.com/img/webcast/authentication_icon_02.png~tplv-obj.image\"],\"uri\":\"webcast/authentication_icon_02.png\",\"image_type\":46,\"open_web_url\":\"sslocal://webcast_lynxview?type=popup\\u0026gravity=bottom\\u0026height=484\\u0026fixed_height=1\\u0026add_safe_area_height=0\\u0026url=https%3A%2F%2Flf-webcast-sourcecdn-tos.bytegecko.com%2Fobj%2Fbyte-gurd-source%2Fwebcast%2Fmono%2Flynx%2Fwebcast_native_lynx_community_douyin%2Fpages%2Fverifypage%2Ftemplate.js%3Fh5Url%3Daweme%253A%252F%252Fwebview%252F%253Furl%253Dhttps%25253A%25252F%25252Frenzheng.douyin.com%25252Fm%25252Fverified_account%25252Flanding%25253Fsource%25253Dc4k64t65kvkbf97sj3bg\"},\"level_list\":[1,0],\"account_type_info\":{},\"authentication_badge_v2\":{\"uri\":\"webcast/linear_blue_authentication_icon_3x.png\",\"url_list\":[\"https://p11-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\",\"https://p3-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\"],\"image_type\":66},\"account_cert_info\":\"{\\\"label_style\\\":5,\\\"label_text\\\":\\\"武汉市汇驰二手车有限公司\\\",\\\"is_biz_account\\\":1,\\\"badge\\\":{\\\"uri\\\":\\\"webcast/linear_blue_authentication_icon_3x.png\\\",\\\"url_list\\\":[\\\"https://p11-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\\\",\\\"https://p3-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\\\"],\\\"image_type\\\":66}}\"},\"authorization_info\":3,\"adversary_authorization_info\":3,\"badge_image_list_v2\":[{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_15.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_15.png\",\"height\":16,\"width\":32,\"image_type\":1,\"content\":{\"level\":15,\"alternative_text\":\"荣誉等级15级勋章\"}}],\"fans_group_info\":{\"list_fans_group_url\":\"sslocal://webcast_lynxview?height=754\\u0026radius=8\\u0026gravity=bottom\\u0026type=popup\\u0026animation_type=present\\u0026url=https%3A%2F%2Flf-webcast-sourcecdn-tos.bytegecko.com%2Fobj%2Fbyte-gurd-source%2Fwebcast%2Fmono%2Flynx%2Fdouyin_lynx_fansclub%2Ftemplate%2Fpages%2Ffansclub%2Ffans_group%2Fuser%2Ftemplate.js\\u0026load_taro=0\\u0026fallback_url=sslocal%3A%2F%2Fwebcast_webview%3Furl%3Dhttps%253A%252F%252Flf-webcast-sourcecdn-tos.bytegecko.com%252Fobj%252Fbyte-gurd-source%252Fwebcast%252Fmono%252Flynx%252Fdouyin_lynx_fansclub%252Ftemplate%252Fpages%252Ffansclub%252Ffans_group%252Fuser%252Findex.html%26type%3Dpopup%26gravity%3Dbottom%26height%3D754%26radius%3D8%26load_taro%3D0\"},\"mystery_man\":1,\"j_accredit_info\":{},\"subscribe\":{},\"webcast_uid\":\"MS4wLjOBO17rSuBRVacESNYlBpXnPXrJaaiCdPFCOM774ja9h9dEAxYDOby1TgQ0kEFsxlQ\",\"user_dress_info\":{},\"id_str\":\"275318520687220\"},\"live_type_normal\":true,\"video_feed_tag\":\"直播中\",\"like_count\":2441,\"search_id\":7641988557506219316,\"room_cart\":{},\"AnchorABMap\":{\"ab_admin_comment_on_wall\":\"0\",\"ab_friend_chat\":\"4\",\"admin_optimize_third\":\"1\",\"admin_pin_ab_group\":\"1\",\"admin_privilege_refine\":\"2\",\"admin_screen_chat_value\":\"1\",\"ai_container\":\"1\",\"allow_join_guest_fansclub\":\"1\",\"allow_shared_to_fans\":\"false\",\"anchor_battle_frame_notice_bar_layout\":\"1\",\"anchor_other_device\":\"1\",\"anchor_public_user_feature_suffix\":\"1\",\"audience_linkmic_continue\":\"2\",\"audio_1v8_stage_enlarge\":\"1\",\"audio_double_enlarge_enable\":\"1\",\"audio_goal_challenge\":\"1\",\"audio_honor_rank\":\"1\",\"audio_radio_v2\":\"1\",\"audio_room_subtitle_opt\":\"3\",\"audio_subtitle_default_open\":\"2\",\"battle_match_rebuild_anchor\":\"2\",\"big_party_enable_open_camera\":\"2\",\"chat_intercommunicate_multi_anchor\":\"2\",\"chat_intercommunicate_pk\":\"2\",\"cold_start\":\"1\",\"cross_default_enlarge\":\"1\",\"cross_link_support_enlarge_guest\":\"1\",\"cross_room_battle_pop_mode\":\"1\",\"double_enlarge_enable\":\"1\",\"ecom_room_disable_gift\":\"0\",\"enable_enter_by_sharing\":\"2\",\"enable_link_guest_enter\":\"2\",\"enable_linkmic_manage_panel\":\"true\",\"enable_multi_pk_change_sofa_position\":\"1\",\"enter_message_tip_relation\":\"0\",\"enter_source_mark\":\"0\",\"faction_clash\":\"1\",\"featured_public_screen_ab_value\":\"2\",\"frequently_chat_ab_value\":\"2\",\"friend_room_audio_tuning\":\"1\",\"friend_room_support_ns_mode\":\"0\",\"friend_share_video_feature_type\":\"3\",\"game_link_entrance\":\"1\",\"gift_comment\":\"1\",\"gift_comment_v2\":\"2\",\"gift_hide_tip\":\"2\",\"guest_battle_1v6_anchor_involved\":\"1\",\"guest_battle_crown_upgrade\":\"4\",\"guest_battle_expand\":\"2\",\"guest_battle_score_expand\":\"2\",\"guest_battle_upgrade\":\"2\",\"highlight_name_opt\":\"2\",\"interact_acting_ab\":\"1\",\"interact_anchor_guide\":\"0\",\"ktv_aigc_mv\":\"1\",\"ktv_anchor_enable_add_all\":\"1\",\"ktv_atmosphere_video\":\"2\",\"ktv_auto_mute_self\":\"1\",\"ktv_challenge_minus_gift\":\"1\",\"ktv_component_auto_open\":\"2\",\"ktv_component_new_midi\":\"3\",\"ktv_enable_avatar\":\"2\",\"ktv_enable_open_camera\":\"2\",\"ktv_fragment_song\":\"1\",\"ktv_grab_guide_song\":\"0\",\"ktv_guide_song_switch\":\"0\",\"ktv_kick_when_linker_full\":\"1\",\"ktv_mc_host_show_tag\":\"2\",\"ktv_midi_score\":\"1\",\"ktv_midi_sense_enhance\":\"1\",\"ktv_new_challenge\":\"1\",\"ktv_new_mv\":\"1\",\"ktv_order_chain_opt\":\"1\",\"ktv_profit_dress_bg\":\"1\",\"ktv_room_atmosphere\":\"1\",\"ktv_singing_hot_rank\":\"1\",\"ktv_video_stream_optimize\":\"1\",\"ktv_want_listen_enable\":\"2\",\"lead_real_time_chorus\":\"2\",\"link_efficiency\":\"1\",\"linkmic_audience_anchor_hide\":\"1\",\"linkmic_chorus\":\"true\",\"linkmic_multi_chorus\":\"2\",\"linkmic_order_sing_ai_mv\":\"1\",\"linkmic_order_sing_search_fingerprint\":\"1\",\"linkmic_order_sing_upgrade\":\"1\",\"linkmic_position_name_hide\":\"0\",\"linkmic_starwish\":\"1\",\"linkmic_starwish_gift\":\"true\",\"linkmic_video_equal_layout_frame_opt\":\"1\",\"live_anchor_enable_chorus\":\"false\",\"live_anchor_enable_custom_position\":\"1\",\"live_anchor_flow_feedback_enable\":\"1\",\"live_anchor_hit_new_audience_linkmic\":\"2\",\"live_anchor_hit_position_opt\":\"2\",\"live_anchor_hit_video_bid_paid\":\"2\",\"live_anchor_hit_video_teamfight\":\"2\",\"live_anchor_hl_auto_post_enable\":\"true\",\"live_anchor_hl_auto_post_scheme\":\"\\\"sslocal://webcast_lynxview/?rate_height=487\\u0026url=https%3A%2F%2Flf-webcast-gr-sourcecdn.bytegecko.com%2Fobj%2Fbyte-gurd-source-gr%2Fwebcast%2Fmono%2Flynx%2Fopenlive_community_lynx_douyin%2Fpages%2Fhighlight_drive_traffic%2Ftemplate.js\\u0026mix_container_type=annie\\u0026type=popup\\u0026gravity=bottom\\u0026width_percent=100\\u0026android_soft_input_mode=32\\u0026bdhm_bid=community_openlive_lynx\\u0026bdhm_pid=highlight_drive_traffic\\\"\",\"live_anchor_new_replay_record_enable\":\"1\",\"live_answer_on_wall\":\"1\",\"live_audience_linkmic_pre_apply\":\"1\",\"live_audience_linkmic_pre_apply_v2\":\"1\",\"live_audio_announce_menu_opt\":\"1\",\"live_audio_enable_c_position\":\"2\",\"live_chat_streamline\":\"2\",\"live_chatroom_announce_image_enable\":\"true\",\"live_dou_plus_enter\":\"1\",\"live_invite_panel_opt\":\"2\",\"live_ktv_enable_beat\":\"0\",\"live_ktv_group\":\"2\",\"live_ktv_show_singer_icon\":\"1\",\"live_ktv_singing_challenge\":\"1\",\"live_linkmic_battle_optimize\":\"1\",\"live_linkmic_ktv_anchor_lyric_mode\":\"0\",\"live_linkmic_order_sing_custom_gift\":\"2\",\"live_linkmic_order_sing_micro_opt\":\"3\",\"live_linkmic_order_sing_new\":\"1\",\"live_linkmic_order_sing_v3\":\"2\",\"live_pc_helper_new_layout\":\"0\",\"live_room_manage_style\":\"0\",\"live_team_fight_flexible\":\"1\",\"live_video_enable_c_position\":\"2\",\"live_video_enable_self_discipline\":\"2\",\"live_video_host_identity_enable\":\"2\",\"live_video_on_wall\":\"1\",\"live_video_share\":\"2\",\"lonely_room_enter_msg_unfold\":\"0\",\"mark_user\":\"1\",\"merge_ktv_mode_enable\":\"1\",\"merge_ktv_optimize_enable\":\"2\",\"mic_avatar_tool\":\"0\",\"opt_audience_linkmic\":\"3\",\"opt_paid_link_feature_switch\":\"1\",\"optran_paid_linkmic\":\"2\",\"order_sing_aigcmv\":\"1\",\"order_sing_enable_gift_chorus\":\"1\",\"order_sing_gold_mic_offline\":\"1\",\"order_sing_mv\":\"1\",\"order_singer_rank\":\"2\",\"play_mode_opt_24\":\"1\",\"preview_tickle_user\":\"1\",\"ps_use_new_panel\":\"1\",\"public_area_helper_ab_value\":\"3\",\"public_area_helper_chat_room_ab_value\":\"1\",\"public_area_helper_radio_ab_value\":\"1\",\"radio_paid_linkmic\":\"2\",\"radio_prepare_apply\":\"0\",\"real_time_chorus\":\"1\",\"real_time_chorus_gift\":\"2\",\"room_battle_compose_message\":\"1\",\"room_battle_mode_switch\":\"2\",\"room_battle_mode_switch_audio\":\"3\",\"room_battle_video_audio_interconnection\":\"1\",\"room_double_like\":\"2\",\"room_secret_chat\":\"1\",\"search_user_entry_enable\":\"1\",\"self_discipline_name\":\"1\",\"self_discipline_v2\":\"1\",\"self_discipline_v3\":\"1\",\"social_share_video_adjust_volume\":\"2\",\"specified_guests_pk\":\"1\",\"support_multiple_add_price\":\"1\",\"themed_competition\":\"1\",\"themed_competition_v2\":\"1\",\"traffic_strategy\":\"3\",\"video_equal_1v8fix_switch\":\"1\",\"video_ktv_challenge\":\"1\",\"video_linkmic_fixed_layout\":\"0\",\"video_real_time_chorus\":\"1\",\"video_talk_enable_avatar\":\"1\",\"vip_elaborate\":\"1\",\"webcast_chat_model\":\"1\"},\"dynamic_label\":{\"display_type\":2,\"whole_label\":{\"url_list\":[\"https://p9-webcast.byteimg.com/img/webcast/livetag_living.png~tplv-resize:0:0.image\",\"https://p3-webcast.byteimg.com/img/webcast/livetag_living.png~tplv-resize:0:0.image\"],\"uri\":\"webcast/livetag_living.png\",\"avg_color\":\"#7A6D53\"}},\"linker_detail\":{\"accept_audience_pre_apply\":true},\"paid_live_data\":{},\"appearance\":{\"up_right_stats_display_type\":1},\"pack_meta\":{\"scene\":\"aweme_search_server(prod_all_dc/rpc/topo)\",\"env\":\"prod\",\"dc\":\"lq\",\"cluster\":\"default\"},\"room_view_stats\":{\"display_short\":\"97\",\"display_middle\":\"97\",\"display_long\":\"97在线观众\",\"display_value\":97,\"display_version\":1663849727,\"display_type\":1,\"display_short_anchor\":\"97\",\"display_middle_anchor\":\"97\",\"display_long_anchor\":\"97在线观众\"},\"others\":{},\"pico_info\":{\"virtual_live_bg_images\":{}},\"game_data\":{\"game_tag_info\":{\"is_game\":2}},\"search_user_relation_label\":null}",
+            "hybrid_label": null,
+            "geofencing_regions": null,
+            "search_extra": {
+              "current_time": 1779294998,
+              "optimize_text_extra": null,
+              "log_info": {
+                "ecom_scene_id": "1082"
+              },
+              "ecom_info": {
+                "shop_tags": null,
+                "tags": null,
+                "shop_service_info": null,
+                "items": null,
+                "rights": null,
+                "shop_service_info_list": null,
+                "material_product_list": null,
+                "extra": {
+                  "hit_202602_live_tab_style_product_opt_ab": false,
+                  "hit_202602_live_tab_style_tag_opt_ab": false
+                },
+                "recommend_info_v2": [
+                  {
+                    "text": "粉丝数17万",
+                    "text_color": "#99161823"
+                  }
+                ]
+              }
+            },
+            "cover_labels": null,
+            "images": null,
+            "relation_labels": null,
+            "social_tag_list": null,
+            "original_images": null,
+            "img_bitrate": null,
+            "video_tag": null,
+            "chapter_list": null,
+            "dislike_dimension_list": null,
+            "standard_bar_info_list": null,
+            "is_life_item": false,
+            "image_list": null,
+            "origin_text_extra": null,
+            "packed_clips": null,
+            "tts_id_list": null,
+            "ref_tts_id_list": null,
+            "voice_modify_id_list": null,
+            "ref_voice_modify_id_list": null,
+            "dislike_dimension_list_v2": null,
+            "room_paid_type": 0,
+            "yumme_recreason": null,
+            "slides_music_beats": null,
+            "jump_tab_info_list": null,
+            "reply_smart_emojis": null,
+            "create_scale_type": null,
+            "trends_infos": null,
+            "chapter_bar_color": null,
+            "mv_info": null,
+            "interest_points": null,
+            "nearby_hot_comment": null,
+            "ai_follow_images": null,
+            "follow_shot_assets": null,
+            "effect_inflow_effects": null,
+            "image_follow_shot_assets": null,
+            "diversion_bar_info": null,
+            "encrypt_interest_point_list": null,
+            "encrypt_key_phrase_list": null
+          },
+          "ui_control_info": {
+            "commodity_style_version": 2
+          },
+          "related_config": null
+        },
+        {
+          "type": 1,
+          "lives": {
+            "aweme_id": "7642006052115909382",
+            "author": {
+              "uid": "956999107094393",
+              "short_id": "74413657790",
+              "nickname": "武汉壹马磊子二手车",
+              "avatar_larger": {
+                "uri": "1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT",
+                "url_list": [
+                  "https://p3.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p11.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p26.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334"
+                ]
+              },
+              "avatar_thumb": {
+                "uri": "100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT",
+                "url_list": [
+                  "https://p26.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p11.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p3.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334"
+                ]
+              },
+              "avatar_medium": {
+                "uri": "720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT",
+                "url_list": [
+                  "https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334",
+                  "https://p26.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334"
+                ]
+              },
+              "follow_status": 0,
+              "custom_verify": "",
+              "room_id": 7642006052115910000,
+              "enterprise_verify_reason": "武汉壹马磊子二手车有限公司",
+              "followers_detail": null,
+              "platform_sync_info": null,
+              "geofencing": null,
+              "room_cover": {
+                "uri": "aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT",
+                "url_list": [
+                  "https://p9-webcast.byteimg.com/img/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT~tplv-resize:0:0.image?biz_tag=app_615883_webcast&from=webcast.room.pack&l=202605210036370688D79D4C6D61E021C6&s=aweme_search_server&sc=webcast_cover",
+                  "https://p3-webcast.byteimg.com/img/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT~tplv-resize:0:0.image?biz_tag=app_615883_webcast&from=webcast.room.pack&l=202605210036370688D79D4C6D61E021C6&s=aweme_search_server&sc=webcast_cover"
+                ]
+              },
+              "cover_url": null,
+              "item_list": null,
+              "new_story_cover": null,
+              "type_label": null,
+              "ad_cover_url": null,
+              "relative_users": null,
+              "cha_list": null,
+              "sec_uid": "MS4wLjABAAAAHhJb7724sxAM_19uPS3gdjA-DmPFjB1XVOLBiwS_V3A",
+              "need_points": null,
+              "homepage_bottom_toast": null,
+              "can_set_geofencing": null,
+              "room_id_str": "7642006052115909382",
+              "white_cover_url": null,
+              "user_tags": null,
+              "ban_user_functions": null,
+              "card_entries": null,
+              "display_info": null,
+              "card_entries_not_display": null,
+              "card_sort_priority": null,
+              "interest_tags": null,
+              "link_item_list": null,
+              "user_permissions": null,
+              "offline_info_list": null,
+              "signature_extra": null,
+              "personal_tag_list": null,
+              "cf_list": null,
+              "im_role_ids": null,
+              "not_seen_item_id_list": null,
+              "follower_list_secondary_information_struct": null,
+              "endorsement_info_list": null,
+              "text_extra": null,
+              "contrail_list": null,
+              "data_label_list": null,
+              "not_seen_item_id_list_v2": null,
+              "special_people_labels": null,
+              "familiar_visitor_user": null,
+              "enable_inner_live": false,
+              "avatar_schema_list": null,
+              "profile_mob_params": null,
+              "verification_permission_ids": null,
+              "batch_unfollow_relation_desc": null,
+              "batch_unfollow_contain_tabs": null,
+              "creator_tag_list": null,
+              "private_relation_list": null,
+              "identity_labels": null,
+              "profile_component_disabled": null
+            },
+            "cha_list": null,
+            "video": {
+              "bit_rate": null,
+              "tags": [
+                {
+                  "id": 1,
+                  "title": "58",
+                  "url": {
+                    "url_list": [
+                      "https://p1-tt.byteimg.com/img/tos-cn-i-tt/330a4e70e49a4e44a79b56f7d5b113b2~tplv-shrink:0:0.png"
+                    ]
+                  }
+                }
+              ],
+              "big_thumbs": null,
+              "bit_rate_audio": null
+            },
+            "text_extra": null,
+            "video_labels": null,
+            "aweme_type": 101,
+            "image_infos": null,
+            "position": null,
+            "uniqid_position": null,
+            "comment_list": null,
+            "geofencing": null,
+            "video_text": null,
+            "label_top_text": null,
+            "promotions": null,
+            "group_id": "7642006023443647787",
+            "nickname_position": null,
+            "challenge_position": null,
+            "long_video": null,
+            "interaction_stickers": null,
+            "origin_comment_ids": null,
+            "commerce_config_data": null,
+            "anchors": null,
+            "rawdata": "{\"id\":7642006052115909382,\"id_str\":\"7642006052115909382\",\"status\":2,\"owner_user_id\":956999107094393,\"title\":\"一台也是批发价\",\"user_count\":58,\"create_time\":1779293215,\"linkmic_layout\":1,\"extra\":{},\"os_type\":1,\"client_version\":370900,\"cover\":{\"url_list\":[\"https://p9-webcast.byteimg.com/img/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT~tplv-resize:0:0.image?biz_tag=app_615883_webcast\\u0026from=webcast.room.pack\\u0026l=202605210036370688D79D4C6D61E021C6\\u0026s=aweme_search_server\\u0026sc=webcast_cover\",\"https://p3-webcast.byteimg.com/img/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT~tplv-resize:0:0.image?biz_tag=app_615883_webcast\\u0026from=webcast.room.pack\\u0026l=202605210036370688D79D4C6D61E021C6\\u0026s=aweme_search_server\\u0026sc=webcast_cover\"],\"uri\":\"aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT\",\"avg_color\":\"#666666\"},\"stream_url\":{\"id\":407636721193713803,\"id_str\":\"407636721193713803\",\"resolution_name\":{\"FULL_HD1\":\"蓝光\",\"HD1\":\"超清\",\"ORIGION\":\"原画\",\"SD1\":\"标清\",\"SD2\":\"高清\"},\"default_resolution\":\"HD1\",\"extra\":{\"height\":1920,\"width\":1088},\"rtmp_pull_url\":\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803.flv?expire=6a171d96\\u0026sign=0a0022d14d6d824da26eda81ecc7005a\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\",\"flv_pull_url\":{\"FULL_HD1\":\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803.flv?expire=6a171d96\\u0026sign=0a0022d14d6d824da26eda81ecc7005a\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\",\"HD1\":\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_hd5.flv?expire=6a171d96\\u0026sign=a1892e94f5e9541b94f3aecc7aee66e7\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026neq=1\\u0026unique_id=stream-407636721193713803_139_flv_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\",\"SD1\":\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000ld5.flv?expire=6a171d96\\u0026sign=72c3d7d1eca5164f7939f27522ab1098\\u0026major_anchor_level=common\\u0026exp_hrchy=w1\\u0026neq=1\\u0026arch_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_flv_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\",\"SD2\":\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000sd5.flv?expire=6a171d96\\u0026sign=db5b9df84ef02e00f3439dcd300be06a\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\"},\"candidate_resolution\":[\"SD1\",\"SD2\",\"HD1\"],\"flv_pull_url_params\":{\"HD1\":\"{\\\"VideoRenderStallThreshold\\\":200,\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\"}\",\"SD1\":\"{\\\"VideoRenderStallThreshold\\\":200,\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\"}\",\"SD2\":\"{\\\"VideoRenderStallThreshold\\\":200,\\\"AudioRenderStallThreshold\\\":200,\\\"VCodec\\\":\\\"h265\\\"}\"},\"live_core_sdk_data\":{\"pull_data\":{\"stream_data\":\"{\\\"common\\\":{\\\"ts\\\":\\\"1779294998\\\",\\\"session_id\\\":\\\"037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"stream\\\":\\\"407636721193713803\\\",\\\"version\\\":0,\\\"rule_ids\\\":\\\"{\\\\\\\"ab_version_trace\\\\\\\":null,\\\\\\\"sched\\\\\\\":\\\\\\\"{\\\\\\\\\\\\\\\"result\\\\\\\\\\\\\\\":{\\\\\\\\\\\\\\\"cdn\\\\\\\\\\\\\\\":185,\\\\\\\\\\\\\\\"hit\\\\\\\\\\\\\\\":\\\\\\\\\\\\\\\"default\\\\\\\\\\\\\\\"}}\\\\\\\"}\\\",\\\"common_trace\\\":\\\"{\\\\\\\"StrategyTrace\\\\\\\":{\\\\\\\"Neptune\\\\\\\":{\\\\\\\"PlayStream\\\\\\\":{\\\\\\\"ids\\\\\\\":null}}},\\\\\\\"VpaasFunctionIDS\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"VpaasABOptionIDS\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"BusinessType\\\\\\\":\\\\\\\"default_business\\\\\\\",\\\\\\\"BigeventAnchorLevel\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"BizType\\\\\\\":\\\\\\\"show_room\\\\\\\"}\\\",\\\"secret_key\\\":\\\"1b520f92-6471-442561be52982ef2975d2a9b61e58db51332515e6bf45b69dc97c3e533008027dda4f8aa020372095f2fd74bac14408ca9\\\",\\\"app_id\\\":\\\"100100\\\",\\\"major_anchor_level\\\":\\\"common\\\",\\\"mode\\\":\\\"Normal\\\",\\\"lines\\\":{\\\"main\\\":\\\"line_185\\\"},\\\"p2p_params\\\":{\\\"PcdnIsolationConfig\\\":{\\\"IsolationName\\\":\\\"isolation1\\\",\\\"FsV4Domain\\\":\\\"vcl-brain.ndcpp.com\\\",\\\"FsV6Domain\\\":\\\"vcl-brain-v6.ndcpp.com\\\",\\\"StunV4Domain\\\":\\\"vc-mirror.ndcpp.com\\\",\\\"StunV6Domain\\\":\\\"vc-mirror-v6.ndcpp.com\\\",\\\"HoleV4Domain\\\":\\\"vcl-hole.ndcpp.com\\\",\\\"HoleV6Domain\\\":\\\"vcl-hole-v6.ndcpp.com\\\"}},\\\"label\\\":{\\\"peer_labels\\\":{\\\"corr_resolution_rate\\\":\\\"0.044142\\\",\\\"corr_stream_suffix_rate\\\":\\\"0.035009\\\",\\\"corr_final_resolution_rate\\\":\\\"0.038619\\\"},\\\"labels\\\":{\\\"user_cnt\\\":\\\"0\\\"}},\\\"stream_data_content_encoding\\\":\\\"default\\\",\\\"common_sdk_params\\\":{\\\"main\\\":\\\"{}\\\"},\\\"stream_name\\\":\\\"stream-407636721193713803\\\",\\\"main_push_id\\\":139,\\\"backup_push_id\\\":0},\\\"data\\\":{\\\"origin\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803.flv?expire=6a171d96\\u0026sign=0a0022d14d6d824da26eda81ecc7005a\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"http://pull-hls-l26.douyincdn.com/stage/stream-407636721193713803.m3u8?expire=6a171d96\\u0026sign=b3a2da70b56ac52febfcd692b589e1c2\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-l26.douyincdn.com/stage/stream-407636721193713803.sdp?expire=6a171d96\\u0026sign=906b4b498810c533b2750c56abeada72\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_lls\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":3034000,\\\\\\\"resolution\\\\\\\":\\\\\\\"1088x1920\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":true,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"origin\\\",\\\"bitrateKbps\\\":3158,\\\"updatedTime\\\":1779294982577}}},\\\"ld\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000ld5.flv?expire=6a171d96\\u0026sign=72c3d7d1eca5164f7939f27522ab1098\\u0026major_anchor_level=common\\u0026exp_hrchy=w1\\u0026neq=1\\u0026arch_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_flv_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"http://pull-hls-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000ld5.m3u8?expire=6a171d96\\u0026sign=7073788a386e930a176893015ada700f\\u0026neq=1\\u0026arch_hrchy=w1\\u0026major_anchor_level=common\\u0026exp_hrchy=w1\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000ld5.sdp?expire=6a171d96\\u0026sign=61d9d369f96751437c83f343bef63443\\u0026major_anchor_level=common\\u0026exp_hrchy=w1\\u0026neq=1\\u0026arch_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_lls_Stage0T000ld5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":1000000,\\\\\\\"resolution\\\\\\\":\\\\\\\"480x847\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"Stage0T000ld5\\\",\\\"bitrateKbps\\\":1059,\\\"updatedTime\\\":1779294982577}}},\\\"ao\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803.flv?expire=6a171d96\\u0026sign=0a0022d14d6d824da26eda81ecc7005a\\u0026exp_hrchy=w1\\u0026neq=1\\u0026arch_hrchy=w1\\u0026only_audio=1\\u0026eupf_relay_mode=err\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h264\\\\\\\",\\\\\\\"vbitrate\\\\\\\":0,\\\\\\\"resolution\\\\\\\":\\\\\\\"\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false}},\\\"hd\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_hd5.flv?expire=6a171d96\\u0026sign=a1892e94f5e9541b94f3aecc7aee66e7\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026neq=1\\u0026unique_id=stream-407636721193713803_139_flv_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"http://pull-hls-l26.douyincdn.com/stage/stream-407636721193713803_hd5.m3u8?expire=6a171d96\\u0026sign=108791d91e541eae21d16a6fb247855c\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-l26.douyincdn.com/stage/stream-407636721193713803_hd5.sdp?expire=6a171d96\\u0026sign=4c526127d153413e081955945c1e3f88\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_lls_hd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":2000000,\\\\\\\"resolution\\\\\\\":\\\\\\\"720x1270\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"hd5\\\",\\\"bitrateKbps\\\":1755,\\\"updatedTime\\\":1779294629690}}},\\\"sd\\\":{\\\"main\\\":{\\\"flv\\\":\\\"http://pull-flv-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000sd5.flv?expire=6a171d96\\u0026sign=db5b9df84ef02e00f3439dcd300be06a\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"http://pull-hls-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000sd5.m3u8?expire=6a171d96\\u0026sign=bed3f1a60c7e1323b6eae3d03ec63c50\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-l26.douyincdn.com/stage/stream-407636721193713803_Stage0T000sd5.sdp?expire=6a171d96\\u0026sign=dc9e97badbda680f32b018ab07b22823\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_lls_Stage0T000sd5\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h265\\\\\\\",\\\\\\\"vbitrate\\\\\\\":1600000,\\\\\\\"resolution\\\\\\\":\\\\\\\"540x952\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":21}\\\",\\\"enableEncryption\\\":false,\\\"templateRealTimeInfo\\\":{\\\"name\\\":\\\"Stage0T000sd5\\\",\\\"bitrateKbps\\\":2001,\\\"updatedTime\\\":1779294370737}}},\\\"md\\\":{\\\"main\\\":{\\\"flv\\\":\\\"https://pull-flv-l26-admin.douyincdn.com/stage/stream-407636721193713803_md.flv?expire=6a171d96\\u0026sign=2f3fd33b987dcf92afc521caf6eb80d2\\u0026neq=1\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026unique_id=stream-407636721193713803_139_flv_md\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"hls\\\":\\\"http://pull-hls-l26.douyincdn.com/stage/stream-407636721193713803_md.m3u8?expire=6a171d96\\u0026sign=51d1d6f46605206e9512117a3af88bb3\\u0026arch_hrchy=w1\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026neq=1\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"cmaf\\\":\\\"\\\",\\\"dash\\\":\\\"\\\",\\\"lls\\\":\\\"http://pull-lls-l26.douyincdn.com/stage/stream-407636721193713803_md.sdp?expire=6a171d96\\u0026sign=4f88bddeb2e53a426b1298b558a373c8\\u0026exp_hrchy=w1\\u0026major_anchor_level=common\\u0026neq=1\\u0026arch_hrchy=w1\\u0026unique_id=stream-407636721193713803_139_lls_md\\u0026t_id=037-202605210036370688D79D4C6D61E021C6-JABQjN\\\",\\\"tsl\\\":\\\"\\\",\\\"tile\\\":\\\"\\\",\\\"http_ts\\\":\\\"\\\",\\\"ll_hls\\\":\\\"\\\",\\\"sdk_params\\\":\\\"{\\\\\\\"VideoRenderStallThreshold\\\\\\\":200,\\\\\\\"AudioRenderStallThreshold\\\\\\\":200,\\\\\\\"VCodec\\\\\\\":\\\\\\\"h264\\\\\\\",\\\\\\\"vbitrate\\\\\\\":250000,\\\\\\\"resolution\\\\\\\":\\\\\\\"240x423\\\\\\\",\\\\\\\"gop\\\\\\\":2,\\\\\\\"drType\\\\\\\":\\\\\\\"sdr\\\\\\\",\\\\\\\"fps\\\\\\\":15}\\\",\\\"enableEncryption\\\":false}}}}\",\"options\":{\"default_quality\":{\"name\":\"蓝光\",\"sdk_key\":\"origin\"},\"qualities\":[{\"name\":\"标清\",\"sdk_key\":\"ld\",\"v_codec\":\"bytevc1\",\"resolution\":\"480x847\",\"level\":1,\"v_bit_rate\":1000000,\"fps\":21},{\"name\":\"高清\",\"sdk_key\":\"sd\",\"v_codec\":\"bytevc1\",\"resolution\":\"540x952\",\"level\":2,\"v_bit_rate\":1600000,\"fps\":21},{\"name\":\"超清\",\"sdk_key\":\"hd\",\"v_codec\":\"bytevc1\",\"resolution\":\"720x1270\",\"level\":3,\"v_bit_rate\":2000000,\"fps\":21},{\"name\":\"蓝光\",\"sdk_key\":\"origin\",\"v_codec\":\"bytevc1\",\"resolution\":\"1088x1920\",\"level\":4,\"v_bit_rate\":3034000,\"fps\":21}],\"quality_strategy\":\"default\"}},\"size\":\"1088x1920\"},\"play\":{\"horizontal\":\"main\",\"vertical\":\"main\"}},\"stats\":{\"total_user\":719,\"total_user_str\":\"719\",\"up_right_stats_str\":\"58\"},\"living_room_attrs\":{},\"owner\":{\"id\":956999107094393,\"short_id\":74413657790,\"nickname\":\"武汉壹马磊子二手车\",\"gender\":1,\"signature\":\"感谢抖音平台，我带着诚实.诚信的经营理念.让更多的人开上更好的二手车，在买车的路上少走弯路\",\"avatar_thumb\":{\"url_list\":[\"https://p26.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p11.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p3.douyinpic.com/aweme/100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\"],\"uri\":\"100x100/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT\"},\"avatar_medium\":{\"url_list\":[\"https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p26.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\"],\"uri\":\"720x720/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT\"},\"avatar_large\":{\"url_list\":[\"https://p3.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p11.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\",\"https://p26.douyinpic.com/aweme/1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT.jpeg?from=3067671334\"],\"uri\":\"1080x1080/aweme-avatar/tos-cn-i-0813c001_oQEyzvAPINZIAwxigg4isih8jrBZdzAzAAPAT\"},\"verified\":true,\"city\":\"武汉\",\"status\":1,\"modify_time\":1779287836,\"badge_image_list\":[{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_20.png\",\"height\":16,\"width\":32,\"image_type\":1,\"content\":{\"level\":20,\"alternative_text\":\"荣誉等级20级勋章\"}}],\"follow_info\":{\"following_count\":9,\"follower_count\":15574,\"follower_count_str\":\"1.6万\",\"following_count_str\":\"9\"},\"pay_grade\":{\"level\":20,\"this_grade_min_diamond\":3800,\"this_grade_max_diamond\":5000,\"new_im_icon_with_level\":{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_20.png\",\"height\":16,\"width\":32,\"image_type\":1},\"new_live_icon\":{\"url_list\":[\"https://p11-webcast.douyinpic.com/img/webcast/aweme_pay_grade_2x_20_24.png~tplv-obj.image\",\"https://p3-webcast.douyinpic.com/img/webcast/aweme_pay_grade_2x_20_24.png~tplv-obj.image\"],\"uri\":\"webcast/aweme_pay_grade_2x_20_24.png\",\"height\":12,\"width\":12,\"image_type\":1}},\"fans_club\":{\"data\":{\"badge\":{\"icons\":{\"0\":{}}}}},\"user_attr\":{},\"own_room\":{\"room_ids\":[7642006052115909382],\"room_ids_str\":[\"7642006052115909382\"]},\"link_mic_stats\":1,\"display_id\":\"74413657790\",\"sec_uid\":\"MS4wLjABAAAAHhJb7724sxAM_19uPS3gdjA-DmPFjB1XVOLBiwS_V3A\",\"authentication_info\":{\"enterprise_verify_reason\":\"武汉壹马磊子二手车有限公司\",\"authentication_badge\":{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/authentication_icon_02.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/authentication_icon_02.png~tplv-obj.image\"],\"uri\":\"webcast/authentication_icon_02.png\",\"image_type\":46,\"open_web_url\":\"sslocal://webcast_lynxview?type=popup\\u0026gravity=bottom\\u0026height=484\\u0026fixed_height=1\\u0026add_safe_area_height=0\\u0026url=https%3A%2F%2Flf-webcast-sourcecdn-tos.bytegecko.com%2Fobj%2Fbyte-gurd-source%2Fwebcast%2Fmono%2Flynx%2Fwebcast_native_lynx_community_douyin%2Fpages%2Fverifypage%2Ftemplate.js%3Fh5Url%3Daweme%253A%252F%252Fwebview%252F%253Furl%253Dhttps%25253A%25252F%25252Frenzheng.douyin.com%25252Fm%25252Fverified_account%25252Flanding%25253Fsource%25253Dc4k64t65kvkbf97sj3bg\"},\"level_list\":[1,0],\"account_type_info\":{},\"authentication_badge_v2\":{\"uri\":\"webcast/linear_blue_authentication_icon_3x.png\",\"url_list\":[\"https://p11-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\",\"https://p3-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\"],\"image_type\":66},\"account_cert_info\":\"{\\\"label_style\\\":5,\\\"label_text\\\":\\\"武汉壹马磊子二手车有限公司\\\",\\\"is_biz_account\\\":1,\\\"badge\\\":{\\\"uri\\\":\\\"webcast/linear_blue_authentication_icon_3x.png\\\",\\\"url_list\\\":[\\\"https://p11-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\\\",\\\"https://p3-webcast.douyinpic.com/img/webcast/linear_blue_authentication_icon_3x.png~tplv-obj.image\\\"],\\\"image_type\\\":66}}\"},\"authorization_info\":3,\"adversary_authorization_info\":1,\"badge_image_list_v2\":[{\"url_list\":[\"https://p3-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\",\"https://p11-webcast.douyinpic.com/img/webcast/new_user_grade_level_v1_20.png~tplv-obj.image\"],\"uri\":\"webcast/new_user_grade_level_v1_20.png\",\"height\":16,\"width\":32,\"image_type\":1,\"content\":{\"level\":20,\"alternative_text\":\"荣誉等级20级勋章\"}}],\"location_city\":\"武汉\",\"fans_group_info\":{\"list_fans_group_url\":\"sslocal://webcast_lynxview?height=754\\u0026radius=8\\u0026gravity=bottom\\u0026type=popup\\u0026animation_type=present\\u0026url=https%3A%2F%2Flf-webcast-sourcecdn-tos.bytegecko.com%2Fobj%2Fbyte-gurd-source%2Fwebcast%2Fmono%2Flynx%2Fdouyin_lynx_fansclub%2Ftemplate%2Fpages%2Ffansclub%2Ffans_group%2Fuser%2Ftemplate.js\\u0026load_taro=0\\u0026fallback_url=sslocal%3A%2F%2Fwebcast_webview%3Furl%3Dhttps%253A%252F%252Flf-webcast-sourcecdn-tos.bytegecko.com%252Fobj%252Fbyte-gurd-source%252Fwebcast%252Fmono%252Flynx%252Fdouyin_lynx_fansclub%252Ftemplate%252Fpages%252Ffansclub%252Ffans_group%252Fuser%252Findex.html%26type%3Dpopup%26gravity%3Dbottom%26height%3D754%26radius%3D8%26load_taro%3D0\"},\"mystery_man\":1,\"j_accredit_info\":{},\"subscribe\":{},\"webcast_uid\":\"MS4wLjOlAOvvnPj9bqiltShR44_GadG_vgP1Qfy9_35G6BgePRpkUsM5ynSCJMV-BBmpD1Y\",\"user_dress_info\":{},\"id_str\":\"956999107094393\"},\"live_type_normal\":true,\"video_feed_tag\":\"直播中\",\"like_count\":5162,\"search_id\":7642006023443647787,\"room_cart\":{},\"AnchorABMap\":{\"ab_admin_comment_on_wall\":\"0\",\"ab_friend_chat\":\"4\",\"admin_optimize_third\":\"1\",\"admin_pin_ab_group\":\"1\",\"admin_privilege_refine\":\"2\",\"admin_screen_chat_value\":\"1\",\"ai_container\":\"1\",\"allow_join_guest_fansclub\":\"1\",\"allow_shared_to_fans\":\"false\",\"anchor_battle_frame_notice_bar_layout\":\"0\",\"anchor_other_device\":\"1\",\"anchor_public_user_feature_suffix\":\"1\",\"audience_linkmic_continue\":\"2\",\"audio_1v8_stage_enlarge\":\"1\",\"audio_double_enlarge_enable\":\"1\",\"audio_goal_challenge\":\"1\",\"audio_honor_rank\":\"1\",\"audio_radio_v2\":\"1\",\"audio_room_subtitle_opt\":\"3\",\"audio_subtitle_default_open\":\"2\",\"battle_match_rebuild_anchor\":\"2\",\"big_party_enable_open_camera\":\"2\",\"chat_intercommunicate_multi_anchor\":\"2\",\"chat_intercommunicate_pk\":\"2\",\"cold_start\":\"1\",\"cross_default_enlarge\":\"1\",\"cross_link_support_enlarge_guest\":\"1\",\"cross_room_battle_pop_mode\":\"1\",\"double_enlarge_enable\":\"1\",\"ecom_room_disable_gift\":\"0\",\"enable_enter_by_sharing\":\"2\",\"enable_link_guest_enter\":\"2\",\"enter_message_tip_relation\":\"0\",\"enter_source_mark\":\"0\",\"faction_clash\":\"1\",\"featured_public_screen_ab_value\":\"2\",\"frequently_chat_ab_value\":\"2\",\"friend_room_audio_tuning\":\"1\",\"friend_room_support_ns_mode\":\"0\",\"friend_share_video_feature_type\":\"3\",\"game_link_entrance\":\"1\",\"gift_comment\":\"1\",\"gift_comment_v2\":\"2\",\"gift_hide_tip\":\"2\",\"guest_battle_1v6_anchor_involved\":\"1\",\"guest_battle_crown_upgrade\":\"4\",\"guest_battle_expand\":\"2\",\"guest_battle_score_expand\":\"2\",\"guest_battle_upgrade\":\"2\",\"highlight_name_opt\":\"2\",\"interact_acting_ab\":\"1\",\"interact_anchor_guide\":\"0\",\"ktv_aigc_mv\":\"1\",\"ktv_anchor_enable_add_all\":\"1\",\"ktv_atmosphere_video\":\"2\",\"ktv_auto_mute_self\":\"1\",\"ktv_challenge_minus_gift\":\"1\",\"ktv_component_auto_open\":\"2\",\"ktv_component_new_midi\":\"3\",\"ktv_enable_avatar\":\"2\",\"ktv_enable_open_camera\":\"2\",\"ktv_fragment_song\":\"1\",\"ktv_grab_guide_song\":\"0\",\"ktv_guide_song_switch\":\"0\",\"ktv_kick_when_linker_full\":\"1\",\"ktv_mc_host_show_tag\":\"2\",\"ktv_midi_score\":\"1\",\"ktv_midi_sense_enhance\":\"1\",\"ktv_new_challenge\":\"1\",\"ktv_new_mv\":\"1\",\"ktv_order_chain_opt\":\"1\",\"ktv_profit_dress_bg\":\"1\",\"ktv_room_atmosphere\":\"1\",\"ktv_singing_hot_rank\":\"1\",\"ktv_video_stream_optimize\":\"1\",\"ktv_want_listen_enable\":\"2\",\"lead_real_time_chorus\":\"2\",\"link_efficiency\":\"1\",\"linkmic_chorus\":\"true\",\"linkmic_multi_chorus\":\"2\",\"linkmic_order_sing_ai_mv\":\"1\",\"linkmic_order_sing_search_fingerprint\":\"1\",\"linkmic_order_sing_upgrade\":\"1\",\"linkmic_starwish\":\"1\",\"linkmic_starwish_gift\":\"true\",\"linkmic_video_equal_layout_frame_opt\":\"1\",\"live_anchor_enable_chorus\":\"false\",\"live_anchor_enable_custom_position\":\"1\",\"live_anchor_flow_feedback_enable\":\"1\",\"live_anchor_hit_new_audience_linkmic\":\"2\",\"live_anchor_hit_position_opt\":\"2\",\"live_anchor_hit_video_bid_paid\":\"2\",\"live_anchor_hit_video_teamfight\":\"2\",\"live_anchor_hl_auto_post_enable\":\"true\",\"live_anchor_hl_auto_post_scheme\":\"\\\"sslocal://webcast_lynxview/?rate_height=487\\u0026url=https%3A%2F%2Flf-webcast-gr-sourcecdn.bytegecko.com%2Fobj%2Fbyte-gurd-source-gr%2Fwebcast%2Fmono%2Flynx%2Fopenlive_community_lynx_douyin%2Fpages%2Fhighlight_drive_traffic%2Ftemplate.js\\u0026mix_container_type=annie\\u0026type=popup\\u0026gravity=bottom\\u0026width_percent=100\\u0026android_soft_input_mode=32\\u0026bdhm_bid=community_openlive_lynx\\u0026bdhm_pid=highlight_drive_traffic\\\"\",\"live_anchor_new_replay_record_enable\":\"1\",\"live_answer_on_wall\":\"1\",\"live_audience_linkmic_pre_apply\":\"1\",\"live_audience_linkmic_pre_apply_v2\":\"1\",\"live_audio_announce_menu_opt\":\"1\",\"live_audio_enable_c_position\":\"2\",\"live_chat_streamline\":\"2\",\"live_chatroom_announce_image_enable\":\"true\",\"live_dou_plus_enter\":\"1\",\"live_invite_panel_opt\":\"2\",\"live_ktv_enable_beat\":\"0\",\"live_ktv_group\":\"2\",\"live_ktv_show_singer_icon\":\"1\",\"live_ktv_singing_challenge\":\"1\",\"live_linkmic_battle_optimize\":\"1\",\"live_linkmic_ktv_anchor_lyric_mode\":\"0\",\"live_linkmic_order_sing_custom_gift\":\"2\",\"live_linkmic_order_sing_micro_opt\":\"3\",\"live_linkmic_order_sing_new\":\"1\",\"live_linkmic_order_sing_v3\":\"2\",\"live_pc_helper_new_layout\":\"0\",\"live_room_manage_style\":\"0\",\"live_team_fight_flexible\":\"1\",\"live_video_enable_c_position\":\"2\",\"live_video_enable_self_discipline\":\"2\",\"live_video_host_identity_enable\":\"2\",\"live_video_on_wall\":\"1\",\"live_video_share\":\"2\",\"lonely_room_enter_msg_unfold\":\"0\",\"mark_user\":\"1\",\"merge_ktv_mode_enable\":\"1\",\"merge_ktv_optimize_enable\":\"2\",\"mic_avatar_tool\":\"1\",\"opt_audience_linkmic\":\"3\",\"opt_paid_link_feature_switch\":\"1\",\"optran_paid_linkmic\":\"2\",\"order_sing_aigcmv\":\"1\",\"order_sing_enable_gift_chorus\":\"1\",\"order_sing_gold_mic_offline\":\"1\",\"order_sing_mv\":\"1\",\"order_singer_rank\":\"2\",\"play_mode_opt_24\":\"1\",\"preview_tickle_user\":\"1\",\"ps_use_new_panel\":\"1\",\"public_area_helper_ab_value\":\"3\",\"radio_paid_linkmic\":\"2\",\"radio_prepare_apply\":\"0\",\"real_time_chorus\":\"1\",\"real_time_chorus_gift\":\"2\",\"room_battle_compose_message\":\"1\",\"room_battle_mode_switch\":\"2\",\"room_battle_mode_switch_audio\":\"3\",\"room_battle_video_audio_interconnection\":\"1\",\"room_double_like\":\"2\",\"room_secret_chat\":\"1\",\"search_user_entry_enable\":\"1\",\"self_discipline_name\":\"1\",\"self_discipline_v2\":\"1\",\"self_discipline_v3\":\"1\",\"social_share_video_adjust_volume\":\"2\",\"specified_guests_pk\":\"1\",\"support_multiple_add_price\":\"1\",\"themed_competition\":\"1\",\"themed_competition_v2\":\"1\",\"traffic_strategy\":\"3\",\"video_equal_1v8fix_switch\":\"1\",\"video_ktv_challenge\":\"1\",\"video_linkmic_fixed_layout\":\"0\",\"video_real_time_chorus\":\"1\",\"video_talk_enable_avatar\":\"1\",\"vip_elaborate\":\"1\",\"webcast_chat_model\":\"1\"},\"dynamic_label\":{\"display_type\":2,\"whole_label\":{\"url_list\":[\"https://p3-webcast.byteimg.com/img/webcast/livetag_living.png~tplv-resize:0:0.image\",\"https://p9-webcast.byteimg.com/img/webcast/livetag_living.png~tplv-resize:0:0.image\"],\"uri\":\"webcast/livetag_living.png\",\"avg_color\":\"#D6D6D6\"}},\"linker_detail\":{\"accept_audience_pre_apply\":true},\"paid_live_data\":{},\"appearance\":{\"up_right_stats_display_type\":1},\"pack_meta\":{\"scene\":\"aweme_search_server(prod_all_dc/rpc/topo)\",\"env\":\"prod\",\"dc\":\"lq\",\"cluster\":\"default\"},\"room_view_stats\":{\"display_short\":\"58\",\"display_middle\":\"58\",\"display_long\":\"58在线观众\",\"display_value\":58,\"display_version\":1663849727,\"display_type\":1,\"display_short_anchor\":\"58\",\"display_middle_anchor\":\"58\",\"display_long_anchor\":\"58在线观众\"},\"others\":{},\"pico_info\":{\"virtual_live_bg_images\":{}},\"game_data\":{\"game_tag_info\":{\"is_game\":2}},\"search_user_relation_label\":null}",
+            "hybrid_label": null,
+            "geofencing_regions": null,
+            "search_extra": {
+              "current_time": 1779294998,
+              "optimize_text_extra": null,
+              "log_info": {
+                "ecom_scene_id": "1082"
+              },
+              "ecom_info": {
+                "shop_tags": null,
+                "tags": null,
+                "shop_service_info": null,
+                "items": null,
+                "rights": null,
+                "shop_service_info_list": null,
+                "material_product_list": null,
+                "extra": {
+                  "hit_202602_live_tab_style_product_opt_ab": false,
+                  "hit_202602_live_tab_style_tag_opt_ab": false
+                },
+                "recommend_info_v2": [
+                  {
+                    "text": "粉丝数1万",
+                    "text_color": "#99161823"
+                  }
+                ]
+              }
+            },
+            "cover_labels": null,
+            "images": null,
+            "relation_labels": null,
+            "social_tag_list": null,
+            "original_images": null,
+            "img_bitrate": null,
+            "video_tag": null,
+            "chapter_list": null,
+            "dislike_dimension_list": null,
+            "standard_bar_info_list": null,
+            "is_life_item": false,
+            "image_list": null,
+            "origin_text_extra": null,
+            "packed_clips": null,
+            "tts_id_list": null,
+            "ref_tts_id_list": null,
+            "voice_modify_id_list": null,
+            "ref_voice_modify_id_list": null,
+            "dislike_dimension_list_v2": null,
+            "room_paid_type": 0,
+            "yumme_recreason": null,
+            "slides_music_beats": null,
+            "jump_tab_info_list": null,
+            "reply_smart_emojis": null,
+            "create_scale_type": null,
+            "trends_infos": null,
+            "chapter_bar_color": null,
+            "mv_info": null,
+            "interest_points": null,
+            "nearby_hot_comment": null,
+            "ai_follow_images": null,
+            "follow_shot_assets": null,
+            "effect_inflow_effects": null,
+            "image_follow_shot_assets": null,
+            "diversion_bar_info": null,
+            "encrypt_interest_point_list": null,
+            "encrypt_key_phrase_list": null
+          },
+          "ui_control_info": {
+            "commodity_style_version": 2
+          },
+          "related_config": null
+        }
+      ],
+      "has_more": 1,
+      "cursor": 6,
+      "guide_search_words": null,
+      "extra": {
+        "now": 1779294998000,
+        "logid": "202605210036370688D79D4C6D61E021C6",
+        "fatal_item_ids": [],
+        "search_request_id": "",
+        "scenes": null
+      },
+      "log_pb": {
+        "impr_id": "202605210036370688D79D4C6D61E021C6",
+        "stab_extra": {
+          "traffic_identification": "normal"
+        }
+      },
+      "global_doodle_config": {
+        "show_recommend": true,
+        "keyword": "武汉 二手车 现车"
+      }
+    }
+  }
+}

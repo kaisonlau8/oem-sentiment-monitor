@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: leadshunter-postgres
+    environment:
+      POSTGRES_DB: leadshunter
+      POSTGRES_USER: leadshunter
+      POSTGRES_PASSWORD: leadshunter
+    ports:
+      - "55432:5432"
+    volumes:
+      - leadshunter_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leadshunter"]
+      interval: 3s
+      retries: 20
+
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: leadshunter-server
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://leadshunter:leadshunter@postgres:5432/leadshunter
+      TIKHUB_API_TOKEN: ${TIKHUB_API_TOKEN:-}
+      TIKHUB_BASE_URL: https://api.tikhub.io
+      TIKHUB_RPM: "30"
+      PORT: "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: leadshunter-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  leadshunter_pg_data:
