@@ -49,40 +49,45 @@ TIKHUB_API_TOKEN=你的token
 export TIKHUB_API_TOKEN="你的token"
 ```
 
-### 4. 启动后端
+### 4. 启动服务（部署唯一方式：Docker Compose）
 
-```bash
-# 开发模式（自动重启）
-npm run dev
-
-# 生产模式
-npm start
-```
-
-后端监听 `http://localhost:3000`。
-
-### 5. 启动前端
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-前端监听 `http://localhost:5173`（如被占用自动切换 5174），`/api/*` 请求自动代理到后端。
-
-### 6. Docker 一键启动
+> ⚠️ **部署/服务器上必须用 `docker compose` 启动整套服务，不要在服务器上直接 `npm run dev` / `npm start` / `vite` 跑前后端。**
+> 手跑的进程没有守护，终端关闭或机器重启后会挂掉，导致前端 5173 / 后端 3000 无上游、外层 nginx 报 **502**。compose 已配置 `restart: unless-stopped`，崩溃和重启都会自动拉起。
 
 ```bash
 # 先配置 .env 中的 TIKHUB_API_TOKEN
-docker compose up -d
+docker compose up -d --build
 ```
 
-| 服务 | 端口 | 说明 |
-|------|------|------|
-| PostgreSQL | 55432 | 数据库 |
-| server | 3000 | 后端 API |
-| web | 5173 | 前端仪表板（nginx 托管） |
+| 服务 | 容器名 | 端口 | 说明 |
+|------|--------|------|------|
+| PostgreSQL | leadshunter-postgres | 55432 | 数据库 |
+| server | leadshunter-server | 3000 | 后端 API |
+| web | leadshunter-web | 5173 | 前端仪表板（容器内 nginx 托管构建产物，`/api/` 转发到 server:3000）|
+
+常用运维命令：
+
+```bash
+docker compose ps                 # 查看状态
+docker compose logs -f server     # 看后端日志
+docker compose up -d --build      # 改代码后重建并滚动更新
+docker compose restart            # 重启全部
+docker compose down               # 停止（数据卷保留）
+```
+
+外层主机 nginx（站点 `controlpanel-leadshunter.41box.com`）将 `/` 反代到 `127.0.0.1:5173`。链路：公网 → 主机 nginx:80 → web 容器:5173 → `/api/` → server 容器:3000 → postgres。
+
+### 5. 本地开发（可选，仅本机调试用，勿用于服务器）
+
+需要热更调试时，可在本机直接跑：
+
+```bash
+# 后端（自动重启）
+npm run dev          # node --watch server/index.mjs，监听 :3000
+
+# 前端（另开终端）
+cd web && npm install && npm run dev   # vite，监听 :5173，/api/* 代理到后端
+```
 
 ### 7. 运行测试
 

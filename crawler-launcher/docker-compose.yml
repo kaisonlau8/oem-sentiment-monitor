@@ -2,6 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: leadshunter-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: leadshunter
       POSTGRES_USER: leadshunter
@@ -20,6 +21,7 @@ services:
       context: .
       dockerfile: Dockerfile.server
     container_name: leadshunter-server
+    restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
@@ -37,6 +39,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
     container_name: leadshunter-web
+    restart: unless-stopped
     ports:
       - "5173:80"
     depends_on:
