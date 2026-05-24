@@ -172,7 +172,7 @@ GET /api/leads?limit=1      -> 200
 GET /api/tasks?limit=1      -> 200
 GET /api/api-usage?days=1   -> 200
 ```
-全部连通，前端与 API 已统一在同一域名下。
+全部连通，前端与 API 已统一在同一域名下。（注：该连通测试在加鉴权前完成；现除 `/api/health` 外，所有 `/api/*` 均需带 token，见 §3.0。）
 
 ---
 
