@@ -5,6 +5,51 @@ const api = axios.create({
   timeout: 30_000,
 });
 
+// ============================================================
+// ⚠️ 临时鉴权（INTERIM）—— 配合后端 server/auth.mjs 的临时全局 token。
+// 仪表板首次打开会弹框要求输入一次性令牌，存浏览器 localStorage 并自动附到每个请求头。
+// 【后期移除完整鉴权时】整块删除即可：
+//   1) 删除下面 TOKEN_KEY / get|set|clearAuthToken / promptAuthToken / 两个 interceptor；
+//   2) 后端 .env 设 API_AUTH_ENABLED=false（或清空 API_AUTH_TOKEN）。
+// ============================================================
+const TOKEN_KEY = 'API_AUTH_TOKEN';
+let prompting = false;
+
+export const getAuthToken = () => localStorage.getItem(TOKEN_KEY) || '';
+export const setAuthToken = (t: string) => localStorage.setItem(TOKEN_KEY, t.trim());
+export const clearAuthToken = () => localStorage.removeItem(TOKEN_KEY);
+
+function promptAuthToken(message = '请输入 API 访问令牌（临时鉴权，向负责人索取）：'): string {
+  if (prompting) return getAuthToken();
+  prompting = true;
+  try {
+    const input = window.prompt(message, getAuthToken());
+    if (input !== null) setAuthToken(input);
+  } finally {
+    prompting = false;
+  }
+  return getAuthToken();
+}
+
+api.interceptors.request.use((config) => {
+  let token = getAuthToken();
+  if (!token) token = promptAuthToken();        // 首次无令牌时弹一次
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    if (error.response?.status === 401) {        // 令牌错/失效：清除并重新录入
+      clearAuthToken();
+      promptAuthToken('API 令牌无效或已失效，请重新输入：');
+    }
+    return Promise.reject(error);
+  },
+);
+// ============================ INTERIM 结束 ============================
+
 export default api;
 
 // ---- 任务 ----

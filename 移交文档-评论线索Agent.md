@@ -65,6 +65,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 - 放行（无需 token）：`GET /api/health`、静态前端页面。
 - 缺/错 token → **401** `{ "error": "Unauthorized" }`。
 - 一键摘除：服务器 `.env` 设 `API_AUTH_ENABLED=false`（或清空 `API_AUTH_TOKEN`）后重建 server。
+- **内部仪表板**：首次打开会弹框要求输入同一 token，存浏览器 `localStorage`（key `API_AUTH_TOKEN`）后自动附到每个请求；令牌失效会再次弹框。前端注入逻辑集中在 `web/src/api/index.ts` 的 `INTERIM` 区块，移除鉴权时连同后端一并删除。
 
 ```bash
 # 之后所有示例都需带上该头，例如：
