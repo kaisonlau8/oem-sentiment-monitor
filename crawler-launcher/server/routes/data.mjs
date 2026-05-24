@@ -165,4 +165,11 @@ export default async function dataRoutes(fastify) {
     if (!row) throw fastify.httpErrors.notFound('lead not found');
     return row;
   });
+
+  // 删除线索（按 id）。受全局 token 鉴权保护，供清理测试数据用。
+  fastify.delete('/api/leads/:id', async (req) => {
+    const rows = await query(`delete from leads where id = $1 returning id`, [req.params.id]);
+    if (!rows[0]) throw fastify.httpErrors.notFound('lead not found');
+    return { ok: true, deleted: rows[0].id };
+  });
 }

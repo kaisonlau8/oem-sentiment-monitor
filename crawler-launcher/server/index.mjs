@@ -12,6 +12,7 @@ import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
 import configRoutes from './routes/config.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
+import { registerAuth } from './auth.mjs';
 import { startScheduler } from './services/scheduler.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,6 +29,9 @@ const app = Fastify({
 
 await app.register(cors, { origin: true });
 await app.register(sensible);
+
+// ⚠️ 临时全局 API 鉴权（INTERIM）——必须在路由注册前挂载
+registerAuth(app);
 
 // API 路由
 await app.register(taskRoutes);

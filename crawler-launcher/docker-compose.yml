@@ -30,6 +30,9 @@ services:
       TIKHUB_BASE_URL: https://api.tikhub.io
       TIKHUB_RPM: "30"
       PORT: "3000"
+      # ⚠️ 临时全局 API 鉴权（INTERIM，上线前替换为完整方案）
+      API_AUTH_ENABLED: ${API_AUTH_ENABLED:-true}
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

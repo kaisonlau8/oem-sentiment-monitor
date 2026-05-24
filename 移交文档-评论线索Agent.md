@@ -13,7 +13,8 @@
 - **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
 - **现状**：系统**已内置**一套评论→线索流水线，但意向判定是**占位级关键词规则**（命中"想买/订车"才算"强"），这正是你要用 LLM 替换的部分。
 - **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
-- **唯一未决硬项**：🔴 全站无鉴权且 `/api/config/*`、postgres 端口公网可达，**上线前必须处理**。详见 [§5 第 5 条]。
+- **鉴权（新）**：已上线**临时全局 token**，所有 `/api` 调用必带 `Authorization: Bearer <TOKEN>`（向移交人索取）。见 [§3.0]。⚠️ 临时方案，正式上线要换。
+- **仍需上线前处理**：临时鉴权换完整方案 + postgres `55432` 端口收敛内网。详见 [§5 第 5 条]。
 
 ---
 
@@ -53,6 +54,24 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 
 基址统一：`https://controlpanel-leadshunter.41box.com/api`
 
+### 3.0 🔑 鉴权（临时全局 token，**所有 /api 调用必带**）
+
+> 过渡期已上线**临时全局 token 鉴权**：单 token 全权限，守护所有 `/api/*`。正式上线会移除、换完整方案。
+
+- 每个请求带（二选一）：
+  - `Authorization: Bearer <TOKEN>`
+  - `X-Api-Token: <TOKEN>`
+- **TOKEN 向移交人索取**（不在文档/仓库中，存于服务器 `.env`，未提交）。
+- 放行（无需 token）：`GET /api/health`、静态前端页面。
+- 缺/错 token → **401** `{ "error": "Unauthorized" }`。
+- 一键摘除：服务器 `.env` 设 `API_AUTH_ENABLED=false`（或清空 `API_AUTH_TOKEN`）后重建 server。
+
+```bash
+# 之后所有示例都需带上该头，例如：
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://controlpanel-leadshunter.41box.com/api/comments?platform=xhs&has_lead=false"
+```
+
 ### 3.1 数据读取（你的主要入口）
 
 | 方法 | 路径 | 用途 | Agent |
@@ -76,6 +95,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 |------|------|------|:----:|
 | POST | `/api/leads` | **写入/更新线索**，按 `(platform, lead_key)` 幂等 upsert | ✅ |
 | PUT | `/api/leads/:id` | 按 id 局部更新线索 | ✅ |
+| DELETE | `/api/leads/:id` | 按 id 删除线索（清理测试数据用；受 token 保护）| ✅ |
 | POST | `/api/annotations` | **写回分析结果**，按 `(subject_table,subject_id,task_type,model,prompt_version)` 幂等 upsert | ✅ |
 | GET | `/api/annotations?subject_table=&subject_id=&task_type=&model=&prompt_version=` | 读回分析结果 | ✅ |
 | GET | `/api/llm-jobs?status=pending&job_type=&subject_table=` | 拉取待办分析任务（按优先级/时间排序）| ✅ |
@@ -85,6 +105,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 
 ```bash
 curl -X POST https://controlpanel-leadshunter.41box.com/api/leads \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "platform": "xhs",
@@ -103,6 +124,7 @@ curl -X POST https://controlpanel-leadshunter.41box.com/api/leads \
 
 ```bash
 curl -X POST https://controlpanel-leadshunter.41box.com/api/annotations \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "subject_table": "comments",
@@ -218,7 +240,7 @@ GET /api/api-usage?days=1   -> 200
 | 2 | 智能层 `llm_jobs`/`llm_annotations` 零 API | ✅ **已修复** | 已新增 `GET/PATCH /api/llm-jobs`、`POST/GET /api/annotations`。见 §3.1b |
 | 4 | `/api/comments` 过滤太弱 | ✅ **已修复** | 已加 `content_id`/`since`/`has_lead` 过滤，`/api/contents` 加 `id` 过滤。增量闭环可行 |
 | 3 | 现有意向判定是占位关键词规则 | ⚠️ **待你替换** | `intent_level` 仅靠命中"想买/订车"（`shared/tikhub-api.mjs:353/397`）。这是 Agent 的核心价值；现有 5 条 leads 仅供参考结构 |
-| 5 | **全站无鉴权 + 公网可写配置** | 🔴 **未解决（需决策）** | 任何人可读全部数据，且 `PUT /api/config/tikhub-token` 公网可改 Token；postgres `55432` 也对公网开放。**上线前必须加鉴权**或限制到内网 |
+| 5 | 全站无鉴权 + 公网可写配置 | 🟡 **临时缓解** | 已上线**临时全局 token 鉴权**（见 §3.0），所有 `/api/*` 需带 token。⚠️ 仍属过渡方案：单 token 全权限、不可分角色/轮换；postgres `55432` 公网开放未处理。**正式上线必须移除临时鉴权、换完整方案 + 收敛 DB 端口** |
 | 6 | platform 值不一致 | ℹ️ 注意 | 存的是 `xhs`，抓取参数却用 `xiaohongshu`。过滤一律用 `xhs`/`douyin` |
 | 7 | server 日志告警 `"root path /app/web/dist must exist"` | ℹ️ 无害 | 前端由 web 容器托管，可忽略 |
 
