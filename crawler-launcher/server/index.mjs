@@ -14,6 +14,7 @@ import configRoutes from './routes/config.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
 import { registerAuth } from './auth.mjs';
 import { startScheduler } from './services/scheduler.mjs';
+import { applySchema } from './db/apply-schema.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT ?? '3000', 10);
@@ -57,6 +58,9 @@ try {
 
 // 启动
 try {
+  // 启动时自动建表（schema 幂等，create/alter ... if not exists）。
+  // 这样首次 `docker compose up` 无需手动 apply-schema，server 也不会因缺表崩溃重启。
+  await applySchema();
   await app.listen({ port: PORT, host: '0.0.0.0' });
   app.log.info(`crawler-launcher API listening on :${PORT}`);
   await startScheduler();

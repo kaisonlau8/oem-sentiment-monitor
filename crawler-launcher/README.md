@@ -8,62 +8,45 @@
 
 ### 前置条件
 
-- Node.js >= 20
-- Docker（用于 PostgreSQL）
-- TikHub API Token
+- Docker（含 Compose）— 部署唯一依赖
+- TikHub API Token（仅实际抓取时需要；只看已有数据可先留空）
+- Node.js >= 20（**可选**，仅在宿主机跑测试 / 离线导入 / 本地开发时需要）
 
-### 1. 启动数据库
+> ⚠️ **国内网络拉镜像**：首次 `docker compose up --build` 要从 docker.io 拉 `node:20-alpine` / `nginx:alpine` / `postgres:16-alpine`。国内直连常报 `failed to fetch anonymous token ... connection reset` / `EOF`。**先配代理再构建**：
+> ```bash
+> export https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7897 all_proxy=socks5://127.0.0.1:7897
+> ```
+> （端口换成你本机代理的端口；或给 Docker 配置镜像加速器。）
 
-```bash
-docker compose up -d postgres
-```
-
-数据库监听 `localhost:55432`，库名/用户/密码均为 `leadshunter`。
-
-如果之前 `tikhub_importer` 已启动过同名容器，会自动复用，无需重复创建。
-
-### 2. 初始化表结构
+### 1. 配置环境变量
 
 ```bash
-npm install
-npm run apply-schema
+cp .env.example .env        # 编辑 .env 填入 TIKHUB_API_TOKEN（可留空）
 ```
 
-Schema 包含 20 张表（15 张共享业务表 + 5 张本项目新增：`tasks`、`scheduled_jobs`、`api_usage`、`competitors`、`keywords`）。所有 DDL 使用 `IF NOT EXISTS`，可安全重复执行；并含针对旧库的兼容迁移（如 `crawl_files.cache_url` 的 `ADD COLUMN IF NOT EXISTS`）。
-
-### 3. 配置环境变量
+### 2. 启动整套服务（部署唯一方式：Docker Compose）
 
 ```bash
-cp .env.example .env
-```
-
-编辑 `.env`，填入 TikHub Token：
-
-```env
-TIKHUB_API_TOKEN=你的token
-```
-
-或者直接用环境变量启动：
-
-```bash
-export TIKHUB_API_TOKEN="你的token"
-```
-
-### 4. 启动服务（部署唯一方式：Docker Compose）
-
-> ⚠️ **部署/服务器上必须用 `docker compose` 启动整套服务，不要在服务器上直接 `npm run dev` / `npm start` / `vite` 跑前后端。**
-> 手跑的进程没有守护，终端关闭或机器重启后会挂掉，导致前端 5173 / 后端 3000 无上游、外层 nginx 报 **502**。compose 已配置 `restart: unless-stopped`，崩溃和重启都会自动拉起。
-
-```bash
-# 先配置 .env 中的 TIKHUB_API_TOKEN
 docker compose up -d --build
 ```
 
 | 服务 | 容器名 | 端口 | 说明 |
 |------|--------|------|------|
-| PostgreSQL | leadshunter-postgres | 55432 | 数据库 |
+| PostgreSQL | leadshunter-postgres | 55432 | 数据库（库名/用户/密码均为 `leadshunter`）|
 | server | leadshunter-server | 3000 | 后端 API |
-| web | leadshunter-web | 5173 | 前端仪表板（容器内 nginx 托管构建产物，`/api/` 转发到 server:3000）|
+| web | leadshunter-web | 5173 | 前端仪表板 |
+
+> ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 20 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
+>
+> ⚠️ **部署/服务器上必须用 `docker compose` 启动整套服务**，不要在服务器上直接 `npm run dev` / `npm start` / `vite` 跑前后端——手跑的进程没有守护，终端关闭或机器重启后会挂掉，导致 5173/3000 无上游、外层 nginx 报 **502**。compose 已配 `restart: unless-stopped`，崩溃会自动拉起。
+
+**需要单独建表 / 重置 schema**（一般用不到）：
+
+```bash
+docker compose run --rm server node server/db/apply-schema.mjs
+```
+
+> 注：用 `run --rm`（一次性容器）而非 `exec`——若 server 正在崩溃重启，`exec` 会报 "container is restarting"。宿主机另有 `npm run apply-schema`，需自带 `DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter`。
 
 常用运维命令：
 
@@ -77,7 +60,7 @@ docker compose down               # 停止（数据卷保留）
 
 外层主机 nginx（站点 `controlpanel-leadshunter.41box.com`）将 `/` 反代到 `127.0.0.1:5173`。链路：公网 → 主机 nginx:80 → web 容器:5173 → `/api/` → server 容器:3000 → postgres。
 
-### 5. 本地开发（可选，仅本机调试用，勿用于服务器）
+### 3. 本地开发（可选，仅本机调试用，勿用于服务器）
 
 需要热更调试时，可在本机直接跑：
 
@@ -89,7 +72,7 @@ npm run dev          # node --watch server/index.mjs，监听 :3000
 cd web && npm install && npm run dev   # vite，监听 :5173，/api/* 代理到后端
 ```
 
-### 7. 运行测试
+### 4. 运行测试
 
 ```bash
 npm test
