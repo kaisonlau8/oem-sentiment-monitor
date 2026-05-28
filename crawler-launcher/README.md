@@ -60,7 +60,22 @@ docker compose down               # 停止（数据卷保留）
 
 外层主机 nginx（站点 `controlpanel-leadshunter.41box.com`）将 `/` 反代到 `127.0.0.1:5173`。链路：公网 → 主机 nginx:80 → web 容器:5173 → `/api/` → server 容器:3000 → postgres。
 
-### 3. 本地开发（可选，仅本机调试用，勿用于服务器）
+### 3. （可选）导入示例测试数据集
+
+新库默认是空的——`docker compose up` 只**自动建表、不灌数据**。需要一批真实样本来联调/演示时，用离线导入器把 `tikhub_search_validation` 导进去（需先完成 §2 把数据库跑起来）：
+
+```bash
+cd ../tikhub_importer
+npm install                                   # 首次需要（仅依赖 pg）
+DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter \
+  npm run import:samples
+```
+
+导入后约 **135 账号 / 73 内容 / 61 评论**；`leads` / `llm_annotations` 仍为 **0**——线索与标注由 `LH_evaluation_agent` 评分后经 `POST /api/leads`、`POST /api/annotations` 写入，不在导入范围。脚本幂等，可重复执行。
+
+> 也可导入任意目录：`DATABASE_URL=... npm run import -- --input /path/to/json-dir --create-llm-jobs true`。详见 `tikhub_importer/README.md`。
+
+### 4. 本地开发（可选，仅本机调试用，勿用于服务器）
 
 需要热更调试时，可在本机直接跑：
 
@@ -72,7 +87,7 @@ npm run dev          # node --watch server/index.mjs，监听 :3000
 cd web && npm install && npm run dev   # vite，监听 :5173，/api/* 代理到后端
 ```
 
-### 4. 运行测试
+### 5. 运行测试
 
 ```bash
 npm test
