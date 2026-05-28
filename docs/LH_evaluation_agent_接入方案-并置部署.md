@@ -479,6 +479,7 @@ ingress:
 | Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已补充当前 Ubuntu 并置与 `/agent/` 路由口径 |
 | `LH_TDD/LH_windows_deployment_plan.md`、`WINDOWS_DEPLOYMENT.md` | ℹ️ 历史交付材料，仍以 Windows 为目标；保留不作为生产部署依据 |
 | `crawler-launcher/REQUIREMENTS.md` | ℹ️ 历史规格快照（"规则筛线索"），保留不改 |
+| **本接入方案（本文件）** | ✅ 权威版固定在 `leadsHunter/docs/LH_evaluation_agent_接入方案-并置部署.md`（git 跟踪）。`LH_evaluation_agent/接入方案-leadsHunter并置部署.md` 已改为指向本文件的存根，**勿再在那里编辑**，避免两份分叉。 |
 
 ### 13.3 上线前移交清单
 

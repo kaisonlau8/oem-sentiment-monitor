@@ -36,7 +36,7 @@
                    │              PostgreSQL 16                   │
                    │  原始层 / 业务层 / 智能层 / 运维层 (20 张表)   │
                    └───────────────────────┬─────────────────────┘
-                                           │ llm_jobs (pending)
+                                           │ 读 /api/comments（本地库增量）
                    ┌───────────────────────▼─────────────────────┐
                    │        LH_evaluation_agent（DeepSeek）         │
                    │   意向分级 / 摘要 / 回写 llm_annotations      │
@@ -140,15 +140,24 @@ docker compose up -d --build
 
 > ⚠️ 容器名 `leadshunter-postgres` 全局唯一。若**之前已用 `tikhub_importer` 起过同名容器**，compose 会自动复用，无需处理。
 
-### 4. 初始化表结构（仅首次部署需要）
+### 4. 表结构（自动创建，通常无需手动）
+
+server 启动时会**自动应用 schema**（幂等建表），首次 `docker compose up` 无需手动建表、也不会因缺表崩溃重启。打开 http://localhost:5173 （或线上域名）即可使用。
+
+> 如需单独重置/手动建表：`docker compose run --rm server node server/db/apply-schema.mjs`。用 `run --rm`（一次性容器）而非 `exec`——server 若正在崩溃重启，`exec` 会报 "container is restarting"。
+
+### 5. （可选）导入测试数据集
+
+新库默认是空的（只自动建表、不灌数据）。需要样本数据联调/演示时，用离线导入器把 `tikhub_search_validation` 导入：
 
 ```bash
-docker compose exec server node server/db/apply-schema.mjs
+cd ../tikhub_importer && npm install
+DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter npm run import:samples
 ```
 
-幂等，可重复执行；含旧库兼容迁移。打开 http://localhost:5173 （或线上域名）即可使用。
+导入后约 **135 账号 / 73 内容 / 61 评论**；`leads`/`llm_annotations` 仍为 0——线索由 `LH_evaluation_agent` 评分后才写入。详见 [crawler-launcher/README.md](crawler-launcher/README.md) 的「导入示例测试数据集」。
 
-> 💡 仪表板本身不存数据，所有数据经 `/api` 打到后端。面板为空通常是后端/库未就绪，先 `docker compose ps` 看三个容器是否都 Up。
+> 💡 仪表板本身不存数据，所有数据经 `/api` 打到后端。面板为空通常是「后端/库未就绪」或「还没导入/抓取数据」，先 `docker compose ps` 看三个容器是否都 Up，再确认库里有没有数据。
 
 ### 本地开发（可选，仅本机调试，勿用于服务器）
 
