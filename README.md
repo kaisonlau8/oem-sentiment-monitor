@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-05-22
+> 项目总览 | 更新日期：2026-05-28
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -14,7 +14,7 @@
 |------|------|------|
 | **数据库引擎** | **PostgreSQL**（端口 55432） | 修订会议纪要里"MySQL/阿里云"的原定方案。当前 `crawler-launcher` 已基于 pg 实现，用到 jsonb / gin 索引。 |
 | **交付通道（两层）** | 对内 = Vue 仪表板；对客户 = 飞书 | `crawler-launcher/web` 是**内部运营控制台**（自己控制爬虫、看数据）；面向客户的线索交付走**飞书（Lark）**，客户在飞书里查看/跟进线索。 |
-| **意向分析** | 由 `LH_evaluation_agent`（DeepSeek）承担 | 早期规则版（正向词筛选 + 强/中分级）**已移除**（commit `fd61cc6`）；线索识别完全交给 `LH_evaluation_agent`，意向取值 `高意向/中意向/弱意向`，经 `POST /api/leads` 写入。接入方案见该项目的 `接入方案-leadsHunter并置部署.md`。 |
+| **意向分析** | 由 `LH_evaluation_agent`（DeepSeek）承担 | 早期规则版（正向词筛选 + 强/中分级）**已移除**（commit `fd61cc6`）；线索识别完全交给 `LH_evaluation_agent`，意向取值 `高意向/中意向/弱意向`，经 `POST /api/leads` 写入。当前并置部署与远程机 Cloudflare Tunnel 方案见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。 |
 
 ---
 
@@ -38,7 +38,7 @@
                    └───────────────────────┬─────────────────────┘
                                            │ llm_jobs (pending)
                    ┌───────────────────────▼─────────────────────┐
-                   │        LLM 意向分析 agent（他人负责）         │
+                   │        LH_evaluation_agent（DeepSeek）         │
                    │   意向分级 / 摘要 / 回写 llm_annotations      │
                    └───────────────────────┬─────────────────────┘
                                            │ 高意向线索
@@ -63,7 +63,7 @@
 
 ---
 
-## 当前进度（截至 2026-05-22）
+## 当前进度（截至 2026-05-28）
 
 会议定的 MVP 目标是 8 个自然日内（约 5/28 前）跑通第一版。按核心组件看：
 
@@ -74,7 +74,7 @@
 | 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 早期规则版已移除；改由 `LH_evaluation_agent`（DeepSeek）评分，经 `POST /api/leads` 写入 |
 | 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面 |
 | 集成测试 | 明轩 | ✅ `npm test`：19 个（13 parser 样本 + 编排冒烟 + schema 幂等 + stats 接口回归） |
-| LLM 意向分析 agent | Jeff（他人） | ⏳ `llm_jobs` 已留接口，agent 独立开发中 |
+| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 服务器并置部署、`/agent/` 路由与 P0 dry-run 已完成；P1/P2 写入放开与 cron 自动化待执行 |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书客户交付面 | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
@@ -90,7 +90,7 @@
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前开发约定**：Agent（评论→线索）先在**测试环境**开发联调，接口已就绪（见 [移交文档](移交文档-评论线索Agent.md)）。已加**临时全局 token 鉴权**保护 API（token 向负责人索取，存服务器 `.env` 未入库）；**完整鉴权方案留到上线前统一收口**，不阻塞 Agent 迭代。
+> **当前接入状态**：Agent 已与 leadsHunter 并置在同一台服务器，生产入口为 `https://controlpanel-leadshunter.41box.com/agent/`，API 入口为 `/agent-api/*`。P0 dry-run 已通；正式写入仍需按 P1（只写 annotations）→ P2（写 leads）分阶段放开。已加**临时全局 token 鉴权**保护 API（token 向负责人索取，存服务器 `.env` 未入库）；**完整鉴权方案留到上线前统一收口**。
 
 ---
 

@@ -307,10 +307,10 @@ GET /api/api-usage?days=1   -> 200
 
 - [x] 缺陷 1/2/4 写接口/过滤已补齐并上线（见 §3.1b、§3.4）
 - [x] 缺陷 5 鉴权已纳入主仓库 README 待办（🔴 高优先级 P0）。**计划**：Agent 先在测试环境开发，鉴权留到上线前统一收口、不阻塞迭代。Agent 凭证方案届时一并确定。
-- [x] Agent 部署位置已定：**与 leadsHunter 并置同服务器**，走 docker 内网 `http://server:3000/api`，凭证用同一个 `API_AUTH_TOKEN`。详见 `LH_evaluation_agent/接入方案-leadsHunter并置部署.md`。
+- [x] Agent 部署位置已定：**与 leadsHunter 并置同服务器**，走 docker 内网 `http://server:3000/api`，凭证用同一个 `API_AUTH_TOKEN`。当前生产入口：`/agent/`（Agent Web）与 `/agent-api/*`（Agent API）。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 - [x] prompt_version 已定：`v3-llm-20260527`（model `deepseek-v4-flash`），见接入方案 §4。
 - [ ] 缺陷 5：正式上线前移除临时 token、换完整鉴权 + 收敛 postgres 端口（唯一遗留上线硬项）。
 
-> 接入进展（2026-05-28）：本地 macOS 已全链路验证（P0 干跑 + 真实 DeepSeek 写入 61 annotations / 7 高意向 leads + 前端线索页适配）。服务器并置部署（接入方案 §5）待执行。
+> 接入进展（2026-05-28）：本地 macOS 已全链路验证（真实 DeepSeek 写入 61 annotations / 7 高意向 leads + 前端线索页适配）。服务器并置部署、同域名路由 `/agent/` 与 `/agent-api/*`、生产 P0 dry-run 已完成；P1 只写 annotations、P2 放开 leads、cron 自动化仍待执行。
 
 代码参考：`server/routes/data.mjs`（读写接口实现）、`shared/schema.sql`（全表结构）、`server/routes/intelligence.mjs`（annotations/llm-jobs）。关键词占位规则已移除（见缺陷 3）。
