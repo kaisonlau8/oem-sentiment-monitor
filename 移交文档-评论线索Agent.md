@@ -11,7 +11,7 @@
 - **API 基址**：`https://controlpanel-leadshunter.41box.com/api` （与前端**同域**，HTTPS 已就绪，CORS 全开 `origin:true`）
 - **你的输入**：`GET /api/comments` —— 已有 **61 条真实评论**（小红书购车场景）。
 - **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
-- **现状**：系统**已内置**一套评论→线索流水线，但意向判定是**占位级关键词规则**（命中"想买/订车"才算"强"），这正是你要用 LLM 替换的部分。
+- **现状（2026-05-28 更新）**：占位级关键词意向规则**已移除**，线索识别完全由 `LH_evaluation_agent`（DeepSeek 评分）承担，`leads` 表此后**仅由 Agent 经 `POST /api/leads` 写入**；意向取值为 `高意向/中意向/弱意向`（非旧的 `强/中`）。
 - **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
 - **鉴权（新）**：已上线**临时全局 token**，所有 `/api` 调用必带 `Authorization: Bearer <TOKEN>`（向移交人索取）。见 [§3.0]。⚠️ 临时方案，正式上线要换。
 - **仍需上线前处理**：临时鉴权换完整方案 + postgres `55432` 端口收敛内网。详见 [§5 第 5 条]。
@@ -28,8 +28,8 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
         ▼
   accounts(账号) ── contents(笔记/视频) ── comments(评论)   ← 原始公域数据
         │
-        ▼  ★ 你的 Agent 接管这一段 ★
-   [评论意向分析]  现状=关键词规则(占位)  目标=LLM Agent
+        ▼  ★ LH_evaluation_agent 接管这一段（关键词占位方案已移除）★
+   [评论意向分析]  由 LH_evaluation_agent（DeepSeek）评分
         │
         ▼
       leads(线索)   intent_level / judgement / next_action ...
@@ -240,7 +240,7 @@ GET /api/api-usage?days=1   -> 200
 | 1 | `leads` 无写接口 | ✅ **已修复** | 已新增 `POST /api/leads`（按 `(platform,lead_key)` upsert）+ `PUT /api/leads/:id`。见 §3.1b |
 | 2 | 智能层 `llm_jobs`/`llm_annotations` 零 API | ✅ **已修复** | 已新增 `GET/PATCH /api/llm-jobs`、`POST/GET /api/annotations`。见 §3.1b |
 | 4 | `/api/comments` 过滤太弱 | ✅ **已修复** | 已加 `content_id`/`since`/`has_lead` 过滤，`/api/contents` 加 `id` 过滤。增量闭环可行 |
-| 3 | 现有意向判定是占位关键词规则 | ⚠️ **待你替换** | `intent_level` 仅靠命中"想买/订车"（`shared/tikhub-api.mjs:353/397`）。这是 Agent 的核心价值；现有 5 条 leads 仅供参考结构 |
+| 3 | 现有意向判定是占位关键词规则 | ✅ **已替换并移除** | 关键词占位规则已从 `tikhub-api.mjs`/`parsers.mjs`/`upserts.mjs` 删除（commit `fd61cc6`），线索识别完全由 `LH_evaluation_agent`（DeepSeek）承担；旧的占位 5 条 leads 已清理。`leads` 表现由 Agent 经 `POST /api/leads` 唯一写入 |
 | 5 | 全站无鉴权 + 公网可写配置 | 🟡 **临时缓解** | 已上线**临时全局 token 鉴权**（见 §3.0），所有 `/api/*` 需带 token。⚠️ 仍属过渡方案：单 token 全权限、不可分角色/轮换；postgres `55432` 公网开放未处理。**正式上线必须移除临时鉴权、换完整方案 + 收敛 DB 端口** |
 | 6 | platform 值不一致 | ℹ️ 注意 | 存的是 `xhs`，抓取参数却用 `xiaohongshu`。过滤一律用 `xhs`/`douyin` |
 | 7 | server 日志告警 `"root path /app/web/dist must exist"` | ℹ️ 无害 | 前端由 web 容器托管，可忽略 |
@@ -307,7 +307,10 @@ GET /api/api-usage?days=1   -> 200
 
 - [x] 缺陷 1/2/4 写接口/过滤已补齐并上线（见 §3.1b、§3.4）
 - [x] 缺陷 5 鉴权已纳入主仓库 README 待办（🔴 高优先级 P0）。**计划**：Agent 先在测试环境开发，鉴权留到上线前统一收口、不阻塞迭代。Agent 凭证方案届时一并确定。
-- [ ] Agent 部署位置（同服务器 / 独立机），及其访问 DB/API 的网络与凭证
-- [ ] prompt_version 命名约定（建议 `v2-llm-<date>` 起步，区别于占位的 `v1`）
+- [x] Agent 部署位置已定：**与 leadsHunter 并置同服务器**，走 docker 内网 `http://server:3000/api`，凭证用同一个 `API_AUTH_TOKEN`。详见 `LH_evaluation_agent/接入方案-leadsHunter并置部署.md`。
+- [x] prompt_version 已定：`v3-llm-20260527`（model `deepseek-v4-flash`），见接入方案 §4。
+- [ ] 缺陷 5：正式上线前移除临时 token、换完整鉴权 + 收敛 postgres 端口（唯一遗留上线硬项）。
 
-代码参考：`shared/upserts.mjs`（leads/llm 写法）、`shared/tikhub-api.mjs:353`（占位规则待替换）、`server/routes/data.mjs`（读接口实现）、`shared/schema.sql`（全表结构）。
+> 接入进展（2026-05-28）：本地 macOS 已全链路验证（P0 干跑 + 真实 DeepSeek 写入 61 annotations / 7 高意向 leads + 前端线索页适配）。服务器并置部署（接入方案 §5）待执行。
+
+代码参考：`server/routes/data.mjs`（读写接口实现）、`shared/schema.sql`（全表结构）、`server/routes/intelligence.mjs`（annotations/llm-jobs）。关键词占位规则已移除（见缺陷 3）。
