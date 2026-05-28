@@ -651,7 +651,7 @@ async function parseCompetitorPipeline(ctx, json, platform) {
       desc: profile.desc,
     });
   const competitorAccountId = await maybeUpsertAccount(account);
-  const batchId = await upsertPipelineBatch(ctx, platform, competitorAccountId, json);
+  await upsertPipelineBatch(ctx, platform, competitorAccountId, json);
 
   const scanned = platform === 'douyin' ? json.scanned_posts || [] : json.scanned_notes || [];
   for (const item of scanned) {
@@ -664,9 +664,8 @@ async function parseCompetitorPipeline(ctx, json, platform) {
     else await upsertPipelineXhsComment(ctx, sample);
   }
 
-  for (const lead of json.leads_identified || []) {
-    await upsertLead(platform, batchId, lead);
-  }
+  // 线索识别已完全交给 LH_evaluation_agent（经 POST /api/leads 写入）。
+  // 这里不再把样本里的 leads_identified 落到 leads 表（旧的关键词占位方案，已废弃）。
 }
 
 async function upsertPipelineDouyinPost(ctx, post, competitorAccountId) {

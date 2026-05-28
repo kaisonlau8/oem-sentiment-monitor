@@ -98,8 +98,8 @@ const trendOption = computed(() => {
 });
 
 function intentTagType(level: string) {
-  if (level === '强') return 'danger';
-  if (level === '中') return 'warning';
+  if (level === '高意向') return 'danger';
+  if (level === '中意向') return 'warning';
   return 'info';
 }
 

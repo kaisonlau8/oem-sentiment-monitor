@@ -5,37 +5,44 @@
       <el-form-item label="平台">
         <el-select v-model="filters.platform" placeholder="全部" clearable style="width: 140px" @change="loadLeads">
           <el-option label="抖音" value="douyin" />
-          <el-option label="小红书" value="xiaohongshu" />
+          <el-option label="小红书" value="xhs" />
         </el-select>
       </el-form-item>
       <el-form-item label="意向等级">
         <el-select v-model="filters.intent_level" placeholder="全部" clearable style="width: 140px" @change="loadLeads">
-          <el-option label="强" value="强" />
-          <el-option label="中" value="中" />
-          <el-option label="弱" value="弱" />
+          <el-option label="高意向" value="高意向" />
+          <el-option label="中意向" value="中意向" />
+          <el-option label="弱意向" value="弱意向" />
         </el-select>
       </el-form-item>
     </el-form>
 
     <el-table :data="leads" stripe v-loading="loading">
-      <el-table-column prop="intent_level" label="意向" width="60">
+      <el-table-column prop="intent_level" label="意向" width="80">
         <template #default="{ row }">
-          <el-tag :type="row.intent_level === '强' ? 'danger' : row.intent_level === '中' ? 'warning' : 'info'" size="small">{{ row.intent_level }}</el-tag>
+          <el-tag :type="intentTagType(row.intent_level)" size="small">{{ row.intent_level }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="评论内容" min-width="250">
+      <el-table-column label="评论内容" min-width="220">
         <template #default="{ row }">{{ (row.raw?.comment_text || '').substring(0, 100) }}</template>
       </el-table-column>
-      <el-table-column prop="commenter_nickname" label="评论者" width="120">
+      <el-table-column label="线索摘要" min-width="220">
+        <template #default="{ row }">{{ row.raw?.lead_summary || row.raw?.score_result?.lead_summary || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="judgement" label="判断理由" min-width="160">
+        <template #default="{ row }">{{ row.judgement || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="next_action" label="建议动作" width="140">
+        <template #default="{ row }">{{ row.next_action || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="commenter_nickname" label="评论者" width="110">
         <template #default="{ row }">{{ row.raw?.commenter_nickname || '-' }}</template>
       </el-table-column>
       <el-table-column prop="city" label="城市" width="80" />
-      <el-table-column prop="own_brand" label="自有品牌" width="90" />
-      <el-table-column prop="competitor_brand" label="竞品品牌" width="90" />
       <el-table-column prop="platform" label="平台" width="80">
         <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : '小红书' }}</template>
       </el-table-column>
-      <el-table-column prop="created_at" label="抓取时间" width="160">
+      <el-table-column prop="created_at" label="时间" width="160">
         <template #default="{ row }">{{ new Date(row.created_at).toLocaleString('zh-CN') }}</template>
       </el-table-column>
     </el-table>
@@ -58,6 +65,13 @@ const leads = ref<any[]>([]);
 const loading = ref(false);
 const total = ref(0);
 const filters = ref<Record<string, string>>({});
+
+function intentTagType(level: string) {
+  if (level === '高意向') return 'danger';
+  if (level === '中意向') return 'warning';
+  if (level === '弱意向') return 'info';
+  return 'info';
+}
 
 async function loadLeads() {
   loading.value = true;
