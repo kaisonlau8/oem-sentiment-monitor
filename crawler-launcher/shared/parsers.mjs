@@ -8,7 +8,7 @@ import { normalizeDouyinAccount, normalizeDouyinSearchAccount, normalizeXhsAccou
 import {
   maybeUpsertAccount, upsertContent, upsertComment, upsertTopic, upsertContentTopic,
   upsertMediaAsset, upsertRawItem, markRawNormalized, getOrCreateContentPlaceholder,
-  upsertSearchQuery, upsertPipelineBatch, upsertLead, ensureLlmJobs, recordImportError,
+  upsertSearchQuery, upsertPipelineBatch, ensureLlmJobs, recordImportError,
 } from './upserts.mjs';
 
 // ============================================================
@@ -307,7 +307,7 @@ export async function parseXhsUserInfo(client, ctx, json, counters, llmOpts) {
 export async function parseCompetitorPipeline(client, ctx, json, platform, counters, llmOpts) {
   const profile = json.competitor_profile || json.simulation_meta;
   const competitorAccountId = profile ? await getAccountId(client, platform, s(profile.sec_uid || profile.competitor_sec_uid || profile.competitor_user_id)) : null;
-  const batchId = await upsertPipelineBatch(client, ctx, platform, competitorAccountId, json, counters);
+  await upsertPipelineBatch(client, ctx, platform, competitorAccountId, json, counters);
 
   const posts = json.scanned_posts || json.scanned_notes || [];
   for (const post of posts) {
@@ -332,10 +332,7 @@ export async function parseCompetitorPipeline(client, ctx, json, platform, count
     await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);
   }
 
-  const leads = json.leads_identified || [];
-  for (const lead of leads) {
-    await upsertLead(client, platform, batchId, lead, counters, llmOpts);
-  }
+  // 线索由 LH_evaluation_agent 经 POST /api/leads 写入；这里不再从 pipeline 落库线索。
 }
 
 // ============================================================

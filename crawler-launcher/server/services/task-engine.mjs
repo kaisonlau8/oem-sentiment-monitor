@@ -248,7 +248,6 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           create_time: c.create_time,
           digg_count: c.digg_count,
         })),
-        leads_identified: result.leads,
       };
       const sourceFile = `api:douyin_competitor_pipeline:sec_uid=${id}`;
       const fileHash = sha256(JSON.stringify(pipelineJson));
@@ -289,7 +288,6 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           time: c.time,
           like_count: c.like_count,
         })),
-        leads_identified: result.leads,
       };
       const sourceFile = `api:xhs_competitor_pipeline:user_id=${id}`;
       const fileHash = sha256(JSON.stringify(pipelineJson));

@@ -186,34 +186,8 @@ export async function upsertPipelineBatch(client, ctx, platform, competitorAccou
 }
 
 // ---- 线索 ----
-
-export async function upsertLead(client, platform, pipelineBatchId, lead, counters, llmOpts) {
-  const sourceContentId = await getContentId(client, platform, s(lead.source_post_id));
-  const sourceCommentId = await getCommentId(client, platform, lead.comment_id || lead.lead_key?.split('_').at(-1));
-  const commenterExternalId = platform === 'douyin' ? lead.commenter_sec_uid : lead.commenter_id;
-  const commenterAccountId = commenterExternalId ? await getAccountId(client, platform, s(commenterExternalId)) : null;
-  const row = await one(client,
-    `insert into leads (platform, lead_key, pipeline_batch_id, source_content_id, source_comment_id, commenter_account_id, city, own_brand, own_series, competitor_brand, competitor_series, intent_level, judgement, next_action, captured_at, monitoring_batch, raw)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-     on conflict (platform, lead_key) do update set
-      pipeline_batch_id = coalesce(excluded.pipeline_batch_id, leads.pipeline_batch_id),
-      source_content_id = coalesce(excluded.source_content_id, leads.source_content_id),
-      source_comment_id = coalesce(excluded.source_comment_id, leads.source_comment_id),
-      commenter_account_id = coalesce(excluded.commenter_account_id, leads.commenter_account_id),
-      city = coalesce(excluded.city, leads.city), own_brand = coalesce(excluded.own_brand, leads.own_brand),
-      own_series = coalesce(excluded.own_series, leads.own_series), competitor_brand = coalesce(excluded.competitor_brand, leads.competitor_brand),
-      competitor_series = coalesce(excluded.competitor_series, leads.competitor_series), intent_level = coalesce(excluded.intent_level, leads.intent_level),
-      judgement = coalesce(excluded.judgement, leads.judgement), next_action = coalesce(excluded.next_action, leads.next_action),
-      captured_at = coalesce(excluded.captured_at, leads.captured_at), monitoring_batch = coalesce(excluded.monitoring_batch, leads.monitoring_batch),
-      raw = excluded.raw returning id`,
-    [platform, lead.lead_key, pipelineBatchId, sourceContentId, sourceCommentId, commenterAccountId, lead.city || null, lead.own_brand || null, lead.own_series || null, lead.competitor_brand || null, lead.competitor_series || null, lead.intent_level || null, lead.judgement || null, lead.next_action || null, toTs(lead.captured_at), lead.monitoring_batch || null, jsonb(lead)],
-  );
-  if (counters) counters.leads += 1;
-  if (llmOpts?.createLlmJobs) {
-    await ensureLlmJobs(client, 'leads', row.id, ['lead_verify'], llmOpts, counters);
-  }
-  return row.id;
-}
+// 线索写入已下放给 LH_evaluation_agent（评论→线索评分 Agent），统一经
+// POST /api/leads（server/routes/data.mjs）落库。旧的关键词占位 upsertLead 已移除。
 
 // ---- LLM Jobs ----
 

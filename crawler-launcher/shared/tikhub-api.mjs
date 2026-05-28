@@ -318,7 +318,7 @@ export class TikHubClient {
   async runDouyinCompetitorMonitor(secUserId, options = {}) {
     const maxPosts = options.maxPosts ?? 5;
     const maxCommentPages = options.maxCommentPages ?? 1;
-    const results = { posts: [], comments: [], leads: [] };
+    const results = { posts: [], comments: [] };
 
     // 1. 拉竞品作品
     const posts = await this.request('douyin_user_posts', {
@@ -340,21 +340,8 @@ export class TikHubClient {
       results.comments.push(...commentList);
     }
 
-    // 3. 规则筛线索（简化版：关键词匹配）
-    const intentKeywords = ['想买', '价格', '多少钱', '现车', '在哪', '怎么卖', '联系', '二手车', '提车', '订车'];
-    for (const comment of results.comments) {
-      const text = comment.text || '';
-      if (intentKeywords.some(kw => text.includes(kw))) {
-        results.leads.push({
-          lead_key: `${comment.aweme_id}_${comment.cid}`,
-          comment_text: text,
-          commenter_nickname: comment.user?.nickname,
-          commenter_sec_uid: comment.user?.sec_uid,
-          intent_level: text.includes('想买') || text.includes('订车') ? '强' : '中',
-        });
-      }
-    }
-
+    // 线索识别已完全交给 LH_evaluation_agent（评论→线索评分 Agent）。
+    // 这里只抓取 posts/comments，不再做关键词占位筛线索。
     return results;
   }
 
@@ -362,7 +349,7 @@ export class TikHubClient {
 
   async runXhsCompetitorMonitor(userId, options = {}) {
     const maxNotes = options.maxNotes ?? 5;
-    const results = { notes: [], comments: [], leads: [], userInfo: null };
+    const results = { notes: [], comments: [], userInfo: null };
 
     // 1. 拉竞品用户信息
     const userInfoResp = await this.request('xhs_user_info', { user_id: userId });
@@ -384,21 +371,8 @@ export class TikHubClient {
       results.comments.push(...commentList);
     }
 
-    // 4. 规则筛线索
-    const intentKeywords = ['想买', '价格', '多少钱', '现车', '在哪', '怎么卖', '联系', '二手车', '提车', '订车'];
-    for (const comment of results.comments) {
-      const text = comment.content || '';
-      if (intentKeywords.some(kw => text.includes(kw))) {
-        results.leads.push({
-          lead_key: `${comment.note_id}_${comment.id}`,
-          comment_text: text,
-          commenter_nickname: comment.user?.nickname,
-          commenter_id: comment.user?.userid,
-          intent_level: text.includes('想买') || text.includes('订车') ? '强' : '中',
-        });
-      }
-    }
-
+    // 线索识别已完全交给 LH_evaluation_agent（评论→线索评分 Agent）。
+    // 这里只抓取 notes/comments，不再做关键词占位筛线索。
     return results;
   }
 
