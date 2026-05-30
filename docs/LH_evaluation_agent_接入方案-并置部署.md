@@ -1,7 +1,7 @@
 # LH_evaluation_agent × leadsHunter 接入方案（并置部署 · 最终版）
 
-> 更新日期：2026-05-28
-> 当前状态：**服务器并置部署、Agent 路由与 P0 dry-run 已完成；P1/P2 写入放开与 cron 待执行**。详见 §13。
+> 更新日期：2026-05-30
+> 当前状态：**本地并置 P0/P1/P2 写入验证已完成；LLM 并发 + cron 增量拉取已落地；生产 cron 与安全收口待执行**。详见 §13。
 > 适用范围：把 `LH_evaluation_agent`（评论线索评分 Agent）接入并部署到 `leadsHunter` 源系统
 > 选定形态（已锁定）：**与 leadsHunter 并置在同一台 Ubuntu 服务器，走 docker 内网调 `/api`；评分 LLM 锁死 DeepSeek 官方 `deepseek-v4-flash`**
 > 部署平台（已锁定）：**仅 Ubuntu（生产）/ macOS（开发与 E2E）；Windows 目标已废弃**
@@ -39,7 +39,7 @@
 | # | 偏差 | README | 本方案处置 |
 |---|---|---|---|
 | **D1** | **部署目标形态（最大偏差，已定）** | Windows 本地 Docker Compose + PowerShell + Task Scheduler（§0/§1/旧 §9） | **Windows 目标已废弃**，锁定 Ubuntu（生产，同服务器并置）/ macOS（开发与 E2E）+ cron。理由：Agent 与源系统同机内网直连，免公网往返、免公网暴露 API、单台运维。等价替换见下。 |
-| **D2** | **prompt/model 版本号（已解决）** | env 示例 `LH_PROMPT_VERSION=v2-llm-20260524`、`LH_LLM_MODEL=deepseek-v4-flash`（§7，已过时） | 权威配置是 `agent/.env.example`（与代码同日 05-27）：`LH_LLM_MODEL=deepseek-v4-flash` + `LH_PROMPT_VERSION=v3-llm-20260527` + skill `comment_intent_v1` + policy-v1 + schema lead_score_v1。README §7 的 `v2` 仅为旧示例。**版本已无歧义，按 §4 pin，无需再找人确认。** |
+| **D2** | **prompt/model 版本号（已解决）** | env 示例曾用 `LH_PROMPT_VERSION=v2-llm-20260524`（§7，已过时） | 权威配置是 `agent/.env.example`（与代码同日 05-27）：`LH_LLM_MODEL=deepseek-v4-flash` + `LH_PROMPT_VERSION=v3-llm-20260527` + skill `comment_intent_v1` + policy-v1 + schema lead_score_v1。**README §7 已于 2026-05-30 同步。** |
 | **D3** | **compose 服务数** | §6.6 称 3 个服务（agent-db / agent-worker / agent-api） | 实际 `docker-compose.yml` 是 **4 个**（多 `agent-web:8787`）。以代码为准，并置时保留 agent-web 作运维面板。 |
 | **D4** | **目录/路径** | 根 `/Users/jefffang/Codex/leadhunter`，含 `LH_tiral`/`LH_Handover`/`Old_leadshunter` | 当前工作副本只含 `LH_TDD`+`LH_dev`（子集），无 trial 脚本。本文一律用**仓库相对路径**；真实 E2E/trial 验收在 dev 机或 Jeff 侧执行。 |
 
@@ -131,6 +131,12 @@ LH_SCORING_SKILL_VERSION=comment_intent_v1
 LH_SCORING_POLICY_VERSION=policy-v1
 LH_SCORING_SCHEMA_VERSION=lead_score_v1
 
+# ── LLM batch 与 cron 增量（2026-05-30，见 agent/.env.example）──
+LH_LLM_BATCH_SIZE=10
+LH_LLM_CONCURRENCY=5
+LH_INCREMENTAL_FETCH=true
+LH_INCREMENTAL_OVERLAP_MINUTES=30
+
 # ── Agent 自身运行态库 ──
 POSTGRES_DB=lh_agent
 POSTGRES_USER=lh_agent
@@ -183,7 +189,7 @@ LH_LOCAL_DATABASE_URL=postgresql://lh_agent:lh_agent_local_dev@agent-db:5432/lh_
 /home/ubuntu/lh-agent/run-compose.sh up -d agent-db agent-api agent-web
 ```
 
-当前已启动：`agent-db`、`agent-api`、`agent-web`。宿主端口现状：leadsHunter 使用 3000/5173/55432，Agent 使用 8000/8787。后续安全收口应将这些业务端口改成本机监听或仅走 Cloudflare Tunnel/Nginx。
+当前已启动：`agent-db`、`agent-api`、`agent-web`。宿主端口现状：leadsHunter 使用 3000/5173（本地 dev 可能映射 **5180**）/55432，Agent 使用 8000/8787。后续安全收口应将这些业务端口改成本机监听或仅走 Cloudflare Tunnel/Nginx。
 
 ### Step 5 — 同域名路由
 宿主 Nginx 已配置：
@@ -225,11 +231,11 @@ curl "https://controlpanel-leadshunter.41box.com/agent-api/scores?limit=3"
 ### Step 6 — 定时调度（cron，对应偏差 D1 中 Task Scheduler 的替换）
 
 ```cron
-# 每 30 分钟跑一轮（写入命令按 §6 分阶段切换）
-*/30 * * * * /home/ubuntu/lh-agent/run-compose.sh run --rm agent-worker run-once --dry-run >> /var/log/lh-agent.log 2>&1
+# 每 30 分钟跑一轮（生产写入命令）
+*/30 * * * * /home/ubuntu/lh-agent/run-compose.sh run --rm agent-worker run-once --write-annotations --write-leads >> /var/log/lh-agent.log 2>&1
 ```
 
-> 当前尚未开启 cron。先完成 P1/P2 验收，再把 cron 从 `--dry-run` 切换为生产写入命令。
+> 当前尚未在生产服务器开启 cron。本地并置已验证 P1/P2 与增量模式；上线 cron 时使用上式（默认 `LH_INCREMENTAL_FETCH=true`，无新评论时约数秒）。
 
 ---
 
@@ -242,8 +248,12 @@ curl "https://controlpanel-leadshunter.41box.com/agent-api/scores?limit=3"
 | **P0 干跑** | `run-once --dry-run --limit 5` | `posted_annotations=0 posted_leads=0`，链路通 | 401→token 没对齐；空数据→base url 错 |
 | **P1 只写标注** | `run-once --write-annotations` | leadsHunter `llm_annotations` 出现记录，`leads` 不变 | 与 README/DEVELOPMENT_LOG 一致：先只放 annotations |
 | **P2 放开线索** | `run-once --write-annotations --write-leads` | 高意向评论在 leadsHunter `leads` 落库 | 观察 FK 400、高意向占比是否合理 |
+| **全量重评** | 上述命令 + `--force-rescore` | 忽略 cache，全量 LLM 重评 | 首次导入或 prompt/version 变更后使用 |
+| **全量拉取** | 上述命令 + `--full-fetch` | 忽略 since watermark，拉全表 comments | 排查增量漏拉时使用 |
 
-当前服务器 P0 已完成一次：
+当前验证结果：
+
+**服务器 P0**（已完成）：
 
 ```text
 scanned=5 scored=5 failed=0
@@ -252,17 +262,32 @@ posted_annotations=0 posted_leads=0
 dry_run=True
 ```
 
+**本地并置 P1**（2026-05-30，`--write-annotations --force-rescore`）：
+
+```text
+posted_annotations=61 posted_leads=0
+```
+
+**本地并置 P2**（2026-05-30，`--write-annotations --write-leads --force-rescore`）：
+
+```text
+posted_annotations=61 posted_leads=7
+```
+
 ---
 
 ## 7. 验收清单
 - [ ] `curl http://localhost:3000/api/health` → `{"status":"ok"}`（服务器本机）
 - [ ] 出网到 DeepSeek 可达（服务器在国内，DeepSeek 为国内服务，应可达）
 - [x] P0 干跑：`scanned>0 / failed=0 / posted_*=0`
-- [ ] P1 后：`curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/api/annotations?subject_table=comments&limit=5"` 有数据
-- [ ] `llm_failed_after_retry=0`（Agent 输出指标）
+- [x] P1（本地并置）：61 annotations 写入 leadsHunter
+- [x] P2（本地并置）：7 高意向 leads 写入；leadsHunter 前端可见
+- [ ] P1 后（生产）：`curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/api/annotations?subject_table=comments&limit=5"` 有数据
+- [ ] P1/P2（生产服务器）：同上验收
+- [ ] `llm_failed_after_retry=0`（Agent 输出指标，持续观察）
 - [x] agent-web `https://controlpanel-leadshunter.41box.com/agent/` 能看到「评分/运行记录/Token 用量」
 - [x] agent-api `https://controlpanel-leadshunter.41box.com/agent-api/health` 正常
-- [ ] P2 后：`/api/leads?intent_level=高意向` 出现新线索，且与 Vue 面板一致（注意取值是中文 `高意向`，非 `high`）
+- [ ] P2 后（生产）：`/api/leads?intent_level=高意向` 出现新线索，且与 Vue 面板一致（注意取值是中文 `高意向`，非 `high`）
 
 ---
 
@@ -404,8 +429,8 @@ ingress:
 - `cloudflared` 凭证文件和 `.env.local` 一样按密钥处理，不进 git、不进文档、不贴日志。
 
 ## 9. 已知缺口与注意事项
-1. **leadsHunter 的 `llm_jobs` 任务队列目前用不上**：Agent 走 `fetch_all_comments` + 本地库按 `input_hash` 增量去重，不消费 `/api/llm-jobs`、也不依赖 `has_lead` 过滤。`llm_jobs` 表会一直空着——可忽略，或日后改成队列拉取再启用。
-2. **每轮全量拉评论**：`source_api_client.fetch_all_comments` 只带 `limit/offset`，每轮分页扫全表。当前量级（~61 条）无所谓；上规模后建议给拉取加 `?since=` 或 `?has_lead=false`（leadsHunter 已支持，`data.mjs:62`），属 Agent 侧小改动。
+1. **leadsHunter 的 `llm_jobs` 任务队列目前用不上**：Agent 走 `fetch_all_comments`（默认 `since=` 增量）+ 本地库按 `input_hash` 增量去重，不消费 `/api/llm-jobs`、也不依赖 `has_lead` 过滤。`llm_jobs` 表会一直空着——可忽略，或日后改成队列拉取再启用。
+2. **评论拉取已支持增量**：`source_api_client.fetch_all_comments(since=...)` + `LH_INCREMENTAL_FETCH=true`（默认开启）；cron 仅拉 since=上次完成 run − overlap 的新评论。全量拉取用 CLI `--full-fetch`。本地评分 cache 仍按 `input_hash` + 版本键去重。
 3. **DeepSeek 与服务器上 Claude Code 用的火山方舟 Coding Plan 是两套独立计费**，互不影响。
 4. **密钥纪律**（README §7）：`DEEPSEEK_API_KEY`、`LH_API_AUTH_TOKEN` 不入日志/不进 git；`.env.local` 加入 `.gitignore`。
 5. **FK 完整性**：Agent 写回的 `source_comment_id/content_id/account_id` 都来自 leadsHunter，本就存在；若被清理会触发 400（`data.mjs:143`），属预期保护。
@@ -452,7 +477,7 @@ ingress:
 
 ---
 
-## 13. 当前进度与上线前移交（截至 2026-05-28）
+## 13. 当前进度与上线前移交（截至 2026-05-30）
 
 ### 13.1 进度总览
 
@@ -462,10 +487,11 @@ ingress:
 | 旧关键词方案移除 + 存量清理（§12） | ✅ 已提交 | leadsHunter 代码改动已 commit/push（`fd61cc6`）；生产 + 本地存量已清；importer 也已改 |
 | 前端线索页适配 | ✅ 已提交并部署 | `Leads.vue`/`Dashboard.vue` 改用 `高意向/中意向/弱意向`、修平台 `xhs`、新增 摘要/判断/建议 列；生产 web 容器已重建 |
 | **本地 macOS 全链路** | ✅ 已验证 | 应用 schema → 导入 `tikhub_search_validation`(61 评论) → Agent 真实 DeepSeek 跑 `--force-rescore --write-annotations --write-leads` → **写入 61 annotations + 7 高意向 leads** → 前端经 nginx 验证可见 |
-| 本地 P0 / 单测 | ✅ | Agent dry-run `scanned=5 failed=0 posted=0`；Agent 单测 222 passed/5 skipped；leadsHunter 单测 4/4、集成 15/15 |
-| **服务器并置部署（§5 Step1-5）** | ✅ 已完成主体 | 代码已上服务器；`/home/ubuntu/lh-agent` 短路径、服务器专用 compose、`.env.local`、`agent-db/api/web` 均已就绪；cron 尚未开启 |
+| **LLM 并发 + 增量拉取（2026-05-30）** | ✅ 已落地 | `LH_LLM_CONCURRENCY=5` 并行 batch；`LH_INCREMENTAL_FETCH=true` + since watermark；61 条 force-rescore ~72s（原 ~268s）；cron 无新评论 ~4s |
+| 本地 P0 / P1 / P2 / 单测 | ✅ | P0 dry-run；P1 61 annotations；P2 7 leads；相关 pytest 全绿 |
+| **服务器并置部署（§5 Step1-5）** | ✅ 已完成主体 | 代码已上服务器；`/home/ubuntu/lh-agent` 短路径、服务器专用 compose、`.env.local`、`agent-db/api/web` 均已就绪；**cron 尚未开启** |
 | Agent 同域名路由 | ✅ 已完成 | `/agent/` → Agent Web，`/agent-api/*` → Agent API；`/agent-api/health` 与 `/agent-api/scores` 已验证 |
-| 生产分阶段 P0→P1→P2（§6） | 🟡 P0 已完成，P1/P2 待执行 | P0 dry-run 已通；下一步先 P1 只写 annotations，再 P2 放开 leads |
+| 生产分阶段 P0→P1→P2（§6） | 🟡 本地 ✅，生产待执行 | 本地并置 P1/P2 已通过；生产服务器需复验后启用 cron |
 | 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权（分角色/可轮换/审计）+ postgres `55432` 收敛内网 |
 
 > ⚠️ 口径提醒：当前服务器已改为独立 `agent-db` 容器，不再复用 `leadshunter-postgres`。Agent 通过 docker 内网 `http://server:3000/api` 写回 leadsHunter。
@@ -475,19 +501,19 @@ ingress:
 | 文档 | 状态 |
 |---|---|
 | leadsHunter 根 `README.md`、`crawler-launcher/README.md`、`移交文档-评论线索Agent.md` | ✅ 已对齐（关键词移除、Agent 接管、鉴权、部署位置/prompt_version、缺陷3 标记已替换） |
-| `agent/.env.example` | ✅ 已正确（`deepseek-v4-flash` + `v3-llm-20260527`），无需改 |
-| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已补充当前 Ubuntu 并置与 `/agent/` 路由口径 |
+| `agent/.env.example` | ✅ 权威配置（`deepseek-v4-flash` + `v3-llm-20260527` + 并发/增量 env） |
+| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已同步 Ubuntu 并置、P1/P2、并发/增量口径（2026-05-30） |
+| **本接入方案（本文件）** | ✅ **权威版**（git 跟踪于 `leadsHunter/docs/`）；`LH_evaluation_agent/接入方案-leadsHunter并置部署.md` 已改为存根，**勿在 Agent 仓编辑** |
 | `LH_TDD/LH_windows_deployment_plan.md`、`WINDOWS_DEPLOYMENT.md` | ℹ️ 历史交付材料，仍以 Windows 为目标；保留不作为生产部署依据 |
 | `crawler-launcher/REQUIREMENTS.md` | ℹ️ 历史规格快照（"规则筛线索"），保留不改 |
-| **本接入方案（本文件）** | ✅ 权威版固定在 `leadsHunter/docs/LH_evaluation_agent_接入方案-并置部署.md`（git 跟踪）。`LH_evaluation_agent/接入方案-leadsHunter并置部署.md` 已改为指向本文件的存根，**勿再在那里编辑**，避免两份分叉。 |
 
 ### 13.3 上线前移交清单
 
 - [x] 执行 §5：Agent 代码上服务器 → 新建服务器 `.env.local`（内网 base + token）→ 服务器专用 compose 合并进 `crawler-launcher_default` 网络 → 起 agent-db/api/web
 - [x] §5 Step5：配置同域名路由 `/agent/` 与 `/agent-api/*`
-- [ ] §6 生产分阶段：P1 只写 annotations → P2 放开 leads（逐步，勿合并；P0 已完成）
-- [ ] §5 Step6：配 cron 持续运行
+- [x] §6 本地并置：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
+- [ ] §6 生产服务器：P1 → P2 分阶段复验
+- [ ] §5 Step6：配 cron（`run-once --write-annotations --write-leads`，默认增量）
 - [ ] 🔴 安全硬项收口：移除临时 token、换完整鉴权 + 收敛 `55432`（leadsHunter `server/auth.mjs` + `web/src/api/index.ts` 的 INTERIM 区块 + docker-compose 端口）
 - [ ] 凭证交接：`API_AUTH_TOKEN`（= Agent 的 `LH_API_AUTH_TOKEN`，两边一致）、`DEEPSEEK_API_KEY`（仅服务器 `.env.local`，禁入库）
-- [ ] 提交本轮文档与 Agent Web 路由适配改动：`接入方案-leadsHunter并置部署.md`、`README.md`、`DEVELOPMENT_LOG.md`、`dashboard/web/src/api.ts`、`dashboard/web/vite.config.ts`、`dashboard/web/src/vite-env.d.ts`
 - 验收口径见 §7；Cloudflare Tunnel 远程机方案见 §8；回滚见 §10。
