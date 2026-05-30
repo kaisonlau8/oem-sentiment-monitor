@@ -1,0 +1,10 @@
+# Copy to ~/.cloudflared/config-leadshunter-mac-studio.yml after setup-tunnel.sh creates the tunnel.
+# Tunnel → local edge nginx (127.0.0.1:8080) → 5180 / 3000(via web) / 8787 / 8000
+
+tunnel: TUNNEL_ID_OR_NAME
+credentials-file: /Users/i/.cloudflared/TUNNEL_ID.json
+
+ingress:
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
+    service: http://127.0.0.1:8080
+  - service: http_status:404

@@ -290,8 +290,9 @@ posted_annotations=61 posted_leads=7
 - [ ] P1/P2（生产服务器）：同上验收
 - [ ] `llm_failed_after_retry=0`（Agent 输出指标，持续观察）
 - [x] agent-web / agent-api 本机：`http://127.0.0.1:8787`、`http://127.0.0.1:8000/health` 正常
-- [ ] Tunnel 上线后：`https://controlpanel-leadshunter-mac-studio.41box.com/agent/` 可见「评分/运行记录/Token 用量」
-- [ ] Tunnel 上线后：`https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/health` 正常
+- [x] Tunnel 上线：`https://controlpanel-leadshunter-mac-studio.41box.com/api/health` 正常
+- [x] Tunnel 上线：`https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/health` 正常
+- [ ] Tunnel 上线：`https://controlpanel-leadshunter-mac-studio.41box.com/agent/` 页面资源完整（需 `VITE_BASE=/agent/` 公网构建）
 - [ ] P2 后（生产）：`/api/leads?intent_level=高意向` 出现新线索，且与 Vue 面板一致（注意取值是中文 `高意向`，非 `high`）
 
 ---
@@ -499,7 +500,7 @@ ingress:
 | **LLM 并发 + 增量拉取（2026-05-30）** | ✅ 已落地 | `LH_LLM_CONCURRENCY=5` 并行 batch；`LH_INCREMENTAL_FETCH=true` + since watermark；61 条 force-rescore ~72s（原 ~268s）；cron 无新评论 ~4s |
 | 本地 P0 / P1 / P2 / 单测 | ✅ | P0 dry-run；P1 61 annotations；P2 7 leads；相关 pytest 全绿 |
 | **Mac Studio 并置部署（§5）** | ✅ 已完成 | 本机 Docker：`crawler-launcher_default`、agent-db/api/web 运行中；端口 3000/5180/55432/8000/8787 |
-| **Cloudflare Tunnel（§8）** | ❌ 待执行 | 域名 `controlpanel-leadshunter-mac-studio.41box.com`；推荐方案 A（Tunnel → Nginx → 5180/3000/8787/8000） |
+| **Cloudflare Tunnel（§8）** | ✅ 已上线 | `leadshunter-mac-studio`（`0b4cdcbb-…`）→ `127.0.0.1:8080` edge nginx；DNS 已指向正确 tunnel |
 | Agent 公网 Web 构建 | 🟡 待切换 | 本机 dev 用 `VITE_BASE=/`；Tunnel 上线前需 rebuild agent-web 为 `VITE_BASE=/agent/` |
 | 生产分阶段 P0→P1→P2（§6） | ✅ 本机已验证 | P1 61 annotations；P2 7 leads |
 | 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权 + 端口改 `127.0.0.1` + postgres `55432` 收敛 |
@@ -521,8 +522,8 @@ ingress:
 
 - [x] §5 Mac Studio：leadsHunter + Agent docker 并置、`agent-db/api/web` 运行
 - [x] §6 本机：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
-- [ ] §8：Cloudflare Tunnel + `controlpanel-leadshunter-mac-studio.41box.com` DNS
-- [ ] §8：agent-web 公网构建（`VITE_BASE=/agent/`）并验证 `/agent/`、`/agent-api/*`
+- [x] §8：Cloudflare Tunnel + `controlpanel-leadshunter-mac-studio.41box.com` DNS（绑定 `leadshunter-mac-studio` tunnel）
+- [ ] §8：agent-web 公网构建（`VITE_BASE=/agent/`）并验证 `/agent/` 静态资源
 - [ ] §5 Step6：cron/launchd（`run-once --write-annotations --write-leads`）
 - [ ] 🔴 安全硬项：token 升级 + 端口 `127.0.0.1` + 收敛 `55432`
 - [ ] 凭证交接：`API_AUTH_TOKEN`、`DEEPSEEK_API_KEY`（仅 `.env.local`，禁入库）
