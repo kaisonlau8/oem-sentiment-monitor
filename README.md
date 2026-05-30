@@ -29,7 +29,7 @@
                    ┌───────────────────────▼─────────────────────┐
                    │            crawler-launcher                  │
                    │  任务引擎 + 调度 + 解析 + 入库 (运行中枢)      │
-                   │  ── 对内：Vue 仪表板 (运营控制台 :5173) ──     │
+                   │  ── 对内：Vue 仪表板 (运营控制台 :5180) ──     │
                    └───────────────────────┬─────────────────────┘
                                            │ upsert
                    ┌───────────────────────▼─────────────────────┐
@@ -74,7 +74,7 @@
 | 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 早期规则版已移除；改由 `LH_evaluation_agent`（DeepSeek）评分，经 `POST /api/leads` 写入 |
 | 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面 |
 | 集成测试 | 明轩 | ✅ `npm test`：19 个（13 parser 样本 + 编排冒烟 + schema 幂等 + stats 接口回归） |
-| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 服务器并置部署、`/agent/` 路由与 P0 dry-run 已完成；P1/P2 写入放开与 cron 自动化待执行 |
+| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 Mac Studio 本机并置、P1/P2 已验证；Cloudflare Tunnel + cron 待执行 |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书客户交付面 | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
@@ -90,7 +90,7 @@
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前接入状态**：Agent 已与 leadsHunter 并置在同一台服务器，生产入口为 `https://controlpanel-leadshunter.41box.com/agent/`，API 入口为 `/agent-api/*`。P0 dry-run 已通；正式写入仍需按 P1（只写 annotations）→ P2（写 leads）分阶段放开。已加**临时全局 token 鉴权**保护 API（token 向负责人索取，存服务器 `.env` 未入库）；**完整鉴权方案留到上线前统一收口**。
+> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**；公网计划走 Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com`（Web **5180**、`/agent/`、`/agent-api/*`）。P1/P2 本机已验证；Tunnel 与 cron 待执行。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 
 ---
 
@@ -136,13 +136,13 @@ docker compose up -d --build
 |------|--------|------|------|
 | PostgreSQL | leadshunter-postgres | 55432 | 数据库（库名/用户/密码均为 `leadshunter`）|
 | server | leadshunter-server | 3000 | 后端 API |
-| web | leadshunter-web | 5173 | 前端仪表板（容器内 nginx 托管构建产物，`/api/` 转发到 server）|
+| web | leadshunter-web | **5180** | 前端仪表板（宿主 5180→容器 80；避免与 Vite dev 5173 冲突）|
 
 > ⚠️ 容器名 `leadshunter-postgres` 全局唯一。若**之前已用 `tikhub_importer` 起过同名容器**，compose 会自动复用，无需处理。
 
 ### 4. 表结构（自动创建，通常无需手动）
 
-server 启动时会**自动应用 schema**（幂等建表），首次 `docker compose up` 无需手动建表、也不会因缺表崩溃重启。打开 http://localhost:5173 （或线上域名）即可使用。
+server 启动时会**自动应用 schema**（幂等建表），首次 `docker compose up` 无需手动建表。打开 http://localhost:5180 （或 Tunnel 域名）即可使用。
 
 > 如需单独重置/手动建表：`docker compose run --rm server node server/db/apply-schema.mjs`。用 `run --rm`（一次性容器）而非 `exec`——server 若正在崩溃重启，`exec` 会报 "container is restarting"。
 

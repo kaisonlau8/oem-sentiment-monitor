@@ -1,10 +1,11 @@
 # LH_evaluation_agent × leadsHunter 接入方案（并置部署 · 最终版）
 
 > 更新日期：2026-05-30
-> 当前状态：**本地并置 P0/P1/P2 写入验证已完成；LLM 并发 + cron 增量拉取已落地；生产 cron 与安全收口待执行**。详见 §13。
+> 当前状态：**Mac Studio 本机并置为生产；P0/P1/P2 与并发/增量已验证；公网入口计划走 Cloudflare Tunnel（§8）；cron 与安全收口待执行**。详见 §13。
 > 适用范围：把 `LH_evaluation_agent`（评论线索评分 Agent）接入并部署到 `leadsHunter` 源系统
-> 选定形态（已锁定）：**与 leadsHunter 并置在同一台 Ubuntu 服务器，走 docker 内网调 `/api`；评分 LLM 锁死 DeepSeek 官方 `deepseek-v4-flash`**
-> 部署平台（已锁定）：**仅 Ubuntu（生产）/ macOS（开发与 E2E）；Windows 目标已废弃**
+> 选定形态（已锁定）：**leadsHunter 与 Agent 并置在同一台 Mac Studio，走 docker 内网调 `/api`；评分 LLM 锁死 DeepSeek 官方 `deepseek-v4-flash`**
+> 公网入口（已锁定）：**Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com`（§8）**
+> 部署平台（已锁定）：**macOS（生产）/ macOS（开发与 E2E）；Windows 与远程 Ubuntu 目标已废弃为历史参考**
 > 本文与项目主文档 `README.md` 配套：README 讲"Agent 是什么/为什么"，本文讲"如何接入 leadsHunter 并落到服务器"。
 
 ---
@@ -38,16 +39,17 @@
 
 | # | 偏差 | README | 本方案处置 |
 |---|---|---|---|
-| **D1** | **部署目标形态（最大偏差，已定）** | Windows 本地 Docker Compose + PowerShell + Task Scheduler（§0/§1/旧 §9） | **Windows 目标已废弃**，锁定 Ubuntu（生产，同服务器并置）/ macOS（开发与 E2E）+ cron。理由：Agent 与源系统同机内网直连，免公网往返、免公网暴露 API、单台运维。等价替换见下。 |
+| **D1** | **部署目标形态（已定）** | Windows / 远程 Ubuntu + 主机 Nginx | **Mac Studio 本机并置 + Cloudflare Tunnel 公网入口** + cron/launchd。Agent 与 leadsHunter 同机 docker 内网直连。 |
 | **D2** | **prompt/model 版本号（已解决）** | env 示例曾用 `LH_PROMPT_VERSION=v2-llm-20260524`（§7，已过时） | 权威配置是 `agent/.env.example`（与代码同日 05-27）：`LH_LLM_MODEL=deepseek-v4-flash` + `LH_PROMPT_VERSION=v3-llm-20260527` + skill `comment_intent_v1` + policy-v1 + schema lead_score_v1。**README §7 已于 2026-05-30 同步。** |
 | **D3** | **compose 服务数** | §6.6 称 3 个服务（agent-db / agent-worker / agent-api） | 实际 `docker-compose.yml` 是 **4 个**（多 `agent-web:8787`）。以代码为准，并置时保留 agent-web 作运维面板。 |
-| **D4** | **目录/路径** | 根 `/Users/jefffang/Codex/leadhunter`，含 `LH_tiral`/`LH_Handover`/`Old_leadshunter` | 当前工作副本只含 `LH_TDD`+`LH_dev`（子集），无 trial 脚本。本文一律用**仓库相对路径**；真实 E2E/trial 验收在 dev 机或 Jeff 侧执行。 |
+| **D4** | **目录/路径** | 根 `/Users/jefffang/Codex/leadhunter`，含 `LH_tiral`/`LH_Handover`/`Old_leadshunter` | 当前生产副本在 `/Users/i/myCode/`；本文用**仓库相对路径**。 |
+| **D5** | **leadsHunter Web 宿主端口（已定）** | 文档/旧 compose 写 **5173** | **`crawler-launcher/docker-compose.yml` 已改为 `5180:80`**，避免与本机其它 Node/Vite 进程占用的 5173 冲突。文档与 Tunnel/Nginx 一律写 **5180**。 |
 
 **D1 的等价替换映射（Windows → Linux 并置）：**
 
 | README（Windows） | 本方案（Linux 并置） |
 |---|---|
-| `LH_API_BASE=https://controlpanel-leadshunter.41box.com/api`（公网） | `LH_API_BASE=http://server:3000/api`（docker 内网，直连 leadsHunter `server` 容器） |
+| `LH_API_BASE=https://controlpanel-leadshunter-mac-studio.41box.com/api`（公网，Tunnel） | `LH_API_BASE=http://leadshunter-server:3000/api`（docker 内网） |
 | PowerShell `scripts/run-agent.ps1` | `docker compose ... run --rm agent-worker run-once ...` |
 | Windows Task Scheduler | Linux cron / systemd timer |
 | `scripts/test-windows-prereqs.ps1` | 手工确认服务器 docker / compose / 出网（见 §7 验收） |
@@ -59,8 +61,8 @@
 同一台服务器、同一个 docker compose 项目/网络，Agent worker 走 docker 内网调 leadsHunter API：
 
 ```text
-┌──────────────────── Ubuntu / crawler-launcher_default docker 网络 ────────────┐
-│  leadsHunter 栈（现有）                  LH_evaluation_agent 栈（新增）          │
+┌──────────────────── Mac Studio / crawler-launcher_default docker 网络 ────────┐
+│  leadsHunter 栈                         LH_evaluation_agent 栈                 │
 │  ┌──────────────┐                        ┌──────────────┐                       │
 │  │ postgres     │  系统事实库              │ agent-db     │  运行态库              │
 │  │ (leadshunter)│                         │ (lh_agent)   │  runs/scores/cache    │
@@ -70,28 +72,32 @@
 │  │ (Fastify)    │     Bearer <token>      ┌───────┴──────┐                       │
 │  └──────▲───────┘                         │ agent-worker │ run-once（cron 定时）  │
 │  ┌──────┴───────┐                         └──────────────┘                       │
-│  │ web :5173    │  对内 Vue 面板           ┌──────────────┐ ┌──────────────┐      │
-│  └──────────────┘  （对客户→飞书）         │ agent-api    │ │ agent-web     │      │
+│  │ web :5180    │  对内 Vue 面板           ┌──────────────┐ ┌──────────────┐      │
+│  └──────────────┘  （宿主映射 5180→80）   │ agent-api    │ │ agent-web     │      │
 │                                           │ :8000        │ │ :8787 评分面板 │      │
 │                                           └──────────────┘ └──────────────┘      │
 └────────────────────────────────────────────────────────────────────────────────┘
-            DeepSeek 直连 ──► https://api.deepseek.com （agent-worker 出网）
+   cloudflared 出站 ──► Cloudflare ──► https://controlpanel-leadshunter-mac-studio.41box.com
+   agent-worker 出网 ──► https://api.deepseek.com
 ```
 
 - **两个 PostgreSQL 各司其职**：leadsHunter 库是事实库（leads/annotations 归宿）；agent 库只存运行态（run 历史、评分缓存、token 用量），结果经 API 写回 leadsHunter。互不直连。
 - **agent-worker 一次性运行**（`run-once` 跑完即退），由 cron 触发，不做常驻 service。
-- **生产路径（当前服务器实况）**：
-  - leadsHunter：`/home/ubuntu/leadsHunter/crawler-launcher`
-  - Agent 运维短路径：`/home/ubuntu/lh-agent`（symlink 到 `/home/ubuntu/LH_evaluation_agent/LH_dev/LH_evaluation_agent`）
-  - compose 项目名：`crawler-launcher`
-  - docker 网络：`crawler-launcher_default`
-  - agent volume：`crawler-launcher_lh_agent_pgdata`
-- **生产域名路由（当前已配置）**：
-  - `https://controlpanel-leadshunter.41box.com/` → leadsHunter Web
-  - `https://controlpanel-leadshunter.41box.com/api/*` → leadsHunter API
-  - `https://controlpanel-leadshunter.41box.com/agent/` → Agent Dashboard
-  - `https://controlpanel-leadshunter.41box.com/agent-api/*` → Agent API
-- agent-api(8000)/agent-web(8787) 当前由宿主 Nginx 反代到同域名路径。正式安全收口时应把 8000/8787 改为仅本机监听或 docker 内网，不再直接对外暴露端口。
+- **生产路径（Mac Studio 当前实况）**：
+  - leadsHunter：`/Users/i/myCode/leadsHunter/crawler-launcher`
+  - Agent：`/Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent`
+  - docker 网络：`crawler-launcher_default`（external）
+  - agent volume：`lh_evaluation_agent_lh_agent_pgdata`（compose 项目名以实际为准）
+- **本机端口（宿主映射，见 D5）**：
+  - leadsHunter：`3000`（API）、`5180`（Web）、`55432`（postgres，待安全收口）
+  - Agent：`8000`（API）、`8787`（Web）；`agent-db:5432` 不映射宿主机
+- **公网入口（计划，§8）**：
+  - `https://controlpanel-leadshunter-mac-studio.41box.com/` → leadsHunter Web（本机 `127.0.0.1:5180`）
+  - `https://controlpanel-leadshunter-mac-studio.41box.com/api/*` → leadsHunter API（`127.0.0.1:3000`）
+  - `https://controlpanel-leadshunter-mac-studio.41box.com/agent/` → Agent Dashboard（`127.0.0.1:8787`）
+  - `https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/*` → Agent API（`127.0.0.1:8000`）
+- **历史参考**：远程 Ubuntu 曾用 `controlpanel-leadshunter.41box.com` + 主机 Nginx 反代；Mac Studio 生产改 Tunnel，不再依赖开放 80 端口。
+- 安全收口：业务端口应逐步改为 **`127.0.0.1` 监听**，仅 Cloudflare Tunnel（+ 可选本机 Nginx）对外。
 
 ---
 
@@ -116,7 +122,7 @@
 
 ```dotenv
 # ── 连 leadsHunter（内网直连 server 容器，对应偏差 D1）──
-LH_API_BASE=http://server:3000/api
+LH_API_BASE=http://leadshunter-server:3000/api
 LH_API_AUTH_TOKEN=<与 leadsHunter 的 API_AUTH_TOKEN 完全相同>
 
 # ── 评分 LLM：DeepSeek 官方，已锁定 ──
@@ -145,97 +151,95 @@ LH_LOCAL_DATABASE_URL=postgresql://lh_agent:lh_agent_local_dev@agent-db:5432/lh_
 ```
 
 > DeepSeek 官方两个 base_url：OpenAI 风格 `https://api.deepseek.com`、Anthropic 风格 `https://api.deepseek.com/anthropic`。**本 Agent 的 `DeepSeekClient` 走 OpenAI Chat Completions，用前者**；Anthropic 端点仅供 Anthropic 协议客户端（如服务器上的 Claude Code）使用，与本 Agent 无关。
-> 开发机 `agent/.env.local` 已落 key（被 `agent/.gitignore` 忽略），model/base_url/版本号均已正确。当前服务器版 `.env.local` 已创建并适配：`LH_API_BASE=http://server:3000/api`、`LH_API_AUTH_TOKEN` 与 leadsHunter `API_AUTH_TOKEN` 对齐、`LH_LOCAL_DATABASE_URL` 指向 `agent-db`。服务器另有 `agent/.env.db.local`，只给 `agent-db` 暴露 PostgreSQL 变量，避免把 DeepSeek key 注入数据库容器。
+> 开发机 `agent/.env.local` 已落 key（被 `agent/.gitignore` 忽略），model/base_url/版本号均已正确。当前服务器版 `.env.local` 已创建并适配：`LH_API_BASE=http://leadshunter-server:3000/api`、`LH_API_AUTH_TOKEN` 与 leadsHunter `API_AUTH_TOKEN` 对齐、`LH_LOCAL_DATABASE_URL` 指向 `agent-db`。服务器另有 `agent/.env.db.local`，只给 `agent-db` 暴露 PostgreSQL 变量，避免把 DeepSeek key 注入数据库容器。
 
 ---
 
 ## 5. 落地步骤
 
-### Step 1 — 把 Agent 代码放上服务器
-将 `LH_dev/LH_evaluation_agent/`（含 `agent/`、`dashboard/`、`docker-compose.yml`）同步到服务器。当前服务器实际路径为：
+### Step 1 — 代码就位（Mac Studio 生产）
+
+- leadsHunter：`leadsHunter/crawler-launcher/`（含 `docker-compose.yml`，Web **5180:80**）
+- Agent：`LH_evaluation_agent/LH_dev/LH_evaluation_agent/`
 
 ```bash
-/home/ubuntu/LH_evaluation_agent/LH_dev/LH_evaluation_agent
+cd /Users/i/myCode/leadsHunter/crawler-launcher
+docker compose up -d
+
+cd /Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent
+docker compose up -d agent-db agent-api agent-web
 ```
 
-并已创建运维短路径：
-
-```bash
-/home/ubuntu/lh-agent -> /home/ubuntu/LH_evaluation_agent/LH_dev/LH_evaluation_agent
-```
+> **历史参考（Ubuntu）**：曾用 `/home/ubuntu/lh-agent` 短路径 + `docker-compose.server.yml` + `run-compose.sh`；Mac Studio 直接用各仓库根 `docker-compose.yml`。
 
 ### Step 2 — 鉴权 token 握手（关键）
 两边同一个 token：
 - leadsHunter `server` 已读 `API_AUTH_TOKEN`（`crawler-launcher/docker-compose.yml:35`），确认其值已设且 `API_AUTH_ENABLED=true`。
 - Agent 侧 `.env.local` 的 `LH_API_AUTH_TOKEN` 填同一值。
 
-### Step 3 — 写 `~/lh-agent/agent/.env.local`
-按 §4 模板填写。
+### Step 3 — 写 `agent/.env.local`
+按 §4 模板填写。Mac Studio 并置时 `LH_API_BASE=http://leadshunter-server:3000/api`（容器名见 `crawler-launcher/docker-compose.yml`）。
 
 ### Step 4 — 合并进同一个 docker 网络
-当前服务器的 leadsHunter compose 项目名是 `crawler-launcher`，网络是 `crawler-launcher_default`。不要直接用 Agent 原始 `docker-compose.yml` 与 leadsHunter compose 合并，因为 Docker Compose 会把相对路径按第一个 compose 文件所在目录解析，导致 `agent/Dockerfile`、`agent/.env.local` 指错到 leadsHunter 目录。
 
-服务器已新增专用文件和统一入口：
-
-```bash
-/home/ubuntu/lh-agent/docker-compose.server.yml
-/home/ubuntu/lh-agent/run-compose.sh
-```
-
-日常命令一律用：
+Mac Studio：`LH_evaluation_agent/docker-compose.yml` 的 `networks.default.external.name` 设为 `crawler-launcher_default`，与 leadsHunter 并置。
 
 ```bash
-/home/ubuntu/lh-agent/run-compose.sh build agent-worker agent-api agent-web
-/home/ubuntu/lh-agent/run-compose.sh up -d agent-db agent-api agent-web
+# leadsHunter 先起，创建 crawler-launcher_default
+cd /Users/i/myCode/leadsHunter/crawler-launcher && docker compose up -d
+
+# Agent 加入同一网络
+cd /Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent
+docker compose build agent-worker agent-api agent-web
+docker compose up -d agent-db agent-api agent-web
 ```
 
-当前已启动：`agent-db`、`agent-api`、`agent-web`。宿主端口现状：leadsHunter 使用 3000/5173（本地 dev 可能映射 **5180**）/55432，Agent 使用 8000/8787。后续安全收口应将这些业务端口改成本机监听或仅走 Cloudflare Tunnel/Nginx。
+当前已启动：`agent-db`、`agent-api`、`agent-web`。宿主端口：leadsHunter **3000/5180/55432**，Agent **8000/8787**。后续安全收口改为 **`127.0.0.1` 绑定**，公网只走 §8 Tunnel。
 
-### Step 5 — 同域名路由
-宿主 Nginx 已配置：
+> **历史参考（Ubuntu）**：勿把 Agent compose 与 leadsHunter compose 文件合并（相对路径会错）；曾用 `docker-compose.server.yml` + `run-compose.sh`。
 
-```nginx
-location = /agent {
-    return 301 /agent/;
-}
+### Step 5 — 公网入口（Cloudflare Tunnel，见 §8）
 
-location /agent-api/ {
-    proxy_pass http://127.0.0.1:8000/;
-}
+Mac Studio **不依赖主机 Nginx 开放 80 端口**；公网统一走 **`controlpanel-leadshunter-mac-studio.41box.com`**。
 
-location /agent/ {
-    proxy_pass http://127.0.0.1:8787/;
-}
-```
+推荐 **§8.2 方案 A**：Tunnel → 本机 Nginx（`127.0.0.1:8080`）→ 分流 `/api`、`/agent`、`/agent-api`、leadsHunter Web（**5180**）。
 
-Agent Web 已适配 Vite base path：
+Agent Web **公网构建**须使用子路径（与本地 dev 的 `VITE_BASE=/` 不同）：
 
 ```ts
+// dashboard/web/vite.config.ts — 公网/Tunnel 构建
 base: "/agent/"
-```
-
-Agent Web 的 API 默认走：
-
-```ts
 VITE_AGENT_API_BASE=/agent-api
 ```
 
-公网验证：
+本机直连验证（Tunnel 上线前）：
 
 ```bash
-curl https://controlpanel-leadshunter.41box.com/agent/
-curl https://controlpanel-leadshunter.41box.com/agent-api/health
-curl "https://controlpanel-leadshunter.41box.com/agent-api/scores?limit=3"
+curl http://127.0.0.1:5180/
+curl http://127.0.0.1:3000/api/health
+curl http://127.0.0.1:8787/
+curl http://127.0.0.1:8000/health
 ```
 
-### Step 6 — 定时调度（cron，对应偏差 D1 中 Task Scheduler 的替换）
+Tunnel 上线后公网验证：
+
+```bash
+curl https://controlpanel-leadshunter-mac-studio.41box.com/api/health
+curl https://controlpanel-leadshunter-mac-studio.41box.com/agent/
+curl https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/health
+curl "https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/scores?limit=3"
+```
+
+> **历史参考（Ubuntu + Nginx）**：曾用主机 Nginx 反代 `/agent/`、`/agent-api/` 到 8787/8000；Mac Studio 改 §8 Tunnel。
+
+### Step 6 — 定时调度（macOS cron 或 launchd）
 
 ```cron
-# 每 30 分钟跑一轮（生产写入命令）
-*/30 * * * * /home/ubuntu/lh-agent/run-compose.sh run --rm agent-worker run-once --write-annotations --write-leads >> /var/log/lh-agent.log 2>&1
+# 每 30 分钟（路径按本机 docker compose 实际位置调整）
+*/30 * * * * cd /Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent && docker compose run --rm agent-worker run-once --write-annotations --write-leads >> /tmp/lh-agent.log 2>&1
 ```
 
-> 当前尚未在生产服务器开启 cron。本地并置已验证 P1/P2 与增量模式；上线 cron 时使用上式（默认 `LH_INCREMENTAL_FETCH=true`，无新评论时约数秒）。
+> 当前尚未开启定时任务。本机并置已验证 P1/P2 与增量模式；上线时使用上式（默认 `LH_INCREMENTAL_FETCH=true`，无新评论时约数秒）。
 
 ---
 
@@ -285,15 +289,20 @@ posted_annotations=61 posted_leads=7
 - [ ] P1 后（生产）：`curl -H "Authorization: Bearer $TOKEN" "http://localhost:3000/api/annotations?subject_table=comments&limit=5"` 有数据
 - [ ] P1/P2（生产服务器）：同上验收
 - [ ] `llm_failed_after_retry=0`（Agent 输出指标，持续观察）
-- [x] agent-web `https://controlpanel-leadshunter.41box.com/agent/` 能看到「评分/运行记录/Token 用量」
-- [x] agent-api `https://controlpanel-leadshunter.41box.com/agent-api/health` 正常
+- [x] agent-web / agent-api 本机：`http://127.0.0.1:8787`、`http://127.0.0.1:8000/health` 正常
+- [ ] Tunnel 上线后：`https://controlpanel-leadshunter-mac-studio.41box.com/agent/` 可见「评分/运行记录/Token 用量」
+- [ ] Tunnel 上线后：`https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/health` 正常
 - [ ] P2 后（生产）：`/api/leads?intent_level=高意向` 出现新线索，且与 Vue 面板一致（注意取值是中文 `高意向`，非 `high`）
 
 ---
 
-## 8. Cloudflare Tunnel 远程机方案
+## 8. Cloudflare Tunnel 公网入口（Mac Studio 生产 · 已锁定）
 
-适用场景：Agent 或 leadsHunter 不部署在当前公网服务器，而是部署在家用宽带、办公室内网、云主机但不想开放入站端口的远程机器上。Cloudflare Tunnel 由 `cloudflared` 从远程机主动向 Cloudflare 建立出站连接，再把公网域名路由到本机服务。Cloudflare 官方文档说明，Tunnel 用于把 Cloudflare 网络的流量路由到 `cloudflared` 后面的本地服务；Linux 上也可以把 `cloudflared` 安装成 systemd service，并默认读取 `$HOME/.cloudflared/config.yml` 或指定配置文件。
+**适用**：Mac Studio 本机并置，无公网 IP / 不想开放入站端口，由 `cloudflared` 出站连接 Cloudflare，对外提供 HTTPS。
+
+**域名（已锁定）**：`controlpanel-leadshunter-mac-studio.41box.com`
+
+`cloudflared` 从本机主动向 Cloudflare 建立连接，再把公网流量路由到本地服务。macOS 可安装为 LaunchDaemon，配置文件默认 `$HOME/.cloudflared/config.yml` 或 `/etc/cloudflared/config.yml`。
 
 官方参考：
 - [Create a locally-managed tunnel](https://developers.cloudflare.com/tunnel/advanced/local-management/create-local-tunnel/)
@@ -302,22 +311,22 @@ posted_annotations=61 posted_leads=7
 
 ### 8.1 推荐路由形态
 
-远程机上仍保持本机端口：
+本机服务端口（**leadsHunter Web 固定 5180**，见 D5）：
 
 ```text
-127.0.0.1:5173  -> leadsHunter Web
+127.0.0.1:5180  -> leadsHunter Web
 127.0.0.1:3000  -> leadsHunter API
 127.0.0.1:8787  -> Agent Web
 127.0.0.1:8000  -> Agent API
 ```
 
-Cloudflare Tunnel 对外只暴露 HTTPS：
+Cloudflare Tunnel 对外（`controlpanel-leadshunter-mac-studio.41box.com`）：
 
 ```text
-https://controlpanel-leadshunter.41box.com/          -> http://127.0.0.1:5173
-https://controlpanel-leadshunter.41box.com/api/*     -> http://127.0.0.1:3000
-https://controlpanel-leadshunter.41box.com/agent/*   -> http://127.0.0.1:8787
-https://controlpanel-leadshunter.41box.com/agent-api/* -> http://127.0.0.1:8000
+https://controlpanel-leadshunter-mac-studio.41box.com/          -> http://127.0.0.1:5180
+https://controlpanel-leadshunter-mac-studio.41box.com/api/*     -> http://127.0.0.1:3000
+https://controlpanel-leadshunter-mac-studio.41box.com/agent/*   -> http://127.0.0.1:8787
+https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/* -> http://127.0.0.1:8000
 ```
 
 如果 Cloudflare Tunnel 的 path ingress 对 SPA 子路径处理不稳定，推荐在远程机本地仍保留一个 Nginx（监听 `127.0.0.1:8080`），由 Nginx 处理 `/api`、`/agent`、`/agent-api` 分流，Cloudflare Tunnel 只转发整个域名到 `http://127.0.0.1:8080`。这也是当前公网服务器的结构，只是入口从开放 80 端口变成 `cloudflared` 出站连接。
@@ -329,7 +338,7 @@ https://controlpanel-leadshunter.41box.com/agent-api/* -> http://127.0.0.1:8000
 ```nginx
 server {
     listen 127.0.0.1:8080;
-    server_name controlpanel-leadshunter.41box.com;
+    server_name controlpanel-leadshunter-mac-studio.41box.com;
 
     location = /agent { return 301 /agent/; }
 
@@ -352,7 +361,7 @@ server {
     }
 
     location / {
-        proxy_pass http://127.0.0.1:5173;
+        proxy_pass http://127.0.0.1:5180;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -365,34 +374,34 @@ server {
 Cloudflare Tunnel config：
 
 ```yaml
-tunnel: leadshunter-controlpanel
+tunnel: leadshunter-mac-studio
 credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
 
 ingress:
-  - hostname: controlpanel-leadshunter.41box.com
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
     service: http://127.0.0.1:8080
   - service: http_status:404
 ```
 
-创建与安装：
+创建与安装（macOS 示例）：
 
 ```bash
 cloudflared tunnel login
-cloudflared tunnel create leadshunter-controlpanel
-sudo mkdir -p /etc/cloudflared
-sudo cp ~/.cloudflared/<TUNNEL_UUID>.json /etc/cloudflared/
-sudo cp ~/.cloudflared/config.yml /etc/cloudflared/config.yml
-cloudflared tunnel route dns leadshunter-controlpanel controlpanel-leadshunter.41box.com
-sudo cloudflared service install
-sudo systemctl enable --now cloudflared
+cloudflared tunnel create leadshunter-mac-studio
+mkdir -p ~/.cloudflared
+cp ~/.cloudflared/<TUNNEL_UUID>.json ~/.cloudflared/
+# 编辑 ~/.cloudflared/config.yml（ingress 见上）
+cloudflared tunnel route dns leadshunter-mac-studio controlpanel-leadshunter-mac-studio.41box.com
+# 可选：sudo cloudflared service install && sudo launchctl load ...
+cloudflared tunnel run leadshunter-mac-studio
 ```
 
 验收：
 
 ```bash
-curl https://controlpanel-leadshunter.41box.com/api/health
-curl https://controlpanel-leadshunter.41box.com/agent/
-curl https://controlpanel-leadshunter.41box.com/agent-api/health
+curl https://controlpanel-leadshunter-mac-studio.41box.com/api/health
+curl https://controlpanel-leadshunter-mac-studio.41box.com/agent/
+curl https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/health
 ```
 
 ### 8.3 方案 B：Tunnel 直接按 path 分流
@@ -400,21 +409,21 @@ curl https://controlpanel-leadshunter.41box.com/agent-api/health
 若不想维护本机 Nginx，可尝试把 path 直接写进 ingress。注意：Cloudflare Tunnel ingress 规则会按顺序匹配，`/api/*`、`/agent-api/*`、`/agent/*` 必须放在 `/` 前面。
 
 ```yaml
-tunnel: leadshunter-controlpanel
+tunnel: leadshunter-mac-studio
 credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
 
 ingress:
-  - hostname: controlpanel-leadshunter.41box.com
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
     path: /api/*
     service: http://127.0.0.1:3000
-  - hostname: controlpanel-leadshunter.41box.com
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
     path: /agent-api/*
     service: http://127.0.0.1:8000
-  - hostname: controlpanel-leadshunter.41box.com
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
     path: /agent/*
     service: http://127.0.0.1:8787
-  - hostname: controlpanel-leadshunter.41box.com
-    service: http://127.0.0.1:5173
+  - hostname: controlpanel-leadshunter-mac-studio.41box.com
+    service: http://127.0.0.1:5180
   - service: http_status:404
 ```
 
@@ -424,7 +433,7 @@ ingress:
 
 - Docker 端口尽量只绑定 `127.0.0.1`，不要 `0.0.0.0` 暴露到公网。
 - PostgreSQL `55432` 不走公网；需要运维时使用 SSH tunnel 或 Cloudflare Access TCP 应用。
-- 在 Cloudflare Zero Trust 里给 `controlpanel-leadshunter.41box.com` 加 Access policy，仅允许指定邮箱/团队访问。
+- 在 Cloudflare Zero Trust 里给 `controlpanel-leadshunter-mac-studio.41box.com` 加 Access policy，仅允许指定邮箱/团队访问。
 - 保留 leadsHunter 临时 token，直到完整 RBAC/审计鉴权上线。
 - `cloudflared` 凭证文件和 `.env.local` 一样按密钥处理，不进 git、不进文档、不贴日志。
 
@@ -489,31 +498,32 @@ ingress:
 | **本地 macOS 全链路** | ✅ 已验证 | 应用 schema → 导入 `tikhub_search_validation`(61 评论) → Agent 真实 DeepSeek 跑 `--force-rescore --write-annotations --write-leads` → **写入 61 annotations + 7 高意向 leads** → 前端经 nginx 验证可见 |
 | **LLM 并发 + 增量拉取（2026-05-30）** | ✅ 已落地 | `LH_LLM_CONCURRENCY=5` 并行 batch；`LH_INCREMENTAL_FETCH=true` + since watermark；61 条 force-rescore ~72s（原 ~268s）；cron 无新评论 ~4s |
 | 本地 P0 / P1 / P2 / 单测 | ✅ | P0 dry-run；P1 61 annotations；P2 7 leads；相关 pytest 全绿 |
-| **服务器并置部署（§5 Step1-5）** | ✅ 已完成主体 | 代码已上服务器；`/home/ubuntu/lh-agent` 短路径、服务器专用 compose、`.env.local`、`agent-db/api/web` 均已就绪；**cron 尚未开启** |
-| Agent 同域名路由 | ✅ 已完成 | `/agent/` → Agent Web，`/agent-api/*` → Agent API；`/agent-api/health` 与 `/agent-api/scores` 已验证 |
-| 生产分阶段 P0→P1→P2（§6） | 🟡 本地 ✅，生产待执行 | 本地并置 P1/P2 已通过；生产服务器需复验后启用 cron |
-| 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权（分角色/可轮换/审计）+ postgres `55432` 收敛内网 |
+| **Mac Studio 并置部署（§5）** | ✅ 已完成 | 本机 Docker：`crawler-launcher_default`、agent-db/api/web 运行中；端口 3000/5180/55432/8000/8787 |
+| **Cloudflare Tunnel（§8）** | ❌ 待执行 | 域名 `controlpanel-leadshunter-mac-studio.41box.com`；推荐方案 A（Tunnel → Nginx → 5180/3000/8787/8000） |
+| Agent 公网 Web 构建 | 🟡 待切换 | 本机 dev 用 `VITE_BASE=/`；Tunnel 上线前需 rebuild agent-web 为 `VITE_BASE=/agent/` |
+| 生产分阶段 P0→P1→P2（§6） | ✅ 本机已验证 | P1 61 annotations；P2 7 leads |
+| 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权 + 端口改 `127.0.0.1` + postgres `55432` 收敛 |
 
-> ⚠️ 口径提醒：当前服务器已改为独立 `agent-db` 容器，不再复用 `leadshunter-postgres`。Agent 通过 docker 内网 `http://server:3000/api` 写回 leadsHunter。
+> ⚠️ 口径提醒：Agent 使用独立 `agent-db` 容器。Agent 通过 docker 内网 `http://leadshunter-server:3000/api` 写回 leadsHunter。
 
 ### 13.2 文档对齐状态
 
 | 文档 | 状态 |
 |---|---|
-| leadsHunter 根 `README.md`、`crawler-launcher/README.md`、`移交文档-评论线索Agent.md` | ✅ 已对齐（关键词移除、Agent 接管、鉴权、部署位置/prompt_version、缺陷3 标记已替换） |
+| leadsHunter 根 `README.md`、`crawler-launcher/README.md`、`移交文档-评论线索Agent.md` | ✅ 已对齐 5180 + Mac Studio Tunnel 域名 |
 | `agent/.env.example` | ✅ 权威配置（`deepseek-v4-flash` + `v3-llm-20260527` + 并发/增量 env） |
-| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已同步 Ubuntu 并置、P1/P2、并发/增量口径（2026-05-30） |
+| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已同步 Mac Studio + Tunnel 域名 + 5180 |
 | **本接入方案（本文件）** | ✅ **权威版**（git 跟踪于 `leadsHunter/docs/`）；`LH_evaluation_agent/接入方案-leadsHunter并置部署.md` 已改为存根，**勿在 Agent 仓编辑** |
 | `LH_TDD/LH_windows_deployment_plan.md`、`WINDOWS_DEPLOYMENT.md` | ℹ️ 历史交付材料，仍以 Windows 为目标；保留不作为生产部署依据 |
 | `crawler-launcher/REQUIREMENTS.md` | ℹ️ 历史规格快照（"规则筛线索"），保留不改 |
 
 ### 13.3 上线前移交清单
 
-- [x] 执行 §5：Agent 代码上服务器 → 新建服务器 `.env.local`（内网 base + token）→ 服务器专用 compose 合并进 `crawler-launcher_default` 网络 → 起 agent-db/api/web
-- [x] §5 Step5：配置同域名路由 `/agent/` 与 `/agent-api/*`
-- [x] §6 本地并置：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
-- [ ] §6 生产服务器：P1 → P2 分阶段复验
-- [ ] §5 Step6：配 cron（`run-once --write-annotations --write-leads`，默认增量）
-- [ ] 🔴 安全硬项收口：移除临时 token、换完整鉴权 + 收敛 `55432`（leadsHunter `server/auth.mjs` + `web/src/api/index.ts` 的 INTERIM 区块 + docker-compose 端口）
-- [ ] 凭证交接：`API_AUTH_TOKEN`（= Agent 的 `LH_API_AUTH_TOKEN`，两边一致）、`DEEPSEEK_API_KEY`（仅服务器 `.env.local`，禁入库）
-- 验收口径见 §7；Cloudflare Tunnel 远程机方案见 §8；回滚见 §10。
+- [x] §5 Mac Studio：leadsHunter + Agent docker 并置、`agent-db/api/web` 运行
+- [x] §6 本机：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
+- [ ] §8：Cloudflare Tunnel + `controlpanel-leadshunter-mac-studio.41box.com` DNS
+- [ ] §8：agent-web 公网构建（`VITE_BASE=/agent/`）并验证 `/agent/`、`/agent-api/*`
+- [ ] §5 Step6：cron/launchd（`run-once --write-annotations --write-leads`）
+- [ ] 🔴 安全硬项：token 升级 + 端口 `127.0.0.1` + 收敛 `55432`
+- [ ] 凭证交接：`API_AUTH_TOKEN`、`DEEPSEEK_API_KEY`（仅 `.env.local`，禁入库）
+- 验收口径见 §7；Tunnel 配置见 §8；回滚见 §10。

@@ -34,11 +34,11 @@ docker compose up -d --build
 |------|--------|------|------|
 | PostgreSQL | leadshunter-postgres | 55432 | 数据库（库名/用户/密码均为 `leadshunter`）|
 | server | leadshunter-server | 3000 | 后端 API |
-| web | leadshunter-web | 5173 | 前端仪表板 |
+| web | leadshunter-web | **5180** | 前端仪表板（宿主 **5180→容器 80**；避免与常见 Vite dev **5173** 冲突） |
 
 > ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 20 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
 >
-> ⚠️ **部署/服务器上必须用 `docker compose` 启动整套服务**，不要在服务器上直接 `npm run dev` / `npm start` / `vite` 跑前后端——手跑的进程没有守护，终端关闭或机器重启后会挂掉，导致 5173/3000 无上游、外层 nginx 报 **502**。compose 已配 `restart: unless-stopped`，崩溃会自动拉起。
+> ⚠️ **部署上必须用 `docker compose` 启动整套服务**，不要手跑 `npm run dev` / `vite`——进程无守护，会导致 **5180/3000** 无上游、Tunnel/Nginx 报 **502**。compose 已配 `restart: unless-stopped`。
 
 **需要单独建表 / 重置 schema**（一般用不到）：
 
@@ -58,7 +58,7 @@ docker compose restart            # 重启全部
 docker compose down               # 停止（数据卷保留）
 ```
 
-外层主机 nginx（站点 `controlpanel-leadshunter.41box.com`）将 `/` 反代到 `127.0.0.1:5173`。链路：公网 → 主机 nginx:80 → web 容器:5173 → `/api/` → server 容器:3000 → postgres。
+公网（计划）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`，本机 upstream **`127.0.0.1:5180`**（Web）→ `/api/` → server:3000。详见 [Agent 接入方案 §8](../docs/LH_evaluation_agent_接入方案-并置部署.md)。
 
 ### 3. （可选）导入示例测试数据集
 
@@ -84,7 +84,7 @@ DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter \
 npm run dev          # node --watch server/index.mjs，监听 :3000
 
 # 前端（另开终端）
-cd web && npm install && npm run dev   # vite，监听 :5173，/api/* 代理到后端
+cd web && npm install && npm run dev   # vite，默认 :5173（仅本地热更；compose 部署用 :5180）
 ```
 
 ### 5. 运行测试

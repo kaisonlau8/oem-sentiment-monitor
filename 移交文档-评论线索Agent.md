@@ -7,8 +7,8 @@
 
 ## 0. TL;DR（先读这段）
 
-- **线上地址**：https://controlpanel-leadshunter.41box.com/ （前端仪表板）
-- **API 基址**：`https://controlpanel-leadshunter.41box.com/api` （与前端**同域**，HTTPS 已就绪，CORS 全开 `origin:true`）
+- **线上地址（计划）**：https://controlpanel-leadshunter-mac-studio.41box.com/ （Cloudflare Tunnel → 本机 Web **5180**）
+- **API 基址**：`https://controlpanel-leadshunter-mac-studio.41box.com/api`
 - **你的输入**：`GET /api/comments` —— 已有 **61 条真实评论**（小红书购车场景）。
 - **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
 - **现状（2026-05-28 更新）**：占位级关键词意向规则**已移除**，线索识别完全由 `LH_evaluation_agent`（DeepSeek 评分）承担，`leads` 表此后**仅由 Agent 经 `POST /api/leads` 写入**；意向取值为 `高意向/中意向/弱意向`（非旧的 `强/中`）。
@@ -44,7 +44,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 
 - 运行方式：服务器 `~/leadsHunter/crawler-launcher` 下 **Docker Compose**（`postgres` + `server` + `web` 三容器，已配 `restart: unless-stopped`）。
 - **禁止**在服务器上手跑 `npm run dev` / `vite`（手跑进程没守护，重启即挂 → nginx 502）。
-- 请求链路：Cloudflare(HTTPS) → 主机 nginx:80 → web 容器(5173) → `/api/` 转发到 server 容器(3000) → postgres。
+- 请求链路（计划）：Cloudflare Tunnel(HTTPS) → 本机 Nginx 或 path ingress → web **5180** → `/api/` → server 3000 → postgres。
 - 常用命令：`docker compose ps` / `docker compose logs -f server` / `docker compose up -d --build`。
 - 数据库：容器内 `postgres:5432`，宿主机映射 `localhost:55432`，库/用户/密码均为 `leadshunter`。
 
