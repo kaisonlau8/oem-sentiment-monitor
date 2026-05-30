@@ -1,26 +1,28 @@
 <template>
   <div>
-    <h2 style="margin-top: 0">线索</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
+      <h2 style="margin: 0">线索 / 评分</h2>
+      <el-button plain @click="syncFromScores" :loading="syncing">从评分同步</el-button>
+    </div>
+
     <el-form :inline="true" style="margin-bottom: 16px">
       <el-form-item label="平台">
         <el-select v-model="filters.platform" placeholder="全部" clearable style="width: 140px" @change="loadLeads">
           <el-option label="抖音" value="douyin" />
-          <el-option label="小红书" value="xhs" />
+          <el-option label="小红书" value="xiaohongshu" />
         </el-select>
       </el-form-item>
       <el-form-item label="意向等级">
         <el-select v-model="filters.intent_level" placeholder="全部" clearable style="width: 140px" @change="loadLeads">
-          <el-option label="高意向" value="高意向" />
-          <el-option label="中意向" value="中意向" />
-          <el-option label="弱意向" value="弱意向" />
+          <el-option v-for="level in INTENT_LEVELS" :key="level" :label="level" :value="level" />
         </el-select>
       </el-form-item>
     </el-form>
 
     <el-table :data="leads" stripe v-loading="loading">
-      <el-table-column prop="intent_level" label="意向" width="80">
+      <el-table-column prop="intent_level" label="意向" width="90">
         <template #default="{ row }">
-          <el-tag :type="intentTagType(row.intent_level)" size="small">{{ row.intent_level }}</el-tag>
+          <el-tag :type="intentTagType(row.intent_level)" size="small">{{ row.intent_level || '-' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="评论内容" min-width="220">
@@ -30,17 +32,17 @@
         <template #default="{ row }">{{ row.raw?.lead_summary || row.raw?.score_result?.lead_summary || '-' }}</template>
       </el-table-column>
       <el-table-column prop="judgement" label="判断理由" min-width="160">
-        <template #default="{ row }">{{ row.judgement || '-' }}</template>
+        <template #default="{ row }">{{ row.judgement || row.raw?.score_result?.reason || '-' }}</template>
       </el-table-column>
-      <el-table-column prop="next_action" label="建议动作" width="140">
-        <template #default="{ row }">{{ row.next_action || '-' }}</template>
+      <el-table-column prop="next_action" label="建议动作" width="160">
+        <template #default="{ row }">{{ row.next_action || row.raw?.score_result?.next_action || '-' }}</template>
       </el-table-column>
       <el-table-column prop="commenter_nickname" label="评论者" width="110">
         <template #default="{ row }">{{ row.raw?.commenter_nickname || '-' }}</template>
       </el-table-column>
       <el-table-column prop="city" label="城市" width="80" />
       <el-table-column prop="platform" label="平台" width="80">
-        <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : '小红书' }}</template>
+        <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
       </el-table-column>
       <el-table-column prop="created_at" label="时间" width="160">
         <template #default="{ row }">{{ new Date(row.created_at).toLocaleString('zh-CN') }}</template>
@@ -59,19 +61,15 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { fetchLeads } from '../api';
+import { ElMessage } from 'element-plus';
+import { fetchLeads, backfillLeadsFromScores } from '../api';
+import { INTENT_LEVELS, intentTagType } from '../utils/intent';
 
 const leads = ref<any[]>([]);
 const loading = ref(false);
+const syncing = ref(false);
 const total = ref(0);
 const filters = ref<Record<string, string>>({});
-
-function intentTagType(level: string) {
-  if (level === '高意向') return 'danger';
-  if (level === '中意向') return 'warning';
-  if (level === '弱意向') return 'info';
-  return 'info';
-}
 
 async function loadLeads() {
   loading.value = true;
@@ -81,6 +79,17 @@ async function loadLeads() {
     total.value = res.data.total || 0;
   } finally {
     loading.value = false;
+  }
+}
+
+async function syncFromScores() {
+  syncing.value = true;
+  try {
+    const res = await backfillLeadsFromScores();
+    ElMessage.success(`已同步 ${res.data.upserted} 条（跳过 ${res.data.skipped} 条）`);
+    await loadLeads();
+  } finally {
+    syncing.value = false;
   }
 }
 

@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-05-28
+> 项目总览 | 更新日期：2026-05-30
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -14,7 +14,7 @@
 |------|------|------|
 | **数据库引擎** | **PostgreSQL**（端口 55432） | 修订会议纪要里"MySQL/阿里云"的原定方案。当前 `crawler-launcher` 已基于 pg 实现，用到 jsonb / gin 索引。 |
 | **交付通道（两层）** | 对内 = Vue 仪表板；对客户 = 飞书 | `crawler-launcher/web` 是**内部运营控制台**（自己控制爬虫、看数据）；面向客户的线索交付走**飞书（Lark）**，客户在飞书里查看/跟进线索。 |
-| **意向分析** | 由 `LH_evaluation_agent`（DeepSeek）承担 | 早期规则版（正向词筛选 + 强/中分级）**已移除**（commit `fd61cc6`）；线索识别完全交给 `LH_evaluation_agent`，意向取值 `高意向/中意向/弱意向`，经 `POST /api/leads` 写入。当前并置部署与远程机 Cloudflare Tunnel 方案见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。 |
+| **意向分析** | 由 `LH_evaluation_agent`（DeepSeek）承担 | 早期规则版（正向词筛选 + 强/中分级）**已移除**（commit `fd61cc6`）；线索识别完全交给 `LH_evaluation_agent`。评分五档：`高意向/中意向/弱意向/无意向/待复核`，经 `POST /api/annotations` 写标注、经 `POST /api/leads` 写看板线索池。当前并置部署与远程机 Cloudflare Tunnel 方案见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。 |
 
 ---
 
@@ -39,9 +39,9 @@
                                            │ 读 /api/comments（本地库增量）
                    ┌───────────────────────▼─────────────────────┐
                    │        LH_evaluation_agent（DeepSeek）         │
-                   │   意向分级 / 摘要 / 回写 llm_annotations      │
+                   │   意向五档 / 摘要 / 回写 annotations + leads   │
                    └───────────────────────┬─────────────────────┘
-                                           │ 高意向线索
+                                           │ 全部意向等级 + 高意向优先跟进
                    ┌───────────────────────▼─────────────────────┐
                    │          飞书 (Lark) —— 客户交付面            │
                    │      线索推送 / 多维表格 / 跟进 (规划中)       │
@@ -63,7 +63,7 @@
 
 ---
 
-## 当前进度（截至 2026-05-28）
+## 当前进度（截至 2026-05-30）
 
 会议定的 MVP 目标是 8 个自然日内（约 5/28 前）跑通第一版。按核心组件看：
 
@@ -71,10 +71,11 @@
 |----------|------|------|
 | 数据库 / 数据结构 | 明轩 | ✅ 20 张表四层结构，幂等可重建，含 PG 迁移兼容 |
 | 爬虫采集层（TikHub 13 端点） | 王远隆 + 明轩 | ✅ 封装 + 速率控制 + 重试 + 分页 + 24h 缓存利用 |
-| 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 早期规则版已移除；改由 `LH_evaluation_agent`（DeepSeek）评分，经 `POST /api/leads` 写入 |
-| 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面 |
-| 集成测试 | 明轩 | ✅ `npm test`：19 个（13 parser 样本 + 编排冒烟 + schema 幂等 + stats 接口回归） |
-| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 Mac Studio 并置、P1/P2、Tunnel、agent-web 公网、**launchd 定时评分**已上线；**安全收口待执行** |
+| 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 五档意向写 annotations + leads；看板展示意向分布 |
+| 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面、**流水线进度条 + 自动刷新** |
+| 集成测试 | 明轩 | ✅ `npm test`：单元 + 集成（parser / 编排 / schema / stats） |
+| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 Mac Studio 并置、P1/P2、Tunnel、**爬虫完成 webhook 触发**、launchd 2h 兜底已上线；**安全收口待执行** |
+| 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书客户交付面 | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
@@ -90,7 +91,7 @@
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）。P1/P2 本机已验证；**Agent launchd 每 30min 评分**；**安全收口仍待执行**。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
+> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）。P1/P2 本机已验证；**爬虫任务完成后 webhook 触发 Agent**（`POST agent-api:8000/runs/trigger`，`crawl_run_id` 为 UUID）；**任务页实时进度**（爬取中 → Agent 分析中）；**看板展示五档意向分布**；**launchd 每 2h 评分仍作兜底**；**安全收口仍待执行**。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 
 ---
 

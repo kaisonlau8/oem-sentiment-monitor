@@ -79,7 +79,7 @@ import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   fetchKeywords, createKeyword, updateKeyword, deleteKeyword,
-  fetchKeywordGroups, createTask,
+  fetchKeywordGroups, crawlRun,
 } from '../api';
 
 const keywords = ref<any[]>([]);
@@ -167,11 +167,19 @@ async function doDelete(id: number) {
 
 async function createSearchTask(row: any) {
   const platforms = row.platform ? [row.platform] : ['douyin', 'xiaohongshu'];
-  await createTask({
-    task_type: 'keyword_search',
-    params: { keyword: row.keyword, platforms, max_pages: 3 },
-  });
-  ElMessage.success('搜索任务已创建');
+  try {
+    await crawlRun({
+      task_type: 'keyword_search',
+      params: { keyword: row.keyword, platforms, max_pages: 3 },
+    });
+    ElMessage.success('搜索任务已创建并启动');
+  } catch (e: any) {
+    if (e.response?.status === 409) {
+      ElMessage.warning('并发任务已满（最多 3 个），请稍后再试');
+    } else {
+      throw e;
+    }
+  }
 }
 
 onMounted(() => {

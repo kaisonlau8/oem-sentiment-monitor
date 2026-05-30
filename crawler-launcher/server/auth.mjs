@@ -17,7 +17,7 @@
 
 const AUTH_TOKEN = (process.env.API_AUTH_TOKEN || '').trim();
 const AUTH_ENABLED = AUTH_TOKEN !== '' && process.env.API_AUTH_ENABLED !== 'false';
-const OPEN_PATHS = new Set(['/api/health']);
+const OPEN_PATHS = new Set(['/api/health', '/api/tasks/agent-callback']);
 
 export function authStatus() {
   return { enabled: AUTH_ENABLED, tokenConfigured: AUTH_TOKEN !== '' };

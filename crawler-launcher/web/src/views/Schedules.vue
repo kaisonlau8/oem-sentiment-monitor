@@ -77,7 +77,7 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item label="账号ID">
-            <el-input v-model="form.competitorIds" type="textarea" :rows="3" placeholder="每行一个 sec_uid 或 user_id" />
+            <el-input v-model="form.competitorIds" type="textarea" :rows="3" placeholder="每行一个账号：抖音号 / sec_uid / 主页链接，或小红书 user_id" />
           </el-form-item>
         </template>
 

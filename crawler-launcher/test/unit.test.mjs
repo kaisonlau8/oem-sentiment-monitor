@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RateLimiter, ENDPOINTS, getSharedRateLimiter, setSharedRpm, resetSharedRateLimiter } from '../shared/tikhub-api.mjs';
 import { executeDeepCrawl } from '../server/services/task-engine.mjs';
+import { isDouyinSecUid, normalizeDouyinAccountInput } from '../shared/douyin-account-resolver.mjs';
 
 test('RateLimiter.setRpm 钳制到 [1,100]', () => {
   const l = new RateLimiter(30);
@@ -50,4 +51,46 @@ test('executeDeepCrawl 缺/错 platform 抛错', async () => {
     () => executeDeepCrawl({}, {}, 'run', { platform: 'weibo', target_type: 'content', target_ids: ['x'] }, counters, {}, { aborted: false }),
     /requires params\.platform/,
   );
+});
+
+test('isDouyinSecUid 识别 sec_uid 格式', () => {
+  assert.equal(isDouyinSecUid('MS4wLjABAAAADt-BPHFi1N0M2KvXdBqs9kJAmtf_okrc873lPijIbA5w5-hdnNejkTzM7XYrqXnc'), true);
+  assert.equal(isDouyinSecUid('22006317586'), false);
+  assert.equal(isDouyinSecUid(''), false);
+});
+
+test('normalizeDouyinAccountInput 提取链接与 @ 前缀', () => {
+  assert.equal(
+    normalizeDouyinAccountInput('https://www.douyin.com/user/MS4wLjABAAAA_abc'),
+    'MS4wLjABAAAA_abc',
+  );
+  assert.equal(normalizeDouyinAccountInput('@22006317586'), '22006317586');
+  assert.equal(normalizeDouyinAccountInput(' 22006317586 '), '22006317586');
+});
+
+test('buildTaskPipeline 展示爬取与 Agent 阶段', async () => {
+  const { buildTaskPipeline } = await import('../server/services/task-progress.mjs');
+
+  const running = buildTaskPipeline({
+    id: 1,
+    status: 'running',
+    task_type: 'competitor_monitor',
+    params: { competitor_ids: ['x'] },
+    result: null,
+  }, { apiCalls: 4 });
+  assert.equal(running.phase, 'crawling');
+  assert.equal(running.label, '爬取中…');
+  assert.equal(running.active, true);
+
+  const agentRunning = buildTaskPipeline({
+    id: 2,
+    status: 'completed',
+    task_type: 'competitor_monitor',
+    params: {},
+    result: { comments: 13 },
+    agent_status: 'running',
+    agent_triggered_at: '2026-05-30T15:15:33Z',
+  });
+  assert.equal(agentRunning.phase, 'agent_running');
+  assert.equal(agentRunning.label, 'Agent 分析中…');
 });

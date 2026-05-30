@@ -4,7 +4,36 @@
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
 import { startScheduler, stopScheduler, addScheduleJob, removeScheduleJob } from '../services/scheduler.mjs';
-import { setSharedRpm, getSharedRateLimiter } from '../../shared/tikhub-api.mjs';
+import TikHubClient, { setSharedRpm, getSharedRateLimiter } from '../../shared/tikhub-api.mjs';
+import { isDouyinSecUid } from '../../shared/douyin-account-resolver.mjs';
+
+async function resolveDouyinCompetitorAccount(platform, platformAccountId, nickname) {
+  if (platform !== 'douyin') {
+    return { platform_account_id: platformAccountId, nickname };
+  }
+
+  const trimmed = String(platformAccountId || '').trim();
+  if (!trimmed) throw new Error('platform_account_id is required');
+
+  if (isDouyinSecUid(trimmed)) {
+    return { platform_account_id: trimmed, nickname };
+  }
+
+  const token = process.env.TIKHUB_API_TOKEN || '';
+  if (!token) {
+    throw new Error('未配置 TIKHUB_API_TOKEN，无法将抖音号解析为 sec_uid；请填写 sec_uid 或先在设置中配置 Token');
+  }
+
+  const client = new TikHubClient(token, {
+    limiter: getSharedRateLimiter(parseInt(process.env.TIKHUB_RPM ?? '30', 10)),
+  });
+  const resolved = await client.resolveDouyinSecUid(trimmed);
+  return {
+    platform_account_id: resolved.sec_uid,
+    nickname: nickname || resolved.nickname || null,
+    resolveMeta: resolved,
+  };
+}
 
 export default async function configRoutes(fastify) {
   // ============================================================
@@ -24,12 +53,35 @@ export default async function configRoutes(fastify) {
   });
 
   fastify.post('/api/config/competitors', async (req) => {
-    const { platform, platform_account_id, nickname, group_name, notes } = req.body;
+    let { platform, platform_account_id, nickname, group_name, notes } = req.body;
     if (!platform || !platform_account_id) throw fastify.httpErrors.badRequest('platform and platform_account_id are required');
+
+    let resolved;
+    try {
+      resolved = await resolveDouyinCompetitorAccount(platform, platform_account_id, nickname);
+    } catch (e) {
+      throw fastify.httpErrors.badRequest(e.message);
+    }
+    platform_account_id = resolved.platform_account_id;
+    nickname = resolved.nickname;
+
     return one(
       `insert into competitors (platform, platform_account_id, nickname, group_name, notes) values ($1,$2,$3,$4,$5) returning *`,
       [platform, platform_account_id, nickname || null, group_name || null, notes || null],
     );
+  });
+
+  fastify.post('/api/config/competitors/resolve-douyin', async (req) => {
+    const { account_id } = req.body;
+    if (!account_id) throw fastify.httpErrors.badRequest('account_id is required');
+
+    const token = process.env.TIKHUB_API_TOKEN || '';
+    if (!token) throw fastify.httpErrors.badRequest('TIKHUB_API_TOKEN not configured');
+
+    const client = new TikHubClient(token, {
+      limiter: getSharedRateLimiter(parseInt(process.env.TIKHUB_RPM ?? '30', 10)),
+    });
+    return client.resolveDouyinSecUid(account_id);
   });
 
   fastify.put('/api/config/competitors/:id', async (req) => {
@@ -51,9 +103,10 @@ export default async function configRoutes(fastify) {
     const results = [];
     for (const item of items) {
       try {
+        const resolved = await resolveDouyinCompetitorAccount(platform, item.id, item.nickname);
         const row = await one(
           `insert into competitors (platform, platform_account_id, nickname, group_name, notes) values ($1,$2,$3,$4,$5) on conflict (platform, platform_account_id) do update set nickname = coalesce(excluded.nickname, competitors.nickname), group_name = coalesce(excluded.group_name, competitors.group_name) returning *`,
-          [platform, item.id, item.nickname || null, item.group_name || null, item.notes || null],
+          [platform, resolved.platform_account_id, resolved.nickname || null, item.group_name || null, item.notes || null],
         );
         results.push(row);
       } catch (e) {

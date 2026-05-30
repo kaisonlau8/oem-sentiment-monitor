@@ -15,6 +15,7 @@ import intelligenceRoutes from './routes/intelligence.mjs';
 import { registerAuth } from './auth.mjs';
 import { startScheduler } from './services/scheduler.mjs';
 import { applySchema } from './db/apply-schema.mjs';
+import { startAgentStatusSync } from './services/agent-status-sync.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT ?? '3000', 10);
@@ -63,6 +64,7 @@ try {
   await applySchema();
   await app.listen({ port: PORT, host: '0.0.0.0' });
   app.log.info(`crawler-launcher API listening on :${PORT}`);
+  startAgentStatusSync();
   await startScheduler();
 } catch (err) {
   app.log.error(err);

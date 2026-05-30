@@ -48,11 +48,12 @@ export default async function dataRoutes(fastify) {
 
   // 评论列表
   // 额外过滤（为「评论→线索」Agent 增量处理而加）：
-  //   content_id  只看某帖子下的评论
-  //   since        只看 published_at 晚于该时间的评论（ISO 或时间戳）
-  //   has_lead     'false' = 只看尚未生成线索的评论；'true' = 只看已生成的
+  //   content_id        只看某帖子下的评论
+  //   since             只看 published_at 晚于该时间的评论（ISO 或时间戳）
+  //   first_seen_since  只看 first_seen_at 晚于该时间的评论（爬虫新入库，与 published_at 无关）
+  //   has_lead          'false' = 只看尚未生成线索的评论；'true' = 只看已生成的
   fastify.get('/api/comments', async (req) => {
-    const { platform, content_id, since, has_lead, limit = '20', offset = '0' } = req.query;
+    const { platform, content_id, since, first_seen_since, has_lead, limit = '20', offset = '0' } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
@@ -60,6 +61,7 @@ export default async function dataRoutes(fastify) {
     if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
     if (content_id) { conditions.push(`content_id = $${idx++}`); values.push(content_id); }
     if (since) { conditions.push(`published_at >= $${idx++}`); values.push(toTs(since)); }
+    if (first_seen_since) { conditions.push(`first_seen_at >= $${idx++}`); values.push(toTs(first_seen_since)); }
     if (has_lead === 'false') { conditions.push(`not exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
     if (has_lead === 'true') { conditions.push(`exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
 
@@ -171,5 +173,75 @@ export default async function dataRoutes(fastify) {
     const rows = await query(`delete from leads where id = $1 returning id`, [req.params.id]);
     if (!rows[0]) throw fastify.httpErrors.notFound('lead not found');
     return { ok: true, deleted: rows[0].id };
+  });
+
+  // 将已有评分（llm_annotations）补写入 leads 表，便于看板展示全部意向等级
+  fastify.post('/api/leads/backfill-from-scores', async () => {
+    const rows = await query(`
+      select a.subject_id, a.result, a.input_snapshot, a.created_at
+      from llm_annotations a
+      where a.task_type = 'comment_intent' and a.subject_table = 'comments'
+      order by a.created_at asc
+    `);
+
+    let upserted = 0;
+    let skipped = 0;
+
+    for (const row of rows) {
+      const score = typeof row.result === 'string' ? JSON.parse(row.result) : (row.result || {});
+      const snapshot = typeof row.input_snapshot === 'string' ? JSON.parse(row.input_snapshot) : (row.input_snapshot || {});
+      const profile = snapshot.compact_profile || {};
+      const comment = profile.comment || {};
+      const content = profile.content || {};
+      const contentId = content.id;
+      const itemId = row.subject_id;
+      const platform = comment.platform || content.platform;
+      const intentLevel = score.intent_level;
+
+      if (!platform || !contentId || !itemId || !intentLevel) {
+        skipped += 1;
+        continue;
+      }
+
+      const leadKey = `${contentId}_${itemId}`;
+      try {
+        await one(
+          `insert into leads
+             (platform, lead_key, source_content_id, source_comment_id, commenter_account_id,
+              city, own_brand, own_series, competitor_brand, competitor_series,
+              intent_level, judgement, next_action, captured_at, raw)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+           on conflict (platform, lead_key) do update set
+             intent_level = excluded.intent_level,
+             judgement = coalesce(excluded.judgement, leads.judgement),
+             next_action = coalesce(excluded.next_action, leads.next_action),
+             city = coalesce(excluded.city, leads.city),
+             raw = excluded.raw
+           returning id`,
+          [
+            platform, leadKey, contentId, itemId, comment.author_account_id ?? null,
+            score.city ?? null, score.own_brand ?? null, score.own_series ?? null,
+            score.competitor_brand ?? null, score.competitor_series ?? null,
+            intentLevel, score.reason ?? null, score.next_action ?? null, row.created_at,
+            jsonb({
+              score_result: score,
+              lead_summary: score.lead_summary,
+              prompt_version: snapshot.scoring_schema_version,
+              input_hash: profile.input_hash,
+              comment_text: comment.text,
+              source_post_title: content.title,
+              source_post_url: content.url || content.canonical_url,
+              commenter_nickname: comment.commenter_nickname || comment.nickname,
+              backfilled_from: 'llm_annotations',
+            }),
+          ],
+        );
+        upserted += 1;
+      } catch {
+        skipped += 1;
+      }
+    }
+
+    return { ok: true, upserted, skipped, total_annotations: rows.length };
   });
 }

@@ -33,6 +33,11 @@ services:
       # ⚠️ 临时全局 API 鉴权（INTERIM，上线前替换为完整方案）
       API_AUTH_ENABLED: ${API_AUTH_ENABLED:-true}
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      # 爬虫任务完成后 webhook 触发 LH_evaluation_agent（launchd 每 2h 轮询仍作兜底）
+      AGENT_TRIGGER_ENABLED: ${AGENT_TRIGGER_ENABLED:-true}
+      AGENT_TRIGGER_URL: ${AGENT_TRIGGER_URL:-http://agent-api:8000/runs/trigger}
+      AGENT_TRIGGER_SECRET: ${AGENT_TRIGGER_SECRET:-}
+      AGENT_API_URL: ${AGENT_API_URL:-http://agent-api:8000}
     depends_on:
       postgres:
         condition: service_healthy

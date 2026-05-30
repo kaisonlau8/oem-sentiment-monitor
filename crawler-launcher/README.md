@@ -109,17 +109,19 @@ npm test
 1. 点击"新建任务" → 选择"关键词搜索"
 2. 输入关键词（如 `武汉 二手车 现车`）
 3. 选择平台（抖音/小红书/全部）
-4. 点击创建 → 点击"启动"
+4. 点击「创建并启动」（等价于 `POST /api/crawl/run`）
 
-后端会依次调用对应平台的搜索 API，结果实时入库。
+后端会依次调用对应平台的搜索 API，结果实时入库。任务完成且抓到评论后，会 webhook 触发 `LH_evaluation_agent` 评分（launchd 每 2h 仍作兜底）。
 
 ### 竞品账号监控
 
 1. 点击"新建任务" → 选择"竞品监控"
 2. 选择平台，输入竞品账号 ID（抖音填 `sec_uid`，小红书填 `user_id`，每行一个）
-3. 创建并启动
+3. 点击「创建并启动」
 
-系统自动编排：拉作品 → 拉评论 → 入库。（线索识别已交给 `LH_evaluation_agent`，不再在编排里做关键词筛线索。）
+或在「竞品配置」页对单条竞品点「发起监控」，同样会创建并立即启动。
+
+系统自动编排：拉作品 → 拉评论 → 入库 →（有评论时）触发 Agent 评分写线索。
 
 ### 深度抓取
 
@@ -182,7 +184,8 @@ crawler-launcher/
 | PATCH | `/api/tasks/:id` | 操作任务（body: `{ action: "start"|"pause"|"cancel" }`） |
 | DELETE | `/api/tasks/:id` | 删除任务（仅已完成/已取消的可删） |
 | GET | `/api/tasks/:id/logs` | 任务执行日志（API 调用 + 解析错误，按时间合并） |
-| GET | `/api/tasks/:id/stats` | 任务统计（counters 快照 + 起止时间 + 错误） |
+| GET | `/api/tasks/:id/stats` | 任务统计（counters 快照 + pipeline 进度 + 起止时间 + 错误） |
+| POST | `/api/tasks/agent-callback` | Agent 评分完成回调（内部 webhook，不走 API token） |
 | GET | `/api/crawl/status` | 当前运行状态（运行中任务 id、并发上限） |
 | POST | `/api/crawl/run` | 立即执行：创建 + 启动一步到位（并发触顶 409） |
 | POST | `/api/crawl/cancel` | 取消运行中的任务（body: `{ task_id }`） |
@@ -218,14 +221,15 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | GET | `/api/accounts` | 账号列表（支持 `platform`、`keyword` 筛选） |
 | GET | `/api/contents` | 内容列表（支持 `platform`、`content_type`、`keyword` 筛选） |
 | GET | `/api/comments` | 评论列表（支持 `platform` 筛选） |
-| GET | `/api/leads` | 线索列表（支持 `platform`、`intent_level` 筛选） |
+| GET | `/api/leads` | 线索/评分列表（支持 `platform`、`intent_level` 筛选；五档意向） |
 | GET | `/api/leads/:id` | 线索详情 |
+| POST | `/api/leads/backfill-from-scores` | 将历史 `llm_annotations` 补写入 `leads` 表 |
 
 ### 统计
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/stats/overview` | 总览统计（今日/总数 + API 用量） |
+| GET | `/api/stats/overview` | 总览统计（今日/总数 + API 用量 + **意向分布**） |
 | GET | `/api/stats/trend?days=7` | 趋势数据 |
 | GET | `/api/api-usage?days=7` | API 调用统计（按端点/按日） |
 | GET | `/api/health` | 健康检查 |
@@ -236,7 +240,7 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 |------|------|------|
 | GET/PUT | `/api/config/tikhub-token` | TikHub Token（GET 返回掩码，PUT 写入） |
 | GET/PUT | `/api/config/rpm` | API 速率上限（PUT 后热更，立即对后续任务生效，1–100） |
-| GET/POST/PUT/DELETE | `/api/config/competitors` | 竞品账号管理（含 `/import` 批量导入、`/groups` 分组列表） |
+| GET/POST/PUT/DELETE | `/api/config/competitors` | 竞品账号管理（抖音号自动解析 sec_uid；含 `/resolve-douyin`、`/import`、`/groups`） |
 | GET/POST/PUT/DELETE | `/api/config/keywords` | 关键词管理（含 `/groups` 分组列表） |
 | GET/POST/PUT/DELETE | `/api/config/schedules` | 定时任务（含 `/:id/toggle` 启停） |
 

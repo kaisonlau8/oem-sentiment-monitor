@@ -17,6 +17,17 @@ export default async function statsRoutes(fastify) {
 
     const apiUsage = await query(`select count(*)::int as total, count(*) filter (where created_at > now() - interval '1 day') as today from api_usage`);
 
+    const intentFromLeads = await query(`
+      select coalesce(intent_level, '待复核') as intent_level, count(*)::int as count
+      from leads group by 1 order by count desc
+    `);
+    const intentFromScores = await query(`
+      select coalesce(result->>'intent_level', '待复核') as intent_level, count(*)::int as count
+      from llm_annotations
+      where task_type = 'comment_intent'
+      group by 1 order by count desc
+    `);
+
     return {
       accounts: accounts[0]?.total ?? 0,
       contents: { total: contents[0]?.total ?? 0, today: contents[0]?.today ?? 0 },
@@ -24,6 +35,10 @@ export default async function statsRoutes(fastify) {
       leads: { total: leads[0]?.total ?? 0, today: leads[0]?.today ?? 0 },
       tasks: { total: tasks[0]?.total ?? 0, running: tasks[0]?.running ?? 0, pending: tasks[0]?.pending ?? 0 },
       apiUsage: { total: apiUsage[0]?.total ?? 0, today: apiUsage[0]?.today ?? 0 },
+      intentBreakdown: {
+        leads: intentFromLeads,
+        scores: intentFromScores,
+      },
     };
   });
 

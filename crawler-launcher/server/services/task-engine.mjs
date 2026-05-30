@@ -8,6 +8,7 @@ import { TikHubClient, ENDPOINTS, getSharedRateLimiter } from '../../shared/tikh
 import { createCrawlRun, upsertCrawlFile, recordImportError } from '../../shared/upserts.mjs';
 import * as parsers from '../../shared/parsers.mjs';
 import { sha256 } from '../../shared/utils.mjs';
+import { triggerAgentEvaluation } from './agent-trigger.mjs';
 
 const MAX_CONCURRENT_TASKS = 3;
 
@@ -180,6 +181,19 @@ async function executeTask(taskId, signal) {
     if (signal.aborted) throw new Error('cancelled');
 
     await query(`update tasks set status = 'completed', result = $1, crawl_run_id = $2, finished_at = now(), updated_at = now() where id = $3`, [JSON.stringify(counters), runId, taskId]);
+
+    if (counters.comments > 0) {
+      await query(`update tasks set agent_status = 'pending', updated_at = now() where id = $1`, [taskId]);
+      triggerAgentEvaluation({
+        taskId,
+        crawlRunId: runId,
+        comments: counters.comments,
+        taskType: task.task_type,
+        taskStartedAt: task.started_at,
+      }).catch(() => {});
+    } else {
+      await query(`update tasks set agent_status = 'skipped', updated_at = now() where id = $1`, [taskId]);
+    }
   } catch (err) {
     if (err.message === 'cancelled') throw err;
     await query(`update tasks set status = 'failed', error_message = $1, finished_at = now(), updated_at = now() where id = $2`, [err.message, taskId]);
@@ -234,10 +248,21 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
     checkCancelled(signal);
 
     if (platform === 'douyin') {
-      const result = await tikhub.runDouyinCompetitorMonitor(id, { maxPosts: params.max_posts ?? 5 });
+      const resolved = await tikhub.resolveDouyinSecUid(id);
+      const secUid = resolved.sec_uid;
+      const result = await tikhub.runDouyinCompetitorMonitor(secUid, { maxPosts: params.max_posts ?? 5 });
       const pipelineJson = {
-        simulation_meta: { generated_at: new Date().toISOString(), competitor_sec_uid: id },
-        competitor_profile: { sec_uid: id },
+        simulation_meta: {
+          generated_at: new Date().toISOString(),
+          competitor_sec_uid: secUid,
+          competitor_input: resolved.input,
+          resolved_from_input: resolved.resolved,
+        },
+        competitor_profile: {
+          sec_uid: secUid,
+          nickname: resolved.nickname,
+          unique_id: resolved.unique_id,
+        },
         scanned_posts: result.posts,
         all_comments_sample: result.comments.map(c => ({
           parent_post_id: c.aweme_id,
@@ -249,22 +274,23 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           digg_count: c.digg_count,
         })),
       };
-      const sourceFile = `api:douyin_competitor_pipeline:sec_uid=${id}`;
+      const sourceFile = `api:douyin_competitor_pipeline:sec_uid=${secUid}`;
       const fileHash = sha256(JSON.stringify(pipelineJson));
       const crawlFileId = await upsertCrawlFile(dbClient, runId, {
         platform: 'douyin', jsonType: 'douyin_competitor_pipeline', apiName: 'competitor_monitor',
-        method: 'ORCHESTRATION', endpoint: 'multi-step', sourceFile, keyword: id,
-        httpStatus: 200, ok: true, businessStatus: 'ok', requestParams: { sec_user_id: id },
+        method: 'ORCHESTRATION', endpoint: 'multi-step', sourceFile, keyword: secUid,
+        httpStatus: 200, ok: true, businessStatus: 'ok',
+        requestParams: { sec_user_id: secUid, input: resolved.input, resolved: resolved.resolved },
         rawResponse: pipelineJson, fileHash,
       });
-      const ctx = { crawlFileId, platform: 'douyin', keyword: id };
+      const ctx = { crawlFileId, platform: 'douyin', keyword: secUid };
       await dbClient.query('BEGIN');
       try {
         await parsers.parseCompetitorPipeline(dbClient, ctx, pipelineJson, 'douyin', counters, llmOpts);
         await dbClient.query('COMMIT');
       } catch (e) {
         await dbClient.query('ROLLBACK');
-        await recordImportError(dbClient, crawlFileId, null, 'pipeline', 'parse_error', e.message, { platform: 'douyin', competitor_id: id });
+        await recordImportError(dbClient, crawlFileId, null, 'pipeline', 'parse_error', e.message, { platform: 'douyin', competitor_id: secUid, input: resolved.input });
         counters.errors += 1;
       }
     } else {

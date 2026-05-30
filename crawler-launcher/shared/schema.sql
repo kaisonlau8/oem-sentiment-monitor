@@ -300,6 +300,13 @@ create table if not exists tasks (
 create index if not exists idx_tasks_status on tasks(status);
 create index if not exists idx_tasks_type on tasks(task_type);
 
+alter table tasks add column if not exists agent_status text;
+alter table tasks add column if not exists agent_run_id text;
+alter table tasks add column if not exists agent_error text;
+alter table tasks add column if not exists agent_result jsonb;
+alter table tasks add column if not exists agent_triggered_at timestamptz;
+alter table tasks add column if not exists agent_finished_at timestamptz;
+
 create table if not exists scheduled_jobs (
   id serial primary key,
   name text not null,

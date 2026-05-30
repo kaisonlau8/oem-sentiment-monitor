@@ -4,12 +4,32 @@
 
 import { createTask, getTask, listTasks, startTask, cancelTask, pauseTask, deleteTask, getRunningTaskIds } from '../services/task-engine.mjs';
 import { query } from '../db/pool.mjs';
+import { buildTaskPipeline } from '../services/task-progress.mjs';
+import { applyAgentCallback } from '../services/agent-status.mjs';
+
+const TRIGGER_SECRET = (process.env.AGENT_TRIGGER_SECRET || '').trim();
+
+async function enrichTasksWithPipeline(rows) {
+  if (!rows.length) return rows;
+  const ids = rows.map((r) => r.id);
+  const apiRows = await query(
+    `select task_id, count(*)::int as api_calls from api_usage where task_id = any($1::int[]) group by task_id`,
+    [ids],
+  );
+  const apiMap = new Map(apiRows.map((r) => [r.task_id, r.api_calls]));
+  return rows.map((row) => ({
+    ...row,
+    pipeline: buildTaskPipeline(row, { apiCalls: apiMap.get(row.id) ?? 0 }),
+  }));
+}
 
 export default async function taskRoutes(fastify) {
   // 任务列表
   fastify.get('/api/tasks', async (req) => {
     const { status, task_type, limit, offset } = req.query;
-    return listTasks({ status, task_type, limit, offset });
+    const data = await listTasks({ status, task_type, limit, offset });
+    data.rows = await enrichTasksWithPipeline(data.rows);
+    return data;
   });
 
   // 创建任务
@@ -24,7 +44,8 @@ export default async function taskRoutes(fastify) {
   fastify.get('/api/tasks/:id', async (req) => {
     const task = await getTask(req.params.id);
     if (!task) throw fastify.httpErrors.notFound('task not found');
-    return task;
+    const [enriched] = await enrichTasksWithPipeline([task]);
+    return enriched;
   });
 
   // 更新任务状态
@@ -79,13 +100,30 @@ export default async function taskRoutes(fastify) {
     const task = await getTask(req.params.id);
     if (!task) throw fastify.httpErrors.notFound('task not found');
     const result = typeof task.result === 'string' ? JSON.parse(task.result) : task.result;
+    const [enriched] = await enrichTasksWithPipeline([task]);
     return {
       status: task.status,
       result: result ?? {},
       started_at: task.started_at,
       finished_at: task.finished_at,
       error_message: task.error_message,
+      pipeline: enriched.pipeline,
     };
+  });
+
+  // Agent 评分完成回调（内部 webhook，不走 API token 鉴权）
+  fastify.post('/api/tasks/agent-callback', async (req) => {
+    if (TRIGGER_SECRET) {
+      const secret = (req.headers['x-agent-trigger-secret'] || '').trim();
+      if (secret !== TRIGGER_SECRET) {
+        throw fastify.httpErrors.unauthorized('invalid trigger secret');
+      }
+    }
+    try {
+      return await applyAgentCallback(req.body);
+    } catch (err) {
+      throw fastify.httpErrors.badRequest(err.message);
+    }
   });
 
   // 删除任务

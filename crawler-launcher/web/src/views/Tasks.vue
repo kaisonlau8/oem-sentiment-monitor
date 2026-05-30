@@ -1,14 +1,19 @@
 <template>
   <div>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
-      <h2 style="margin: 0">爬虫任务</h2>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <h2 style="margin: 0">爬虫任务</h2>
+        <el-tag v-if="liveCount > 0" type="success" effect="plain" size="small">
+          {{ liveCount }} 个任务进行中 · 自动刷新
+        </el-tag>
+      </div>
       <el-button type="primary" @click="showCreateDialog = true">新建任务</el-button>
     </div>
 
     <!-- 筛选 -->
     <el-form :inline="true" style="margin-bottom: 16px">
       <el-form-item label="状态">
-        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 140px" @change="loadTasks">
+        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 140px" @change="loadTasks()">
           <el-option label="待执行" value="pending" />
           <el-option label="运行中" value="running" />
           <el-option label="已完成" value="completed" />
@@ -18,7 +23,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="类型">
-        <el-select v-model="filters.task_type" placeholder="全部" clearable style="width: 140px" @change="loadTasks">
+        <el-select v-model="filters.task_type" placeholder="全部" clearable style="width: 140px" @change="loadTasks()">
           <el-option label="关键词搜索" value="keyword_search" />
           <el-option label="竞品监控" value="competitor_monitor" />
           <el-option label="深度抓取" value="deep_crawl" />
@@ -27,17 +32,23 @@
     </el-form>
 
     <!-- 任务列表 -->
-    <el-table :data="tasks" stripe v-loading="loading">
+    <el-table :data="tasks" stripe v-loading="loading && !silentRefresh">
       <el-table-column prop="id" label="ID" width="60" />
       <el-table-column prop="task_type" label="类型" width="120">
         <template #default="{ row }">{{ taskTypeLabel(row.task_type) }}</template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column label="进度" min-width="260">
         <template #default="{ row }">
-          <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+          <TaskPipelineProgress v-if="row.pipeline" :pipeline="row.pipeline" />
+          <el-tag v-else :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="参数" min-width="200">
+      <el-table-column prop="status" label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusTagType(row.status)" size="small">{{ displayStatus(row) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="参数" min-width="180">
         <template #default="{ row }">{{ formatParams(row.params) }}</template>
       </el-table-column>
       <el-table-column prop="created_at" label="创建时间" width="160">
@@ -58,15 +69,28 @@
     <!-- 任务详情抽屉 -->
     <el-drawer v-model="showDetail" :title="`任务 #${detailTask?.id ?? ''} 详情`" size="640px">
       <template v-if="detailTask">
+        <TaskPipelineProgress
+          v-if="detailStats?.pipeline || detailTask.pipeline"
+          :pipeline="detailStats?.pipeline || detailTask.pipeline"
+          show-steps
+          style="margin-bottom: 16px"
+        />
+
         <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
           <el-descriptions-item label="类型">{{ taskTypeLabel(detailTask.task_type) }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="statusTagType(detailTask.status)" size="small">{{ statusLabel(detailTask.status) }}</el-tag>
+            <el-tag :type="statusTagType(detailTask.status)" size="small">{{ displayStatus(detailTask) }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="开始时间">{{ formatTime(detailStats?.started_at) }}</el-descriptions-item>
           <el-descriptions-item label="结束时间">{{ formatTime(detailStats?.finished_at) }}</el-descriptions-item>
+          <el-descriptions-item v-if="detailStats?.pipeline?.agent?.posted_leads != null" label="新增线索">
+            {{ detailStats.pipeline.agent.posted_leads }}
+          </el-descriptions-item>
           <el-descriptions-item v-if="detailStats?.error_message" label="错误" :span="2">
             <span style="color: #f56c6c">{{ detailStats.error_message }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item v-if="detailStats?.pipeline?.agent?.error" label="Agent 错误" :span="2">
+            <span style="color: #f56c6c">{{ detailStats.pipeline.agent.error }}</span>
           </el-descriptions-item>
         </el-descriptions>
 
@@ -145,7 +169,7 @@
             </el-radio-group>
           </el-form-item>
           <el-form-item label="账号ID">
-            <el-input v-model="newTask.competitorIds" type="textarea" :rows="3" placeholder="每行一个 sec_uid 或 user_id" />
+            <el-input v-model="newTask.competitorIds" type="textarea" :rows="3" placeholder="每行一个账号：抖音号 / sec_uid / 主页链接，或小红书 user_id" />
           </el-form-item>
         </template>
 
@@ -170,19 +194,21 @@
 
       <template #footer>
         <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" @click="createNewTask" :loading="creating">创建</el-button>
+        <el-button type="primary" @click="createNewTask" :loading="creating">创建并启动</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { fetchTasks, createTask, updateTask, deleteTask, fetchTaskLogs, fetchTaskStats } from '../api';
+import { fetchTasks, crawlRun, updateTask, deleteTask, fetchTaskLogs, fetchTaskStats } from '../api';
+import TaskPipelineProgress from '../components/TaskPipelineProgress.vue';
 
 const tasks = ref<any[]>([]);
 const loading = ref(false);
+const silentRefresh = ref(false);
 const total = ref(0);
 const filters = ref<Record<string, string>>({});
 const showCreateDialog = ref(false);
@@ -195,6 +221,8 @@ const detailStats = ref<any>(null);
 const detailLogs = ref<any[]>([]);
 const logsLoading = ref(false);
 
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
 const newTask = ref({
   type: 'keyword_search',
   keyword: '',
@@ -206,6 +234,14 @@ const newTask = ref({
   targetIds: '',
 });
 
+const liveCount = computed(() => tasks.value.filter(taskNeedsPolling).length);
+
+function taskNeedsPolling(row: any) {
+  if (!row) return false;
+  if (['pending', 'running'].includes(row.status)) return true;
+  return !!row.pipeline?.active;
+}
+
 function taskTypeLabel(t: string) {
   const map: Record<string, string> = { keyword_search: '关键词搜索', competitor_monitor: '竞品监控', deep_crawl: '深度抓取' };
   return map[t] || t;
@@ -214,6 +250,11 @@ function taskTypeLabel(t: string) {
 function statusLabel(s: string) {
   const map: Record<string, string> = { pending: '待执行', running: '运行中', paused: '已暂停', completed: '已完成', failed: '失败', cancelled: '已取消' };
   return map[s] || s;
+}
+
+function displayStatus(row: any) {
+  if (row.pipeline?.active && row.pipeline?.label) return row.pipeline.label;
+  return statusLabel(row.status);
 }
 
 function statusTagType(s: string) {
@@ -231,14 +272,50 @@ function formatTime(ts: string) {
   return new Date(ts).toLocaleString('zh-CN');
 }
 
-async function loadTasks() {
-  loading.value = true;
+async function loadTasks(silent = false) {
+  silentRefresh.value = silent;
+  if (!silent) loading.value = true;
   try {
     const res = await fetchTasks(filters.value);
     tasks.value = res.data.rows || [];
     total.value = res.data.total || 0;
   } finally {
-    loading.value = false;
+    if (!silent) loading.value = false;
+    silentRefresh.value = false;
+  }
+}
+
+async function refreshDetailIfOpen() {
+  if (!showDetail.value || !detailTask.value) return;
+  const updated = tasks.value.find((t) => t.id === detailTask.value.id);
+  if (updated) detailTask.value = updated;
+  try {
+    const [statsRes, logsRes] = await Promise.all([
+      fetchTaskStats(detailTask.value.id),
+      fetchTaskLogs(detailTask.value.id),
+    ]);
+    detailStats.value = statsRes.data;
+    detailLogs.value = logsRes.data.rows || [];
+  } catch (e) {
+    console.error('refresh detail error', e);
+  }
+}
+
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(async () => {
+    const shouldPoll = tasks.value.some(taskNeedsPolling)
+      || (showDetail.value && detailTask.value && taskNeedsPolling(detailTask.value));
+    if (!shouldPoll) return;
+    await loadTasks(true);
+    await refreshDetailIfOpen();
+  }, 2500);
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
   }
 }
 
@@ -283,14 +360,25 @@ async function createNewTask() {
     } else if (newTask.value.type === 'deep_crawl') {
       params = { platform: newTask.value.platform, target_type: newTask.value.targetType, target_ids: newTask.value.targetIds.split('\n').map(s => s.trim()).filter(Boolean) };
     }
-    await createTask({ task_type: newTask.value.type, params });
+    await crawlRun({ task_type: newTask.value.type, params });
     showCreateDialog.value = false;
-    ElMessage.success('任务已创建');
+    ElMessage.success('任务已创建并启动');
     loadTasks();
+  } catch (e: any) {
+    if (e.response?.status === 409) {
+      ElMessage.warning('并发任务已满（最多 3 个），请稍后再试');
+    } else {
+      throw e;
+    }
   } finally {
     creating.value = false;
   }
 }
 
-onMounted(loadTasks);
+onMounted(() => {
+  loadTasks();
+  startPolling();
+});
+
+onUnmounted(stopPolling);
 </script>

@@ -26,10 +26,10 @@
 
 | 维度 | README 口径 | 本方案 |
 |---|---|---|
-| 系统目标 | 读公开评论判购车意向，写回 `annotations`，高意向才写 `leads` | 一致 |
+| 系统目标 | 读公开评论判购车意向，写回 `annotations`，**五档意向**写 `leads` 供看板展示 | 一致（2026-05-30 起不再仅限高意向） |
 | 数据流 | 源系统抓取 → 源 PG → HTTPS API → Agent 评分 → 写回 | 一致 |
 | 源 API 契约 | `/api`，除 `/api/health` 外需 `Bearer <LH_API_AUTH_TOKEN>` | 一致（已逐字段核对，见 §3） |
-| 写入纪律 | 第一阶段只写 annotations，高意向才写 leads | 一致（见 §6 分阶段） |
+| 写入纪律 | annotations 全量写回；leads 写五档意向（高/中/弱/无意向/待复核） | 2026-05-30 修订（原「仅高意向写 leads」已废弃） |
 | LLM | DeepSeek Chat Completions；测试用 fake | 一致（选 DeepSeek 直连） |
 | 本地状态库 | PostgreSQL 16+，不用 SQLite 主路径 | 一致（agent-db） |
 | 评分算法 | deployment gate 已过，**不要再大改评分算法** | 一致（接入不动评分逻辑） |
@@ -234,7 +234,7 @@ curl "https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/scores?lim
 
 ### Step 6 — 定时调度（macOS launchd，已启用）
 
-用户级 LaunchAgent，每 **30 分钟**执行一次（登录后立即跑一轮）：
+用户级 LaunchAgent，每 **2 小时**执行一次（登录后立即跑一轮）：
 
 ```bash
 /Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent/scripts/install-launchagent-macos.sh
@@ -256,6 +256,31 @@ tail -f ~/Library/Logs/com.lh-evaluation-agent.run-once.log
 
 > 默认 `LH_INCREMENTAL_FETCH=true`；无新评论时约数秒、`scanned=0` 属正常。停定时： `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.lh-evaluation-agent.run-once.plist`
 
+### Step 6b — 爬虫完成后 webhook 触发（2026-05-30 新增，与 launchd 并存）
+
+仪表板「新建任务 / 发起搜索 / 发起监控」会调用 `POST /api/crawl/run`（创建 + 启动）。爬虫任务 **completed 且 `comments > 0`** 时，leadsHunter server 会 fire-and-forget：
+
+```http
+POST http://agent-api:8000/runs/trigger
+Content-Type: application/json
+X-Agent-Trigger-Secret: <可选，与 LH_TRIGGER_SECRET / AGENT_TRIGGER_SECRET 对齐>
+
+{"source":"crawler-launcher","task_id":123,"crawl_run_id":"d46dcdda-2f28-4ada-853b-eafa3143fc27","comments":12,"task_type":"keyword_search","task_started_at":"2026-05-30T15:15:33+00:00"}
+```
+
+| 侧 | 环境变量 | 默认 |
+|---|---|---|
+| leadsHunter | `AGENT_TRIGGER_ENABLED` | `true`（设 `false` 关闭） |
+| leadsHunter | `AGENT_TRIGGER_URL` | `http://agent-api:8000/runs/trigger` |
+| leadsHunter | `AGENT_TRIGGER_SECRET` | 空（建议生产与 Agent 对齐） |
+| Agent | `LH_TRIGGER_SECRET` | 空（非空则校验 `X-Agent-Trigger-Secret`） |
+
+Agent 返回 **202 accepted** 后在后台跑 `run-once --write-annotations --write-leads`；webhook 携带 `task_started_at`，Agent 用 `first_seen_since`（入库时间）拉评论，**不再误用 `published_at` 过滤历史评论**。`crawl_run_id` 为 **UUID 字符串**（非 integer）。评分完成后 Agent 回调 `POST /api/tasks/agent-callback` 更新任务 pipeline 状态；leadsHunter 另有 **agent-status-sync** 兜底轮询。若已有评分在进行中则 **409**（launchd 下一轮兜底）。**launchd 每 2h 仍保留**，作为 webhook 失败时的兜底。
+
+任务页（Vue）展示 **流水线进度**：排队 → 爬取中 → Agent 分析中 → 完成，每 2.5s 自动刷新。
+
+部署后需 **重建 agent-api 镜像**（新增了 `/runs/trigger` 路由）并 `docker compose up -d agent-api`。
+
 ---
 
 ## 6. 分阶段放开写入（强制顺序）
@@ -266,7 +291,7 @@ tail -f ~/Library/Logs/com.lh-evaluation-agent.run-once.log
 |---|---|---|---|
 | **P0 干跑** | `run-once --dry-run --limit 5` | `posted_annotations=0 posted_leads=0`，链路通 | 401→token 没对齐；空数据→base url 错 |
 | **P1 只写标注** | `run-once --write-annotations` | leadsHunter `llm_annotations` 出现记录，`leads` 不变 | 与 README/DEVELOPMENT_LOG 一致：先只放 annotations |
-| **P2 放开线索** | `run-once --write-annotations --write-leads` | 高意向评论在 leadsHunter `leads` 落库 | 观察 FK 400、高意向占比是否合理 |
+| **P2 放开线索** | `run-once --write-annotations --write-leads` | 五档意向评论在 leadsHunter `leads` 落库；看板展示意向分布 | 观察 FK 400、各档占比是否合理 |
 | **全量重评** | 上述命令 + `--force-rescore` | 忽略 cache，全量 LLM 重评 | 首次导入或 prompt/version 变更后使用 |
 | **全量拉取** | 上述命令 + `--full-fetch` | 忽略 since watermark，拉全表 comments | 排查增量漏拉时使用 |
 
@@ -510,15 +535,17 @@ ingress:
 |---|---|---|
 | 契约核对（§0–§3） | ✅ | 字段/分页/鉴权逐项核对，且被本地真实跑通反证 |
 | 旧关键词方案移除 + 存量清理（§12） | ✅ 已提交 | leadsHunter 代码改动已 commit/push（`fd61cc6`）；生产 + 本地存量已清；importer 也已改 |
-| 前端线索页适配 | ✅ 已提交并部署 | `Leads.vue`/`Dashboard.vue` 改用 `高意向/中意向/弱意向`、修平台 `xhs`、新增 摘要/判断/建议 列；生产 web 容器已重建 |
-| **本地 macOS 全链路** | ✅ 已验证 | 应用 schema → 导入 `tikhub_search_validation`(61 评论) → Agent 真实 DeepSeek 跑 `--force-rescore --write-annotations --write-leads` → **写入 61 annotations + 7 高意向 leads** → 前端经 nginx 验证可见 |
+| 前端线索页适配 | ✅ 已提交并部署 | 看板 **五档意向分布** + 最近评分；线索页支持全档筛选 +「从评分同步」 |
+| 抖音 sec_uid 解析 | ✅ | 竞品配置/监控支持抖音号、主页链接，TikHub 搜索自动解析 |
+| 任务流水线进度 | ✅ | 任务列表进度条 + Agent 状态字段 + webhook/callback/sync |
+| **本地 macOS 全链路** | ✅ 已验证 | 应用 schema → 导入/抓取评论 → webhook 触发 Agent → annotations + leads 写回 → 前端可见 |
 | **LLM 并发 + 增量拉取（2026-05-30）** | ✅ 已落地 | `LH_LLM_CONCURRENCY=5` 并行 batch；`LH_INCREMENTAL_FETCH=true` + since watermark；61 条 force-rescore ~72s（原 ~268s）；cron 无新评论 ~4s |
 | 本地 P0 / P1 / P2 / 单测 | ✅ | P0 dry-run；P1 61 annotations；P2 7 leads；相关 pytest 全绿 |
 | **Mac Studio 并置部署（§5）** | ✅ 已完成 | 本机 Docker：`crawler-launcher_default`、agent-db/api/web 运行中；端口 3000/5180/55432/8000/8787 |
 | **Cloudflare Tunnel（§8）** | ✅ 已上线 | `leadshunter-mac-studio`（`0b4cdcbb-…`）→ `127.0.0.1:8080` edge nginx；DNS 已指向正确 tunnel |
 | Agent 公网 Web 构建 | ✅ | `VITE_BASE=/agent/` + `VITE_AGENT_API_BASE=/agent-api`；镜像 `lh-evaluation-agent-web:public` |
 | 生产分阶段 P0→P1→P2（§6） | ✅ 本机已验证 | P1 61 annotations；P2 7 leads |
-| Agent launchd 定时评分（§5 Step6） | ✅ 已启用 | `com.lh-evaluation-agent.run-once` 每 30min；`install-launchagent-macos.sh` |
+| Agent launchd 定时评分（§5 Step6） | ✅ 已启用 | `com.lh-evaluation-agent.run-once` 每 2h（兜底）；`install-launchagent-macos.sh` |
 | 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权 + 端口改 `127.0.0.1` + postgres `55432` 收敛 |
 
 > ⚠️ 口径提醒：Agent 使用独立 `agent-db` 容器。Agent 通过 docker 内网 `http://leadshunter-server:3000/api` 写回 leadsHunter。
@@ -541,7 +568,7 @@ ingress:
 - [x] §6 本机：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
 - [x] §8：Cloudflare Tunnel + `controlpanel-leadshunter-mac-studio.41box.com` DNS（绑定 `leadshunter-mac-studio` tunnel）
 - [x] §8：agent-web 公网构建（`VITE_BASE=/agent/`）— `scripts/rebuild-agent-web-public.sh`
-- [x] §5 Step6：Agent launchd（`run-once --write-annotations --write-leads`，每 30min）
+- [x] §5 Step6：Agent launchd（`run-once --write-annotations --write-leads`，每 2h 兜底）
 - [x] §8：Tunnel LaunchAgent 守护（`deploy/cloudflared/install-launchagents.sh`）
 - [ ] 🔴 安全硬项：token 升级 + 端口 `127.0.0.1` + 收敛 `55432`
 - [ ] 凭证交接：`API_AUTH_TOKEN`、`DEEPSEEK_API_KEY`（仅 `.env.local`，禁入库）

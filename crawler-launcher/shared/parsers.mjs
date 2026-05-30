@@ -8,7 +8,7 @@ import { normalizeDouyinAccount, normalizeDouyinSearchAccount, normalizeXhsAccou
 import {
   maybeUpsertAccount, upsertContent, upsertComment, upsertTopic, upsertContentTopic,
   upsertMediaAsset, upsertRawItem, markRawNormalized, getOrCreateContentPlaceholder,
-  upsertSearchQuery, upsertPipelineBatch, ensureLlmJobs, recordImportError,
+  upsertSearchQuery, upsertPipelineBatch, ensureLlmJobs, recordImportError, getAccountId,
 } from './upserts.mjs';
 
 // ============================================================

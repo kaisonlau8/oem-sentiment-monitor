@@ -3,6 +3,8 @@
  * 封装 17 个端点 + 速率控制 + 重试 + 缓存 + 分页
  */
 
+import { resolveDouyinSecUid as resolveDouyinSecUidImpl } from './douyin-account-resolver.mjs';
+
 const BASE_URL = process.env.TIKHUB_BASE_URL || 'https://api.tikhub.io';
 
 // ============================================================
@@ -311,6 +313,11 @@ export class TikHubClient {
       searchId = this._extractSearchId(endpoint, result.body) ?? searchId;
       page++;
     }
+  }
+
+  /** 抖音号 / unique_id / 主页链接 → sec_uid */
+  async resolveDouyinSecUid(rawId, options = {}) {
+    return resolveDouyinSecUidImpl(this, rawId, { ...options, signal: this.signal });
   }
 
   // ---- 编排：抖音竞品监控 ----

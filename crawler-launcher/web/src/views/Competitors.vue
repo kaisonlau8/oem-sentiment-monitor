@@ -60,7 +60,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="账号ID">
-          <el-input v-model="form.platform_account_id" :disabled="!!editingId" placeholder="抖音 sec_uid 或小红书 user_id" />
+          <el-input v-model="form.platform_account_id" :disabled="!!editingId" placeholder="抖音号 / sec_uid / 主页链接，或小红书 user_id" />
         </el-form-item>
         <el-form-item label="昵称">
           <el-input v-model="form.nickname" placeholder="账号昵称（选填）" />
@@ -90,7 +90,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="账号列表">
-          <el-input v-model="importForm.text" type="textarea" :rows="8" placeholder="每行一个账号ID&#10;格式：账号ID 昵称(可选)&#10;例：&#10;MS4wLjABAAAA 武汉某某车行&#10;5f8a9b7c6d4e3f2a1b0c" />
+          <el-input v-model="importForm.text" type="textarea" :rows="8" placeholder="每行一个账号ID&#10;格式：账号ID 昵称(可选)&#10;例：&#10;22006317586 正熙国际&#10;MS4wLjABAAAA... 武汉某某车行" />
         </el-form-item>
         <el-form-item label="分组">
           <el-select v-model="importForm.group_name" style="width: 100%" clearable filterable allow-create placeholder="选择或输入分组">
@@ -111,7 +111,7 @@ import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   fetchCompetitors, createCompetitor, updateCompetitor, deleteCompetitor,
-  importCompetitors, fetchCompetitorGroups, createTask,
+  importCompetitors, fetchCompetitorGroups, crawlRun,
 } from '../api';
 
 const competitors = ref<any[]>([]);
@@ -223,11 +223,19 @@ async function doImport() {
 }
 
 async function createMonitorTask(row: any) {
-  await createTask({
-    task_type: 'competitor_monitor',
-    params: { platform: row.platform, competitor_ids: [row.platform_account_id] },
-  });
-  ElMessage.success('监控任务已创建');
+  try {
+    await crawlRun({
+      task_type: 'competitor_monitor',
+      params: { platform: row.platform, competitor_ids: [row.platform_account_id] },
+    });
+    ElMessage.success('监控任务已创建并启动');
+  } catch (e: any) {
+    if (e.response?.status === 409) {
+      ElMessage.warning('并发任务已满（最多 3 个），请稍后再试');
+    } else {
+      throw e;
+    }
+  }
 }
 
 onMounted(() => {

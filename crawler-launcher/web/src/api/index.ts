@@ -69,7 +69,11 @@ export const fetchAccounts = (params?: Record<string, string>) => api.get('/acco
 export const fetchContents = (params?: Record<string, string>) => api.get('/contents', { params });
 export const fetchComments = (params?: Record<string, string>) => api.get('/comments', { params });
 export const fetchLeads = (params?: Record<string, string>) => api.get('/leads', { params });
+export const backfillLeadsFromScores = () => api.post('/leads/backfill-from-scores');
 export const fetchLead = (id: string) => api.get(`/leads/${id}`);
+
+// ---- 评分标注 ----
+export const fetchAnnotations = (params?: Record<string, string>) => api.get('/annotations', { params });
 
 // ---- 统计 ----
 export const fetchOverview = () => api.get('/stats/overview');
