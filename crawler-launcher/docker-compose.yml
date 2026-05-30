@@ -44,7 +44,7 @@ services:
     container_name: leadshunter-web
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "5180:80"
     depends_on:
       - server
 
