@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { RateLimiter, ENDPOINTS, getSharedRateLimiter, setSharedRpm, resetSharedRateLimiter } from '../shared/tikhub-api.mjs';
 import { executeDeepCrawl } from '../server/services/task-engine.mjs';
 import { isDouyinSecUid, normalizeDouyinAccountInput } from '../shared/douyin-account-resolver.mjs';
+import { douyinUserFromPipelineComment, normalizeDouyinAccount } from '../shared/normalizers.mjs';
+import { normalizePlatform } from '../shared/utils.mjs';
 
 test('RateLimiter.setRpm 钳制到 [1,100]', () => {
   const l = new RateLimiter(30);
@@ -66,6 +68,34 @@ test('normalizeDouyinAccountInput 提取链接与 @ 前缀', () => {
   );
   assert.equal(normalizeDouyinAccountInput('@22006317586'), '22006317586');
   assert.equal(normalizeDouyinAccountInput(' 22006317586 '), '22006317586');
+});
+
+test('douyinUserFromPipelineComment 保留抖音号字段', () => {
+  const user = douyinUserFromPipelineComment({
+    commenter_nickname: '鸿升祥和，全国帮提车！',
+    user_sec_uid: 'MS4wLjABAAAAutIvAcY4yUP-X5-GXJ4mgvIUw-qPZ1TmpgP4S3WFZmBXeNzx-U8wEUEEDOWIXJTG',
+    user_unique_id: 'hongsx888',
+    user_short_id: '12345678',
+    user_uid: '999',
+  });
+  const account = normalizeDouyinAccount(user);
+  assert.equal(account.handle, 'hongsx888');
+  assert.equal(account.platformAccountId, 'MS4wLjABAAAAutIvAcY4yUP-X5-GXJ4mgvIUw-qPZ1TmpgP4S3WFZmBXeNzx-U8wEUEEDOWIXJTG');
+});
+
+test('formatIpLocation 去掉 IP属地 前缀', async () => {
+  const { formatIpLocation, resolveLeadCity } = await import('../shared/utils.mjs');
+  assert.equal(formatIpLocation('IP属地：山东'), '山东');
+  assert.equal(formatIpLocation('IP属地:北京'), '北京');
+  assert.equal(formatIpLocation('广东'), '广东');
+  assert.equal(resolveLeadCity({ commenterIpLocation: 'IP属地：黑龙江' }), '黑龙江');
+});
+
+test('normalizePlatform 统一 xhs → xiaohongshu', () => {
+  assert.equal(normalizePlatform('xhs'), 'xiaohongshu');
+  assert.equal(normalizePlatform('xiaohongshu'), 'xiaohongshu');
+  assert.equal(normalizePlatform('douyin'), 'douyin');
+  assert.equal(normalizePlatform('dy'), 'douyin');
 });
 
 test('buildTaskPipeline 展示爬取与 Agent 阶段', async () => {

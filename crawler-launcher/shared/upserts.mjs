@@ -3,19 +3,20 @@
  * 接收 pg Client（支持事务），所有函数在有事务的 client 上操作
  */
 
-import { s, n, bool, toTs, jsonb, sha256, firstUrl, firstNestedStreamUrl } from './utils.mjs';
+import { s, n, bool, toTs, jsonb, sha256, firstUrl, firstNestedStreamUrl, normalizePlatform } from './utils.mjs';
 
 // ---- 账号 ----
 
 export async function maybeUpsertAccount(client, account, counters) {
   if (!account?.platformAccountId) return null;
+  const platform = normalizePlatform(account.platform);
   const row = await one(client,
     `insert into accounts
       (platform, platform_account_id, alternate_platform_id, handle, nickname, avatar_url, bio, city, province, ip_location, verified, verification_text, follower_count, following_count, content_count, total_liked_count, profile_url, raw_profile)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
      on conflict (platform, platform_account_id) do update set
       alternate_platform_id = coalesce(excluded.alternate_platform_id, accounts.alternate_platform_id),
-      handle = coalesce(excluded.handle, accounts.handle),
+      handle = coalesce(nullif(trim(excluded.handle), ''), nullif(trim(accounts.handle), '')),
       nickname = coalesce(excluded.nickname, accounts.nickname),
       avatar_url = coalesce(excluded.avatar_url, accounts.avatar_url),
       bio = coalesce(excluded.bio, accounts.bio),
@@ -29,10 +30,10 @@ export async function maybeUpsertAccount(client, account, counters) {
       content_count = coalesce(excluded.content_count, accounts.content_count),
       total_liked_count = coalesce(excluded.total_liked_count, accounts.total_liked_count),
       profile_url = coalesce(excluded.profile_url, accounts.profile_url),
-      raw_profile = coalesce(excluded.raw_profile, accounts.raw_profile),
+      raw_profile = coalesce(accounts.raw_profile, '{}'::jsonb) || coalesce(excluded.raw_profile, '{}'::jsonb),
       last_seen_at = now()
      returning id`,
-    [account.platform, account.platformAccountId, account.alternatePlatformId, account.handle, account.nickname, account.avatarUrl, account.bio, account.city, account.province, account.ipLocation, account.verified, account.verificationText, account.followerCount, account.followingCount, account.contentCount, account.totalLikedCount, account.profileUrl, jsonb(account.rawProfile)],
+    [platform, account.platformAccountId, account.alternatePlatformId, account.handle, account.nickname, account.avatarUrl, account.bio, account.city, account.province, account.ipLocation, account.verified, account.verificationText, account.followerCount, account.followingCount, account.contentCount, account.totalLikedCount, account.profileUrl, jsonb(account.rawProfile)],
   );
   if (counters) counters.accounts += 1;
   return row.id;
@@ -42,6 +43,7 @@ export async function maybeUpsertAccount(client, account, counters) {
 
 export async function upsertContent(client, input, counters) {
   if (!input.platformContentId) return null;
+  const platform = normalizePlatform(input.platform);
   const row = await one(client,
     `insert into contents
       (platform, platform_content_id, content_type, author_account_id, title, body, canonical_url, published_at, city, metrics, source_keyword, xsec_token, raw_item_id, raw_latest)
@@ -49,19 +51,25 @@ export async function upsertContent(client, input, counters) {
      on conflict (platform, platform_content_id) do update set
       content_type = coalesce(excluded.content_type, contents.content_type),
       author_account_id = coalesce(excluded.author_account_id, contents.author_account_id),
-      title = coalesce(excluded.title, contents.title),
-      body = coalesce(excluded.body, contents.body),
-      canonical_url = coalesce(excluded.canonical_url, contents.canonical_url),
+      title = coalesce(nullif(trim(excluded.title), ''), contents.title),
+      body = coalesce(nullif(trim(excluded.body), ''), contents.body),
+      canonical_url = coalesce(nullif(trim(excluded.canonical_url), ''), contents.canonical_url),
       published_at = coalesce(excluded.published_at, contents.published_at),
       city = coalesce(excluded.city, contents.city),
       metrics = case when excluded.metrics = '{}'::jsonb then contents.metrics else excluded.metrics end,
       source_keyword = coalesce(contents.source_keyword, excluded.source_keyword),
       xsec_token = coalesce(excluded.xsec_token, contents.xsec_token),
       raw_item_id = coalesce(excluded.raw_item_id, contents.raw_item_id),
-      raw_latest = coalesce(excluded.raw_latest, contents.raw_latest),
+      raw_latest = case
+        when excluded.raw_latest is not null and not (excluded.raw_latest @> '{"placeholder": true}')
+          then excluded.raw_latest
+        when (contents.raw_latest @> '{"placeholder": true}') and excluded.raw_latest is not null
+          then excluded.raw_latest
+        else coalesce(excluded.raw_latest, contents.raw_latest)
+      end,
       last_seen_at = now()
      returning id`,
-    [input.platform, input.platformContentId, input.contentType, input.authorAccountId, input.title, input.body, input.canonicalUrl, input.publishedAt, input.city, jsonb(input.metrics || {}), input.sourceKeyword, input.xsecToken, input.rawItemId, jsonb(input.rawLatest)],
+    [platform, input.platformContentId, input.contentType, input.authorAccountId, input.title, input.body, input.canonicalUrl, input.publishedAt, input.city, jsonb(input.metrics || {}), input.sourceKeyword, input.xsecToken, input.rawItemId, jsonb(input.rawLatest)],
   );
   if (counters) counters.contents += 1;
   return row.id;
@@ -71,6 +79,7 @@ export async function upsertContent(client, input, counters) {
 
 export async function upsertComment(client, input, counters) {
   if (!input.platformCommentId) return null;
+  const platform = normalizePlatform(input.platform);
   const row = await one(client,
     `insert into comments
       (platform, platform_comment_id, content_id, parent_comment_id, author_account_id, comment_type, body, like_count, reply_count, published_at, raw_item_id, raw_latest)
@@ -88,7 +97,7 @@ export async function upsertComment(client, input, counters) {
       raw_latest = coalesce(excluded.raw_latest, comments.raw_latest),
       last_seen_at = now()
      returning id`,
-    [input.platform, input.platformCommentId, input.contentId, input.parentCommentId, input.authorAccountId, input.commentType || 'comment', input.body, input.likeCount, input.replyCount, input.publishedAt, input.rawItemId, jsonb(input.rawLatest)],
+    [platform, input.platformCommentId, input.contentId, input.parentCommentId, input.authorAccountId, input.commentType || 'comment', input.body, input.likeCount, input.replyCount, input.publishedAt, input.rawItemId, jsonb(input.rawLatest)],
   );
   if (counters) counters.comments += 1;
   return row.id;
@@ -242,9 +251,13 @@ export async function markRawNormalized(client, rawItemId, table, id) {
 
 export async function getOrCreateContentPlaceholder(client, platform, platformContentId, contentType, counters) {
   if (!platformContentId) return null;
-  const existing = await oneOrNull(client, `select id from contents where platform = $1 and platform_content_id = $2`, [platform, platformContentId]);
+  const normalized = normalizePlatform(platform);
+  const existing = await oneOrNull(client,
+    `select id from contents where platform_content_id = $1 and platform in ($2, 'xhs')`,
+    [platformContentId, normalized],
+  );
   if (existing) return existing.id;
-  return upsertContent(client, { platform, platformContentId, contentType, metrics: {}, rawLatest: { placeholder: true, platform_content_id: platformContentId } }, counters);
+  return upsertContent(client, { platform: normalized, platformContentId, contentType, metrics: {}, rawLatest: { placeholder: true, platform_content_id: platformContentId } }, counters);
 }
 
 export async function getContentId(client, platform, platformContentId) {
@@ -261,7 +274,11 @@ export async function getCommentId(client, platform, platformCommentId) {
 
 export async function getAccountId(client, platform, platformAccountId) {
   if (!platformAccountId) return null;
-  const row = await oneOrNull(client, `select id from accounts where platform = $1 and platform_account_id = $2`, [platform, platformAccountId]);
+  const normalized = normalizePlatform(platform);
+  const row = await oneOrNull(client,
+    `select id from accounts where platform_account_id = $1 and platform in ($2, 'xhs')`,
+    [platformAccountId, normalized],
+  );
   return row?.id || null;
 }
 

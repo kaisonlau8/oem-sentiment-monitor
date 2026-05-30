@@ -13,7 +13,7 @@
     <!-- 筛选 -->
     <el-form :inline="true" style="margin-bottom: 16px">
       <el-form-item label="状态">
-        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 140px" @change="loadTasks()">
+        <el-select v-model="filters.status" placeholder="全部" clearable style="width: 140px" @change="resetAndLoad">
           <el-option label="待执行" value="pending" />
           <el-option label="运行中" value="running" />
           <el-option label="已完成" value="completed" />
@@ -23,7 +23,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="类型">
-        <el-select v-model="filters.task_type" placeholder="全部" clearable style="width: 140px" @change="loadTasks()">
+        <el-select v-model="filters.task_type" placeholder="全部" clearable style="width: 140px" @change="resetAndLoad">
           <el-option label="关键词搜索" value="keyword_search" />
           <el-option label="竞品监控" value="competitor_monitor" />
           <el-option label="深度抓取" value="deep_crawl" />
@@ -128,11 +128,15 @@
     </el-drawer>
 
     <el-pagination
-      v-if="total > 20"
+      v-if="total > 0"
       style="margin-top: 16px; justify-content: center"
+      v-model:current-page="page"
       :total="total"
-      :page-size="20"
-      @current-change="(p: number) => { filters.offset = String((p - 1) * 20); loadTasks() }"
+      :page-size="pageSize"
+      :page-sizes="[20, 50, 100]"
+      layout="total, sizes, prev, pager, next, jumper"
+      @size-change="onPageSizeChange"
+      @current-change="() => loadTasks()"
     />
 
     <!-- 创建任务弹窗 -->
@@ -210,6 +214,8 @@ const tasks = ref<any[]>([]);
 const loading = ref(false);
 const silentRefresh = ref(false);
 const total = ref(0);
+const page = ref(1);
+const pageSize = ref(20);
 const filters = ref<Record<string, string>>({});
 const showCreateDialog = ref(false);
 const creating = ref(false);
@@ -272,11 +278,31 @@ function formatTime(ts: string) {
   return new Date(ts).toLocaleString('zh-CN');
 }
 
+function buildTaskParams() {
+  const params: Record<string, string> = {
+    limit: String(pageSize.value),
+    offset: String((page.value - 1) * pageSize.value),
+  };
+  if (filters.value.status) params.status = filters.value.status;
+  if (filters.value.task_type) params.task_type = filters.value.task_type;
+  return params;
+}
+
+function resetAndLoad() {
+  page.value = 1;
+  loadTasks();
+}
+
+function onPageSizeChange() {
+  page.value = 1;
+  loadTasks();
+}
+
 async function loadTasks(silent = false) {
   silentRefresh.value = silent;
   if (!silent) loading.value = true;
   try {
-    const res = await fetchTasks(filters.value);
+    const res = await fetchTasks(buildTaskParams());
     tasks.value = res.data.rows || [];
     total.value = res.data.total || 0;
   } finally {

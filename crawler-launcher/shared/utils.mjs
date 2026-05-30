@@ -52,6 +52,50 @@ export function sha256(value) {
   return createHash('sha256').update(String(value)).digest('hex');
 }
 
+/** 统一平台取值：xhs → xiaohongshu */
+export function normalizePlatform(platform) {
+  const p = String(platform || '').trim().toLowerCase();
+  if (p === 'xhs' || p === 'xiaohongshu') return 'xiaohongshu';
+  if (p === 'dy' || p === 'douyin') return 'douyin';
+  return p || 'unknown';
+}
+
+/** API 筛选小红书时兼容历史 xhs 数据 */
+export function platformFilterSql(column, platform, idx) {
+  if (platform === 'xiaohongshu') {
+    return {
+      sql: `${column} in ($${idx}, $${idx + 1})`,
+      values: ['xiaohongshu', 'xhs'],
+      nextIdx: idx + 2,
+    };
+  }
+  return { sql: `${column} = $${idx}`, values: [platform], nextIdx: idx + 1 };
+}
+
+/** 去掉抖音 API 返回的「IP属地：」前缀，仅保留地区名 */
+export function formatIpLocation(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const text = String(value).trim();
+  const match = text.match(/^IP属地[：:]\s*(.+)$/);
+  return match ? match[1].trim() : text;
+}
+
+/** 线索/评分展示用城市：列值 → Agent → 帖子 → 评论者 IP 属地 */
+export function resolveLeadCity({
+  city,
+  scoreCity,
+  ruleDetectedCity,
+  contentCity,
+  commenterIpLocation,
+} = {}) {
+  for (const candidate of [city, scoreCity, ruleDetectedCity, contentCity, formatIpLocation(commenterIpLocation)]) {
+    if (candidate === null || candidate === undefined) continue;
+    const text = String(candidate).trim();
+    if (text) return text;
+  }
+  return null;
+}
+
 export function truncateTitle(text) {
   if (!text) return null;
   return String(text).slice(0, 120);

@@ -9,7 +9,7 @@
  */
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
-import { jsonb, toTs } from '../../shared/utils.mjs';
+import { jsonb, toTs, resolveLeadCity } from '../../shared/utils.mjs';
 
 const JOB_STATUSES = ['pending', 'running', 'done', 'failed', 'skipped'];
 
@@ -91,19 +91,25 @@ export default async function intelligenceRoutes(fastify) {
     const conditions = [];
     const values = [];
     let idx = 1;
-    if (subject_table) { conditions.push(`subject_table = $${idx++}`); values.push(subject_table); }
-    if (subject_id) { conditions.push(`subject_id = $${idx++}`); values.push(subject_id); }
-    if (task_type) { conditions.push(`task_type = $${idx++}`); values.push(task_type); }
-    if (model) { conditions.push(`model = $${idx++}`); values.push(model); }
-    if (prompt_version) { conditions.push(`prompt_version = $${idx++}`); values.push(prompt_version); }
+    if (subject_table) { conditions.push(`la.subject_table = $${idx++}`); values.push(subject_table); }
+    if (subject_id) { conditions.push(`la.subject_id = $${idx++}`); values.push(subject_id); }
+    if (task_type) { conditions.push(`la.task_type = $${idx++}`); values.push(task_type); }
+    if (model) { conditions.push(`la.model = $${idx++}`); values.push(model); }
+    if (prompt_version) { conditions.push(`la.prompt_version = $${idx++}`); values.push(prompt_version); }
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const limitVal = Math.min(parseInt(limit, 10), 100);
     const offsetVal = parseInt(offset, 10);
     const rows = await query(
-      `select * from llm_annotations ${where} order by created_at desc limit $${idx++} offset $${idx++}`,
+      `select la.*, a.ip_location as commenter_ip_location, ct.city as content_city
+       from llm_annotations la
+       left join comments c on la.subject_table = 'comments' and c.id = la.subject_id
+       left join accounts a on a.id = c.author_account_id
+       left join contents ct on ct.id = c.content_id
+       ${where}
+       order by la.created_at desc limit $${idx++} offset $${idx++}`,
       [...values, limitVal, offsetVal],
     );
-    const countRow = await query(`select count(*)::int as total from llm_annotations ${where}`, values);
+    const countRow = await query(`select count(*)::int as total from llm_annotations la ${where}`, values);
     return { rows, total: countRow[0]?.total ?? 0 };
   });
 }

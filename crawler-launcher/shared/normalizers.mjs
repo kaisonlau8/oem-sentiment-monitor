@@ -3,7 +3,7 @@
  * 将不同平台、不同端点的账号数据映射为统一结构
  */
 
-import { s, n, bool, firstUrl } from './utils.mjs';
+import { s, n, bool, firstUrl, formatIpLocation } from './utils.mjs';
 
 export function normalizeDouyinAccount(user) {
   if (!user) return null;
@@ -19,7 +19,7 @@ export function normalizeDouyinAccount(user) {
     bio: user.signature || null,
     city: user.city || user.location_city || null,
     province: user.province || null,
-    ipLocation: user.ip_location || null,
+    ipLocation: formatIpLocation(user.ip_location) || null,
     verified: bool(user.verified ?? user.is_verified ?? user.enterprise_verify_reason),
     verificationText: user.enterprise_verify_reason || user.custom_verify || user.authentication_info?.enterprise_verify_reason || null,
     followerCount: n(user.follower_count ?? user.fans_cnt ?? user.follow_info?.follower_count),
@@ -43,6 +43,23 @@ export function normalizeDouyinSearchAccount(user) {
   });
 }
 
+/** 竞品 pipeline 评论条目 → TikHub user 形字段（兼容旧数据仅 sec_uid+nickname） */
+export function douyinUserFromPipelineComment(comment) {
+  if (!comment) return null;
+  if (comment.user && typeof comment.user === 'object') {
+    return comment.user;
+  }
+  const secUid = comment.user_sec_uid || comment.sec_uid;
+  if (!secUid) return null;
+  return {
+    sec_uid: secUid,
+    nickname: comment.commenter_nickname || comment.nickname,
+    unique_id: comment.user_unique_id || comment.unique_id,
+    short_id: comment.user_short_id || comment.short_id,
+    uid: comment.user_uid || comment.uid,
+  };
+}
+
 export function normalizeXhsAccount(user) {
   if (!user) return null;
   const platformAccountId = s(user.userid || user.user_id || user.id);
@@ -57,7 +74,7 @@ export function normalizeXhsAccount(user) {
     bio: user.desc || null,
     city: user.location || null,
     province: null,
-    ipLocation: user.ip_location || null,
+    ipLocation: formatIpLocation(user.ip_location) || null,
     verified: bool(user.red_official_verified || user.show_red_official_verify_icon),
     verificationText: user.red_official_full_name || user.red_official_verify_content || null,
     followerCount: n(user.fans),

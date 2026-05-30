@@ -3,8 +3,8 @@
  * 复用自 tikhub_importer，适配 API 直通模式
  */
 
-import { get, s, n, bool, toTs, truncateTitle, firstUrl, firstNestedStreamUrl, parseJsonString, pickSearchContext, xhsNoteMetrics } from './utils.mjs';
-import { normalizeDouyinAccount, normalizeDouyinSearchAccount, normalizeXhsAccount } from './normalizers.mjs';
+import { get, s, n, bool, toTs, truncateTitle, firstUrl, firstNestedStreamUrl, parseJsonString, pickSearchContext, xhsNoteMetrics, normalizePlatform } from './utils.mjs';
+import { normalizeDouyinAccount, normalizeDouyinSearchAccount, normalizeXhsAccount, douyinUserFromPipelineComment } from './normalizers.mjs';
 import {
   maybeUpsertAccount, upsertContent, upsertComment, upsertTopic, upsertContentTopic,
   upsertMediaAsset, upsertRawItem, markRawNormalized, getOrCreateContentPlaceholder,
@@ -305,34 +305,90 @@ export async function parseXhsUserInfo(client, ctx, json, counters, llmOpts) {
 // ============================================================
 
 export async function parseCompetitorPipeline(client, ctx, json, platform, counters, llmOpts) {
+  const normalizedPlatform = normalizePlatform(platform);
   const profile = json.competitor_profile || json.simulation_meta;
-  const competitorAccountId = profile ? await getAccountId(client, platform, s(profile.sec_uid || profile.competitor_sec_uid || profile.competitor_user_id)) : null;
-  await upsertPipelineBatch(client, ctx, platform, competitorAccountId, json, counters);
+  const competitorAccountId = profile
+    ? await getAccountId(client, normalizedPlatform, s(profile.sec_uid || profile.competitor_sec_uid || profile.competitor_user_id || profile.userid))
+    : null;
+  await upsertPipelineBatch(client, ctx, normalizedPlatform, competitorAccountId, json, counters);
 
   const posts = json.scanned_posts || json.scanned_notes || [];
-  for (const post of posts) {
-    const contentId = await getOrCreateContentPlaceholder(client, platform, s(post.post_id || post.note_id), 'video', counters);
+  for (let i = 0; i < posts.length; i++) {
+    const post = posts[i];
+    if (normalizedPlatform === 'douyin') {
+      const awemeId = s(post.aweme_id || post.post_id);
+      if (!awemeId) continue;
+      await upsertDouyinAweme(client, ctx, post, i, false, counters, llmOpts);
+    } else {
+      const noteId = s(post.id || post.note_id);
+      if (!noteId) continue;
+      await upsertXhsNote(client, ctx, post, i, false, counters, llmOpts);
+    }
   }
 
   const allComments = json.all_comments_sample || [];
   for (const comment of allComments) {
-    const parentContentId = await getOrCreateContentPlaceholder(client, platform, s(comment.parent_post_id || comment.parent_note_id), 'video', counters);
-    const commenterAccount = platform === 'douyin'
-      ? normalizeDouyinAccount({ sec_uid: comment.user_sec_uid, nickname: comment.commenter_nickname })
-      : normalizeXhsAccount({ userid: comment.commenter_id, nickname: comment.commenter_nickname });
-    const commenterAccountId = await maybeUpsertAccount(client, commenterAccount, counters);
+    const parentId = s(comment.parent_post_id || comment.parent_note_id || comment.aweme_id || comment.note_id);
+    if (!parentId) continue;
 
-    const commentId = await upsertComment(client, {
-      platform, platformCommentId: s(comment.comment_id || comment.id),
-      contentId: parentContentId, authorAccountId: commenterAccountId,
-      commentType: 'comment', body: comment.text || comment.content || '',
-      publishedAt: toTs(comment.create_time || comment.time), rawLatest: comment,
-    }, counters);
-
-    await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);
+    if (normalizedPlatform === 'douyin') {
+      const contentId = await getOrCreateContentPlaceholder(client, normalizedPlatform, parentId, 'video', counters);
+      const douyinComment = pipelineToDouyinComment(comment);
+      if (!douyinComment?.cid) continue;
+      await upsertDouyinComment(client, ctx, douyinComment, contentId, parentId, 'comment', counters, llmOpts);
+    } else {
+      const contentId = await getOrCreateContentPlaceholder(client, normalizedPlatform, parentId, 'note', counters);
+      await upsertXhsPipelineComment(client, ctx, comment, contentId, parentId, counters, llmOpts);
+    }
   }
 
   // 线索由 LH_evaluation_agent 经 POST /api/leads 写入；这里不再从 pipeline 落库线索。
+}
+
+function pipelineToDouyinComment(comment) {
+  if (comment.cid && comment.user) return comment;
+  const user = douyinUserFromPipelineComment(comment);
+  const cid = s(comment.comment_id || comment.cid);
+  if (!cid) return null;
+  return {
+    cid,
+    text: comment.text || '',
+    create_time: comment.create_time,
+    digg_count: comment.digg_count,
+    user,
+  };
+}
+
+async function upsertXhsPipelineComment(client, ctx, comment, contentId, parentNoteId, counters, llmOpts) {
+  const xhsComment = (comment.id && (comment.content !== undefined || comment.user))
+    ? comment
+    : {
+      id: comment.comment_id || comment.id,
+      content: comment.content || comment.text || '',
+      time: comment.time,
+      like_count: comment.like_count,
+      user: comment.user || { userid: comment.commenter_id, nickname: comment.commenter_nickname },
+    };
+  if (!xhsComment.id) return;
+
+  const account = normalizeXhsAccount(xhsComment.user);
+  const accountId = await maybeUpsertAccount(client, account, counters);
+
+  const rawItemId = await upsertRawItem(client, ctx, {
+    platform: 'xiaohongshu', itemType: 'comment', externalId: s(xhsComment.id),
+    parentExternalId: parentNoteId, authorExternalId: account?.platformAccountId,
+    contentText: xhsComment.content, publishedAt: toTs(xhsComment.time), raw: xhsComment,
+  }, counters);
+
+  const commentId = await upsertComment(client, {
+    platform: 'xiaohongshu', platformCommentId: s(xhsComment.id), contentId,
+    authorAccountId: accountId, commentType: 'comment', body: xhsComment.content || '',
+    likeCount: n(xhsComment.like_count), publishedAt: toTs(xhsComment.time),
+    rawItemId, rawLatest: xhsComment,
+  }, counters);
+
+  await markRawNormalized(client, rawItemId, 'comments', commentId);
+  await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);
 }
 
 // ============================================================

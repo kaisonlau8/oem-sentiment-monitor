@@ -3,15 +3,37 @@
  */
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
-import { jsonb, toTs } from '../../shared/utils.mjs';
+import { jsonb, toTs, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
+import { backfillDouyinHandles } from '../services/account-handle-backfill.mjs';
+import { runAllDataRepairs } from '../services/data-repair.mjs';
+
+function applyPlatformFilter(conditions, values, idx, platform, column = 'platform') {
+  if (!platform) return idx;
+  const filter = platformFilterSql(column, platform, idx);
+  conditions.push(filter.sql);
+  values.push(...filter.values);
+  return filter.nextIdx;
+}
 
 function enrichLeadRow(row) {
   const raw = typeof row.raw === 'object' && row.raw ? row.raw : {};
+  const scoreResult = raw.score_result && typeof raw.score_result === 'object' ? raw.score_result : {};
   const rawNick = typeof raw.commenter_nickname === 'string' ? raw.commenter_nickname.trim() : '';
   const accountNick = typeof row.commenter_account_nickname === 'string' ? row.commenter_account_nickname.trim() : '';
   const commenter_nickname = rawNick || accountNick || null;
-  const { commenter_account_nickname: _drop, ...rest } = row;
-  return { ...rest, commenter_nickname };
+  const {
+    commenter_account_nickname: _dropNick,
+    commenter_ip_location: _dropIp,
+    content_city: _dropContentCity,
+    ...rest
+  } = row;
+  const city = resolveLeadCity({
+    city: row.city,
+    scoreCity: scoreResult.city,
+    contentCity: row.content_city,
+    commenterIpLocation: row.commenter_ip_location,
+  });
+  return { ...rest, commenter_nickname, city };
 }
 
 export default async function dataRoutes(fastify) {
@@ -22,16 +44,24 @@ export default async function dataRoutes(fastify) {
     const values = [];
     let idx = 1;
 
-    if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
-    if (keyword) { conditions.push(`(nickname ilike $${idx++} or handle ilike $${idx++})`); values.push(`%${keyword}%`, `%${keyword}%`); }
+    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform); }
+    if (keyword) {
+      conditions.push(`(nickname ilike $${idx} or handle ilike $${idx + 1} or platform_account_id ilike $${idx + 2})`);
+      values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
+      idx += 3;
+    }
 
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const limitVal = Math.min(parseInt(limit, 10), 100);
     const offsetVal = parseInt(offset, 10);
 
     const rows = await query(`select * from accounts ${where} order by last_seen_at desc limit $${idx++} offset $${idx++}`, [...values, limitVal, offsetVal]);
+    const formatted = rows.map((row) => ({
+      ...row,
+      ip_location: formatIpLocation(row.ip_location) ?? row.ip_location,
+    }));
     const countRow = await query(`select count(*)::int as total from accounts ${where}`, values);
-    return { rows, total: countRow[0]?.total ?? 0 };
+    return { rows: formatted, total: countRow[0]?.total ?? 0 };
   });
 
   // 内容列表
@@ -42,7 +72,7 @@ export default async function dataRoutes(fastify) {
     let idx = 1;
 
     if (id) { conditions.push(`id = $${idx++}`); values.push(id); }
-    if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
+    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform); }
     if (content_type) { conditions.push(`content_type = $${idx++}`); values.push(content_type); }
     if (keyword) { conditions.push(`(title ilike $${idx++} or body ilike $${idx++} or source_keyword ilike $${idx++})`); values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`); }
 
@@ -62,59 +92,98 @@ export default async function dataRoutes(fastify) {
   //   first_seen_since  只看 first_seen_at 晚于该时间的评论（爬虫新入库，与 published_at 无关）
   //   has_lead          'false' = 只看尚未生成线索的评论；'true' = 只看已生成的
   fastify.get('/api/comments', async (req) => {
-    const { platform, content_id, since, first_seen_since, has_lead, limit = '20', offset = '0' } = req.query;
+    const { platform, content_id, since, first_seen_since, has_lead, keyword, limit = '20', offset = '0' } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
 
-    if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
-    if (content_id) { conditions.push(`content_id = $${idx++}`); values.push(content_id); }
-    if (since) { conditions.push(`published_at >= $${idx++}`); values.push(toTs(since)); }
-    if (first_seen_since) { conditions.push(`first_seen_at >= $${idx++}`); values.push(toTs(first_seen_since)); }
-    if (has_lead === 'false') { conditions.push(`not exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
-    if (has_lead === 'true') { conditions.push(`exists (select 1 from leads l where l.source_comment_id = comments.id)`); }
-
-    const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-    const limitVal = Math.min(parseInt(limit, 10), 100);
-    const offsetVal = parseInt(offset, 10);
-
-    const rows = await query(`select * from comments ${where} order by last_seen_at desc limit $${idx++} offset $${idx++}`, [...values, limitVal, offsetVal]);
-    const countRow = await query(`select count(*)::int as total from comments ${where}`, values);
-    return { rows, total: countRow[0]?.total ?? 0 };
-  });
-
-  // 线索列表
-  fastify.get('/api/leads', async (req) => {
-    const { platform, intent_level, limit = '20', offset = '0' } = req.query;
-    const conditions = [];
-    const values = [];
-    let idx = 1;
-
-    if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
-    if (intent_level) { conditions.push(`intent_level = $${idx++}`); values.push(intent_level); }
+    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform, 'c.platform'); }
+    if (content_id) { conditions.push(`c.content_id = $${idx++}`); values.push(content_id); }
+    if (since) { conditions.push(`c.published_at >= $${idx++}`); values.push(toTs(since)); }
+    if (first_seen_since) { conditions.push(`c.first_seen_at >= $${idx++}`); values.push(toTs(first_seen_since)); }
+    if (keyword) {
+      conditions.push(`(c.body ilike $${idx} or a.nickname ilike $${idx + 1})`);
+      values.push(`%${keyword}%`, `%${keyword}%`);
+      idx += 2;
+    }
+    if (has_lead === 'false') { conditions.push(`not exists (select 1 from leads l where l.source_comment_id = c.id)`); }
+    if (has_lead === 'true') { conditions.push(`exists (select 1 from leads l where l.source_comment_id = c.id)`); }
 
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const limitVal = Math.min(parseInt(limit, 10), 100);
     const offsetVal = parseInt(offset, 10);
 
     const rows = await query(
-      `select l.*, a.nickname as commenter_account_nickname
+      `select c.*, a.nickname as author_nickname
+       from comments c
+       left join accounts a on a.id = c.author_account_id
+       ${where}
+       order by c.last_seen_at desc limit $${idx++} offset $${idx++}`,
+      [...values, limitVal, offsetVal],
+    );
+    const countRow = await query(
+      `select count(*)::int as total
+       from comments c
+       left join accounts a on a.id = c.author_account_id
+       ${where}`,
+      values,
+    );
+    return { rows, total: countRow[0]?.total ?? 0 };
+  });
+
+  // 线索列表
+  fastify.get('/api/leads', async (req) => {
+    const { platform, intent_level, keyword, limit = '20', offset = '0' } = req.query;
+    const conditions = [];
+    const values = [];
+    let idx = 1;
+
+    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform, 'l.platform'); }
+    if (intent_level) { conditions.push(`l.intent_level = $${idx++}`); values.push(intent_level); }
+    if (keyword) {
+      conditions.push(`(
+        l.judgement ilike $${idx}
+        or l.raw->>'comment_text' ilike $${idx + 1}
+        or l.raw->>'commenter_nickname' ilike $${idx + 2}
+        or a.nickname ilike $${idx + 3}
+      )`);
+      values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
+      idx += 4;
+    }
+
+    const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
+    const limitVal = Math.min(parseInt(limit, 10), 100);
+    const offsetVal = parseInt(offset, 10);
+
+    const rows = await query(
+      `select l.*, a.nickname as commenter_account_nickname, a.ip_location as commenter_ip_location,
+              ct.city as content_city
        from leads l
        left join accounts a on a.id = l.commenter_account_id
-       ${where.replace(/\bleads\b/g, 'l')}
+       left join contents ct on ct.id = l.source_content_id
+       ${where}
        order by l.created_at desc limit $${idx++} offset $${idx++}`,
       [...values, limitVal, offsetVal],
     );
-    const countRow = await query(`select count(*)::int as total from leads l ${where.replace(/\bleads\b/g, 'l')}`, values);
+    const countRow = await query(
+      `select count(*)::int as total
+       from leads l
+       left join accounts a on a.id = l.commenter_account_id
+       left join contents ct on ct.id = l.source_content_id
+       ${where}`,
+      values,
+    );
     return { rows: rows.map(enrichLeadRow), total: countRow[0]?.total ?? 0 };
   });
 
   // 线索详情
   fastify.get('/api/leads/:id', async (req) => {
     const rows = await query(
-      `select l.*, a.nickname as commenter_account_nickname
+      `select l.*, a.nickname as commenter_account_nickname, a.ip_location as commenter_ip_location,
+              ct.city as content_city
        from leads l
        left join accounts a on a.id = l.commenter_account_id
+       left join contents ct on ct.id = l.source_content_id
        where l.id = $1`,
       [req.params.id],
     );
@@ -290,5 +359,17 @@ export default async function dataRoutes(fastify) {
       returning l.id
     `);
     return { ok: true, updated: updated.length };
+  });
+
+  // 补全抖音 handle：先 comments 已有字段，再 TikHub 用户主页（limit 默认 50，可多次调用）
+  fastify.post('/api/accounts/backfill-douyin-handles', async (req) => {
+    const tikhubLimit = Math.min(parseInt(req.body?.tikhub_limit ?? '50', 10) || 50, 200);
+    return backfillDouyinHandles({ tikhubLimit });
+  });
+
+  // 历史数据修复：platform 统一、pipeline 重解析、profile/raw_items/leads 补全
+  fastify.post('/api/data/repair-all', async (req) => {
+    const tikhubLimit = Math.min(parseInt(req.body?.tikhub_limit ?? '50', 10) || 50, 200);
+    return runAllDataRepairs({ tikhubLimit });
   });
 }

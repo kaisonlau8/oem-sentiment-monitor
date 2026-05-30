@@ -9,6 +9,7 @@ import { createCrawlRun, upsertCrawlFile, recordImportError } from '../../shared
 import * as parsers from '../../shared/parsers.mjs';
 import { sha256 } from '../../shared/utils.mjs';
 import { triggerAgentEvaluation } from './agent-trigger.mjs';
+import { enrichDouyinProfilesForSecUids, enrichXhsProfilesForUserIds } from './account-handle-backfill.mjs';
 
 const MAX_CONCURRENT_TASKS = 3;
 
@@ -270,6 +271,10 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           text: c.text,
           commenter_nickname: c.user?.nickname,
           user_sec_uid: c.user?.sec_uid,
+          user_unique_id: c.user?.unique_id,
+          user_short_id: c.user?.short_id,
+          user_uid: c.user?.uid,
+          user: c.user,
           create_time: c.create_time,
           digg_count: c.digg_count,
         })),
@@ -288,6 +293,14 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       try {
         await parsers.parseCompetitorPipeline(dbClient, ctx, pipelineJson, 'douyin', counters, llmOpts);
         await dbClient.query('COMMIT');
+
+        const commenterSecUids = [
+          secUid,
+          ...result.comments.map((c) => c.user?.sec_uid).filter(Boolean),
+        ];
+        const profileEnrich = await enrichDouyinProfilesForSecUids(commenterSecUids, { tikhub });
+        counters.profileEnriched = profileEnrich.updated ?? 0;
+        counters.profileEnrichFailed = profileEnrich.failed ?? 0;
       } catch (e) {
         await dbClient.query('ROLLBACK');
         await recordImportError(dbClient, crawlFileId, null, 'pipeline', 'parse_error', e.message, { platform: 'douyin', competitor_id: secUid, input: resolved.input });
@@ -311,6 +324,7 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           content: c.content,
           commenter_nickname: c.user?.nickname,
           commenter_id: c.user?.userid,
+          user: c.user,
           time: c.time,
           like_count: c.like_count,
         })),
@@ -328,6 +342,14 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       try {
         await parsers.parseCompetitorPipeline(dbClient, ctx, pipelineJson, 'xiaohongshu', counters, llmOpts);
         await dbClient.query('COMMIT');
+
+        const commenterUserIds = [
+          id,
+          ...result.comments.map((c) => c.user?.userid || c.user?.user_id).filter(Boolean),
+        ];
+        const profileEnrich = await enrichXhsProfilesForUserIds(commenterUserIds, { tikhub });
+        counters.profileEnriched = profileEnrich.updated ?? 0;
+        counters.profileEnrichFailed = profileEnrich.failed ?? 0;
       } catch (e) {
         await dbClient.query('ROLLBACK');
         await recordImportError(dbClient, crawlFileId, null, 'pipeline', 'parse_error', e.message, { platform: 'xiaohongshu', competitor_id: id });

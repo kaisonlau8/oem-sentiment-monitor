@@ -68,7 +68,9 @@
         <el-table-column label="摘要" min-width="180">
           <template #default="{ row }">{{ (row.raw?.lead_summary || '').substring(0, 60) }}</template>
         </el-table-column>
-        <el-table-column prop="city" label="城市" width="80" />
+        <el-table-column label="城市" width="80">
+          <template #default="{ row }">{{ row.city || '-' }}</template>
+        </el-table-column>
         <el-table-column prop="platform" label="平台" width="80">
           <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
         </el-table-column>
