@@ -1,7 +1,7 @@
 # LH_evaluation_agent × leadsHunter 接入方案（并置部署 · 最终版）
 
 > 更新日期：2026-05-30
-> 当前状态：**Mac Studio 本机并置为生产；P0/P1/P2 与并发/增量已验证；公网入口计划走 Cloudflare Tunnel（§8）；cron 与安全收口待执行**。详见 §13。
+> 当前状态：**Mac Studio 本机并置为生产；P0/P1/P2、并发/增量、Cloudflare Tunnel 与 agent-web 公网构建均已上线；cron 与安全收口待执行**。详见 §13。
 > 适用范围：把 `LH_evaluation_agent`（评论线索评分 Agent）接入并部署到 `leadsHunter` 源系统
 > 选定形态（已锁定）：**leadsHunter 与 Agent 并置在同一台 Mac Studio，走 docker 内网调 `/api`；评分 LLM 锁死 DeepSeek 官方 `deepseek-v4-flash`**
 > 公网入口（已锁定）：**Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com`（§8）**
@@ -204,13 +204,13 @@ Mac Studio **不依赖主机 Nginx 开放 80 端口**；公网统一走 **`contr
 
 推荐 **§8.2 方案 A**：Tunnel → 本机 Nginx（`127.0.0.1:8080`）→ 分流 `/api`、`/agent`、`/agent-api`、leadsHunter Web（**5180**）。
 
-Agent Web **公网构建**须使用子路径（与本地 dev 的 `VITE_BASE=/` 不同）：
+Agent Web **公网构建**（`VITE_BASE=/agent/` + `VITE_AGENT_API_BASE=/agent-api`）：
 
-```ts
-// dashboard/web/vite.config.ts — 公网/Tunnel 构建
-base: "/agent/"
-VITE_AGENT_API_BASE=/agent-api
+```bash
+LH_evaluation_agent/LH_dev/LH_evaluation_agent/scripts/rebuild-agent-web-public.sh
 ```
+
+镜像：`lh-evaluation-agent-web:public`（`dashboard/web/Dockerfile.public`）。
 
 本机直连验证（Tunnel 上线前）：
 
@@ -513,7 +513,8 @@ ingress:
 |---|---|
 | leadsHunter 根 `README.md`、`crawler-launcher/README.md`、`移交文档-评论线索Agent.md` | ✅ 已对齐 5180 + Mac Studio Tunnel 域名 |
 | `agent/.env.example` | ✅ 权威配置（`deepseek-v4-flash` + `v3-llm-20260527` + 并发/增量 env） |
-| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已同步 Mac Studio + Tunnel 域名 + 5180 |
+| Agent 根 `README.md` / `DEVELOPMENT_LOG.md` | ✅ 已同步 Mac Studio + Tunnel 已上线 + 5180 |
+| `leadsHunter/deploy/cloudflared/` | ✅ Tunnel setup 脚本与运维 README |
 | **本接入方案（本文件）** | ✅ **权威版**（git 跟踪于 `leadsHunter/docs/`）；`LH_evaluation_agent/接入方案-leadsHunter并置部署.md` 已改为存根，**勿在 Agent 仓编辑** |
 | `LH_TDD/LH_windows_deployment_plan.md`、`WINDOWS_DEPLOYMENT.md` | ℹ️ 历史交付材料，仍以 Windows 为目标；保留不作为生产部署依据 |
 | `crawler-launcher/REQUIREMENTS.md` | ℹ️ 历史规格快照（"规则筛线索"），保留不改 |

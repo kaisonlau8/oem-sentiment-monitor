@@ -1,17 +1,17 @@
 # 移交文档：评论 → 线索分析 Agent
 
-> 接收人：Jeff　|　移交人：线索猎手后端　|　更新日期：2026-05-24
+> 接收人：Jeff　|　移交人：线索猎手后端　|　更新日期：2026-05-30
 > 目标：在现有「线索猎手」数据底座上，构建**评论 → 线索**的 LLM Agent 应用。
 
 ---
 
 ## 0. TL;DR（先读这段）
 
-- **线上地址（计划）**：https://controlpanel-leadshunter-mac-studio.41box.com/ （Cloudflare Tunnel → 本机 Web **5180**）
+- **线上地址**：https://controlpanel-leadshunter-mac-studio.41box.com/ （Cloudflare Tunnel → edge nginx → 本机 Web **5180**）
 - **API 基址**：`https://controlpanel-leadshunter-mac-studio.41box.com/api`
 - **你的输入**：`GET /api/comments` —— 已有 **61 条真实评论**（小红书购车场景）。
 - **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
-- **现状（2026-05-28 更新）**：占位级关键词意向规则**已移除**，线索识别完全由 `LH_evaluation_agent`（DeepSeek 评分）承担，`leads` 表此后**仅由 Agent 经 `POST /api/leads` 写入**；意向取值为 `高意向/中意向/弱意向`（非旧的 `强/中`）。
+- **现状（2026-05-30 更新）**：占位级关键词意向规则**已移除**；P1/P2 写入（61 annotations + 7 leads）、Cloudflare Tunnel 公网入口、agent-web `/agent/` 公网构建均已在本机验证。
 - **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
 - **鉴权（新）**：已上线**临时全局 token**，所有 `/api` 调用必带 `Authorization: Bearer <TOKEN>`（向移交人索取）。见 [§3.0]。⚠️ 临时方案，正式上线要换。
 - **仍需上线前处理**：临时鉴权换完整方案 + postgres `55432` 端口收敛内网。详见 [§5 第 5 条]。
@@ -52,7 +52,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 
 ## 3. 可用接口清单（✅=Agent 可直接用）
 
-基址统一：`https://controlpanel-leadshunter.41box.com/api`
+基址统一：`https://controlpanel-leadshunter-mac-studio.41box.com/api`
 
 ### 3.0 🔑 鉴权（临时全局 token，**所有 /api 调用必带**）
 
@@ -70,7 +70,7 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 ```bash
 # 之后所有示例都需带上该头，例如：
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://controlpanel-leadshunter.41box.com/api/comments?platform=xhs&has_lead=false"
+  "https://controlpanel-leadshunter-mac-studio.41box.com/api/comments?platform=xhs&has_lead=false"
 ```
 
 ### 3.1 数据读取（你的主要入口）
@@ -105,7 +105,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 **`POST /api/leads` body 示例：**
 
 ```bash
-curl -X POST https://controlpanel-leadshunter.41box.com/api/leads \
+curl -X POST https://controlpanel-leadshunter-mac-studio.41box.com/api/leads \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -124,7 +124,7 @@ curl -X POST https://controlpanel-leadshunter.41box.com/api/leads \
 **`POST /api/annotations` body 示例：**
 
 ```bash
-curl -X POST https://controlpanel-leadshunter.41box.com/api/annotations \
+curl -X POST https://controlpanel-leadshunter-mac-studio.41box.com/api/annotations \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -307,10 +307,10 @@ GET /api/api-usage?days=1   -> 200
 
 - [x] 缺陷 1/2/4 写接口/过滤已补齐并上线（见 §3.1b、§3.4）
 - [x] 缺陷 5 鉴权已纳入主仓库 README 待办（🔴 高优先级 P0）。**计划**：Agent 先在测试环境开发，鉴权留到上线前统一收口、不阻塞迭代。Agent 凭证方案届时一并确定。
-- [x] Agent 部署位置已定：**与 leadsHunter 并置同服务器**，走 docker 内网 `http://server:3000/api`，凭证用同一个 `API_AUTH_TOKEN`。当前生产入口：`/agent/`（Agent Web）与 `/agent-api/*`（Agent API）。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
+- [x] Agent 部署位置已定：**Mac Studio 本机并置**，走 docker 内网 `http://leadshunter-server:3000/api`。公网入口：`https://controlpanel-leadshunter-mac-studio.41box.com`（`/agent/`、`/agent-api/*`）。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 - [x] prompt_version 已定：`v3-llm-20260527`（model `deepseek-v4-flash`），见接入方案 §4。
 - [ ] 缺陷 5：正式上线前移除临时 token、换完整鉴权 + 收敛 postgres 端口（唯一遗留上线硬项）。
 
-> 接入进展（2026-05-28）：本地 macOS 已全链路验证（真实 DeepSeek 写入 61 annotations / 7 高意向 leads + 前端线索页适配）。服务器并置部署、同域名路由 `/agent/` 与 `/agent-api/*`、生产 P0 dry-run 已完成；P1 只写 annotations、P2 放开 leads、cron 自动化仍待执行。
+> 接入进展（2026-05-30）：Mac Studio 本机并置；P1/P2 写入、LLM 并发/增量、Cloudflare Tunnel、agent-web 公网 `/agent/` 均已验证。**待执行**：cron/launchd 定时任务、鉴权升级与端口收敛。
 
 代码参考：`server/routes/data.mjs`（读写接口实现）、`shared/schema.sql`（全表结构）、`server/routes/intelligence.mjs`（annotations/llm-jobs）。关键词占位规则已移除（见缺陷 3）。
