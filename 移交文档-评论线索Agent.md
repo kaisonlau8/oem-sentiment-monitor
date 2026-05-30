@@ -311,6 +311,6 @@ GET /api/api-usage?days=1   -> 200
 - [x] prompt_version 已定：`v3-llm-20260527`（model `deepseek-v4-flash`），见接入方案 §4。
 - [ ] 缺陷 5：正式上线前移除临时 token、换完整鉴权 + 收敛 postgres 端口（唯一遗留上线硬项）。
 
-> 接入进展（2026-05-30）：Mac Studio 本机并置；P1/P2 写入、LLM 并发/增量、Cloudflare Tunnel、agent-web 公网 `/agent/` 均已验证。**待执行**：cron/launchd 定时任务、鉴权升级与端口收敛。
+> 接入进展（2026-05-30）：Mac Studio 本机并置；P1/P2 写入、LLM 并发/增量、Cloudflare Tunnel、agent-web 公网 `/agent/`、**Agent launchd 定时评分**均已上线。**待执行**：鉴权升级与端口收敛。
 
 代码参考：`server/routes/data.mjs`（读写接口实现）、`shared/schema.sql`（全表结构）、`server/routes/intelligence.mjs`（annotations/llm-jobs）。关键词占位规则已移除（见缺陷 3）。

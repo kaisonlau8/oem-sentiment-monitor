@@ -74,7 +74,7 @@
 | 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 早期规则版已移除；改由 `LH_evaluation_agent`（DeepSeek）评分，经 `POST /api/leads` 写入 |
 | 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面 |
 | 集成测试 | 明轩 | ✅ `npm test`：19 个（13 parser 样本 + 编排冒烟 + schema 幂等 + stats 接口回归） |
-| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 Mac Studio 并置、P1/P2、Tunnel、agent-web 公网版已上线；**cron 与安全收口待执行** |
+| LLM 意向分析 Agent | Jeff + 明轩接入 | 🟡 Mac Studio 并置、P1/P2、Tunnel、agent-web 公网、**launchd 定时评分**已上线；**安全收口待执行** |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书客户交付面 | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
@@ -90,7 +90,7 @@
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）。P1/P2 本机已验证；**cron 与安全收口仍待执行**。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
+> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）。P1/P2 本机已验证；**Agent launchd 每 30min 评分**；**安全收口仍待执行**。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 
 ---
 

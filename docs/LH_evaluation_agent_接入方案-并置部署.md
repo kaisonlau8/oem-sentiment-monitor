@@ -1,7 +1,7 @@
 # LH_evaluation_agent × leadsHunter 接入方案（并置部署 · 最终版）
 
 > 更新日期：2026-05-30
-> 当前状态：**Mac Studio 本机并置为生产；P0/P1/P2、并发/增量、Cloudflare Tunnel 与 agent-web 公网构建均已上线；cron 与安全收口待执行**。详见 §13。
+> 当前状态：**Mac Studio 本机并置为生产；P0/P1/P2、并发/增量、Cloudflare Tunnel、agent-web 公网、Agent launchd 定时评分均已上线；安全收口待执行**。详见 §13。
 > 适用范围：把 `LH_evaluation_agent`（评论线索评分 Agent）接入并部署到 `leadsHunter` 源系统
 > 选定形态（已锁定）：**leadsHunter 与 Agent 并置在同一台 Mac Studio，走 docker 内网调 `/api`；评分 LLM 锁死 DeepSeek 官方 `deepseek-v4-flash`**
 > 公网入口（已锁定）：**Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com`（§8）**
@@ -232,14 +232,29 @@ curl "https://controlpanel-leadshunter-mac-studio.41box.com/agent-api/scores?lim
 
 > **历史参考（Ubuntu + Nginx）**：曾用主机 Nginx 反代 `/agent/`、`/agent-api/` 到 8787/8000；Mac Studio 改 §8 Tunnel。
 
-### Step 6 — 定时调度（macOS cron 或 launchd）
+### Step 6 — 定时调度（macOS launchd，已启用）
 
-```cron
-# 每 30 分钟（路径按本机 docker compose 实际位置调整）
-*/30 * * * * cd /Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent && docker compose run --rm agent-worker run-once --write-annotations --write-leads >> /tmp/lh-agent.log 2>&1
+用户级 LaunchAgent，每 **30 分钟**执行一次（登录后立即跑一轮）：
+
+```bash
+/Users/i/myCode/LH_evaluation_agent/LH_dev/LH_evaluation_agent/scripts/install-launchagent-macos.sh
 ```
 
-> 当前尚未开启定时任务。本机并置已验证 P1/P2 与增量模式；上线时使用上式（默认 `LH_INCREMENTAL_FETCH=true`，无新评论时约数秒）。
+| 项 | 值 |
+|---|---|
+| Label | `com.lh-evaluation-agent.run-once` |
+| 命令 | `run-once --write-annotations --write-leads` |
+| 日志 | `~/Library/Logs/com.lh-evaluation-agent.run-once.log` |
+| 重叠保护 | `flock` 锁，上一轮未结束则 SKIP |
+
+手动检查：
+
+```bash
+launchctl print gui/$(id -u)/com.lh-evaluation-agent.run-once
+tail -f ~/Library/Logs/com.lh-evaluation-agent.run-once.log
+```
+
+> 默认 `LH_INCREMENTAL_FETCH=true`；无新评论时约数秒、`scanned=0` 属正常。停定时： `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.lh-evaluation-agent.run-once.plist`
 
 ---
 
@@ -503,6 +518,7 @@ ingress:
 | **Cloudflare Tunnel（§8）** | ✅ 已上线 | `leadshunter-mac-studio`（`0b4cdcbb-…`）→ `127.0.0.1:8080` edge nginx；DNS 已指向正确 tunnel |
 | Agent 公网 Web 构建 | ✅ | `VITE_BASE=/agent/` + `VITE_AGENT_API_BASE=/agent-api`；镜像 `lh-evaluation-agent-web:public` |
 | 生产分阶段 P0→P1→P2（§6） | ✅ 本机已验证 | P1 61 annotations；P2 7 leads |
+| Agent launchd 定时评分（§5 Step6） | ✅ 已启用 | `com.lh-evaluation-agent.run-once` 每 30min；`install-launchagent-macos.sh` |
 | 🔴 上线安全硬项 | ❌ 未做 | 临时单 token → 完整鉴权 + 端口改 `127.0.0.1` + postgres `55432` 收敛 |
 
 > ⚠️ 口径提醒：Agent 使用独立 `agent-db` 容器。Agent 通过 docker 内网 `http://leadshunter-server:3000/api` 写回 leadsHunter。
@@ -525,7 +541,8 @@ ingress:
 - [x] §6 本机：P1 只写 annotations → P2 放开 leads（61 + 7 已验证）
 - [x] §8：Cloudflare Tunnel + `controlpanel-leadshunter-mac-studio.41box.com` DNS（绑定 `leadshunter-mac-studio` tunnel）
 - [x] §8：agent-web 公网构建（`VITE_BASE=/agent/`）— `scripts/rebuild-agent-web-public.sh`
-- [ ] §5 Step6：cron/launchd（`run-once --write-annotations --write-leads`）
+- [x] §5 Step6：Agent launchd（`run-once --write-annotations --write-leads`，每 30min）
+- [x] §8：Tunnel LaunchAgent 守护（`deploy/cloudflared/install-launchagents.sh`）
 - [ ] 🔴 安全硬项：token 升级 + 端口 `127.0.0.1` + 收敛 `55432`
 - [ ] 凭证交接：`API_AUTH_TOKEN`、`DEEPSEEK_API_KEY`（仅 `.env.local`，禁入库）
 - 验收口径见 §7；Tunnel 配置见 §8；回滚见 §10。
