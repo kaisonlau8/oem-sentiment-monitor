@@ -38,7 +38,7 @@
         <template #default="{ row }">{{ row.next_action || row.raw?.score_result?.next_action || '-' }}</template>
       </el-table-column>
       <el-table-column prop="commenter_nickname" label="评论者" width="110">
-        <template #default="{ row }">{{ row.raw?.commenter_nickname || '-' }}</template>
+        <template #default="{ row }">{{ row.commenter_nickname || row.raw?.commenter_nickname || '-' }}</template>
       </el-table-column>
       <el-table-column prop="city" label="城市" width="80" />
       <el-table-column prop="platform" label="平台" width="80">

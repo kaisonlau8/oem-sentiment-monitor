@@ -70,6 +70,7 @@ export const fetchContents = (params?: Record<string, string>) => api.get('/cont
 export const fetchComments = (params?: Record<string, string>) => api.get('/comments', { params });
 export const fetchLeads = (params?: Record<string, string>) => api.get('/leads', { params });
 export const backfillLeadsFromScores = () => api.post('/leads/backfill-from-scores');
+export const backfillCommenterNicknames = () => api.post('/leads/backfill-commenter-nicknames');
 export const fetchLead = (id: string) => api.get(`/leads/${id}`);
 
 // ---- 评分标注 ----

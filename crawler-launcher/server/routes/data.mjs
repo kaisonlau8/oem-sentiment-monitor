@@ -5,6 +5,15 @@
 import { query, one, oneOrNull } from '../db/pool.mjs';
 import { jsonb, toTs } from '../../shared/utils.mjs';
 
+function enrichLeadRow(row) {
+  const raw = typeof row.raw === 'object' && row.raw ? row.raw : {};
+  const rawNick = typeof raw.commenter_nickname === 'string' ? raw.commenter_nickname.trim() : '';
+  const accountNick = typeof row.commenter_account_nickname === 'string' ? row.commenter_account_nickname.trim() : '';
+  const commenter_nickname = rawNick || accountNick || null;
+  const { commenter_account_nickname: _drop, ...rest } = row;
+  return { ...rest, commenter_nickname };
+}
+
 export default async function dataRoutes(fastify) {
   // 账号列表
   fastify.get('/api/accounts', async (req) => {
@@ -88,16 +97,29 @@ export default async function dataRoutes(fastify) {
     const limitVal = Math.min(parseInt(limit, 10), 100);
     const offsetVal = parseInt(offset, 10);
 
-    const rows = await query(`select * from leads ${where} order by created_at desc limit $${idx++} offset $${idx++}`, [...values, limitVal, offsetVal]);
-    const countRow = await query(`select count(*)::int as total from leads ${where}`, values);
-    return { rows, total: countRow[0]?.total ?? 0 };
+    const rows = await query(
+      `select l.*, a.nickname as commenter_account_nickname
+       from leads l
+       left join accounts a on a.id = l.commenter_account_id
+       ${where.replace(/\bleads\b/g, 'l')}
+       order by l.created_at desc limit $${idx++} offset $${idx++}`,
+      [...values, limitVal, offsetVal],
+    );
+    const countRow = await query(`select count(*)::int as total from leads l ${where.replace(/\bleads\b/g, 'l')}`, values);
+    return { rows: rows.map(enrichLeadRow), total: countRow[0]?.total ?? 0 };
   });
 
   // 线索详情
   fastify.get('/api/leads/:id', async (req) => {
-    const rows = await query(`select * from leads where id = $1`, [req.params.id]);
+    const rows = await query(
+      `select l.*, a.nickname as commenter_account_nickname
+       from leads l
+       left join accounts a on a.id = l.commenter_account_id
+       where l.id = $1`,
+      [req.params.id],
+    );
     if (!rows[0]) throw fastify.httpErrors.notFound('lead not found');
-    return rows[0];
+    return enrichLeadRow(rows[0]);
   });
 
   // 写入/更新线索（评论→线索 Agent 落库入口，按 (platform, lead_key) 幂等 upsert）
@@ -231,7 +253,7 @@ export default async function dataRoutes(fastify) {
               comment_text: comment.text,
               source_post_title: content.title,
               source_post_url: content.url || content.canonical_url,
-              commenter_nickname: comment.commenter_nickname || comment.nickname,
+              commenter_nickname: comment.commenter_nickname || comment.commenter_account_nickname || comment.nickname,
               backfilled_from: 'llm_annotations',
             }),
           ],
@@ -243,5 +265,30 @@ export default async function dataRoutes(fastify) {
     }
 
     return { ok: true, upserted, skipped, total_annotations: rows.length };
+  });
+
+  // 补全 leads.raw.commenter_nickname（从 comments.raw_latest / accounts 回填）
+  fastify.post('/api/leads/backfill-commenter-nicknames', async () => {
+    const updated = await query(`
+      update leads l
+      set raw = coalesce(l.raw, '{}'::jsonb) || jsonb_build_object('commenter_nickname', src.nick)
+      from (
+        select l2.id,
+          coalesce(
+            nullif(trim(l2.raw->>'commenter_nickname'), ''),
+            nullif(trim(c.raw_latest->>'commenter_nickname'), ''),
+            nullif(trim(c.raw_latest->'user'->>'nickname'), ''),
+            nullif(trim(c.raw_latest->>'commenter'), ''),
+            nullif(trim(a.nickname), '')
+          ) as nick
+        from leads l2
+        left join comments c on c.id = l2.source_comment_id
+        left join accounts a on a.id = l2.commenter_account_id
+        where nullif(trim(l2.raw->>'commenter_nickname'), '') is null
+      ) src
+      where l.id = src.id and src.nick is not null
+      returning l.id
+    `);
+    return { ok: true, updated: updated.length };
   });
 }
