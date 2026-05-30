@@ -12,6 +12,7 @@
 - **你的输入**：`GET /api/comments` —— 已有 **61 条真实评论**（小红书购车场景）。
 - **你的输出**：`leads` 表（评论分析后的线索）。**写接口已就绪** `POST /api/leads`，见 [§3.1b]。
 - **现状（2026-05-30 更新）**：占位级关键词意向规则**已移除**；P1/P2 写入（61 annotations + 7 leads）、Cloudflare Tunnel 公网入口、agent-web `/agent/` 公网构建均已在本机验证。
+- **晚间增量（2026-05-30）**：① 意向取值已统一为**五档**「高意向/中意向/弱意向/无意向/待复核」，且 `--write-leads` 时**五档全部写入 `leads`**（不再仅高意向）；② 爬虫任务完成后 **webhook 触发 Agent**（`POST agent-api:8000/runs/trigger`，`crawl_run_id` 为 UUID，增量按 `first_seen_since` 入库时间）+ 评分完成回调 `POST /api/tasks/agent-callback`；③ 任务页**实时进度条**（爬取中 → Agent 分析中 → 完成）；④ 看板展示**五档意向分布**；⑤ 抖音竞品支持填**抖音号自动解析 sec_uid**；⑥ launchd 兜底改为**每 2h**。
 - **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
 - **鉴权（新）**：已上线**临时全局 token**，所有 `/api` 调用必带 `Authorization: Bearer <TOKEN>`（向移交人索取）。见 [§3.0]。⚠️ 临时方案，正式上线要换。
 - **仍需上线前处理**：临时鉴权换完整方案 + postgres `55432` 端口收敛内网。详见 [§5 第 5 条]。
@@ -112,7 +113,7 @@ curl -X POST https://controlpanel-leadshunter-mac-studio.41box.com/api/leads \
     "platform": "xhs",
     "source_comment_id": "c1a909f9-abe1-4ae8-b68c-4937b9f6dce5",
     "source_content_id": "6ba063e6-b853-4a74-9c45-4a4269f0923a",
-    "intent_level": "强",
+    "intent_level": "高意向",
     "judgement": "询问首付/月供，购车意向明确，建议私信报价。",
     "next_action": "私信报价 + 邀约到店",
     "city": "武汉", "own_brand": "智己", "own_series": "LS6",
@@ -131,12 +132,12 @@ curl -X POST https://controlpanel-leadshunter-mac-studio.41box.com/api/annotatio
     "subject_table": "comments",
     "subject_id": "c1a909f9-abe1-4ae8-b68c-4937b9f6dce5",
     "task_type": "comment_intent",
-    "model": "deepseek-v3.2",
-    "prompt_version": "v2-llm-20260524",
+    "model": "deepseek-v4-flash",
+    "prompt_version": "v3-llm-20260527",
     "summary": "高意向购车评论",
     "tags": ["询价", "首付", "月供"],
     "confidence": 0.92,
-    "result": { "intent_level": "强", "city": "武汉" }
+    "result": { "intent_level": "高意向", "city": "武汉" }
   }'
 ```
 
@@ -214,15 +215,15 @@ GET /api/api-usage?days=1   -> 200
   "city": "武汉",
   "own_brand": "智己", "own_series": "LS6",
   "competitor_brand": "...", "competitor_series": "多车系",
-  "intent_level": "强",                    // ★ 意向等级（现状：关键词规则；目标：你的 LLM 判定）
-  "judgement": "客户直接询问交易要素[多少钱,月供,首付]，意向等级判定为强，建议私信。", // ★ 判定理由
+  "intent_level": "高意向",                // ★ 意向等级（五档：高意向/中意向/弱意向/无意向/待复核，由 Agent LLM 判定）
+  "judgement": "客户直接询问交易要素[多少钱,月供,首付]，意向等级判定为高意向，建议私信。", // ★ 判定理由
   "next_action": null,                     // 下一步动作（现状为空，可由 Agent 填）
   "captured_at": "...", "monitoring_batch": "2026-05-20",
   "raw": { /* 含 comment_text, source_post_title, source_post_url, commenter_nickname ... */ }
 }
 ```
 
-> 这条样本就是「评论→线索」的**黄金范例**：把上面那条"首付/月供"评论判成"强意向"。你的 Agent 应产出同构结果。`raw` 里冗余保存了 comment_text / 帖子标题 / 帖子 URL / 昵称，便于下游飞书交付，建议沿用。
+> 这条样本就是「评论→线索」的**黄金范例**：把上面那条"首付/月供"评论判成"高意向"。你的 Agent 应产出同构结果。`raw` 里冗余保存了 comment_text / 帖子标题 / 帖子 URL / 昵称，便于下游飞书交付，建议沿用。
 
 ### 4.3 智能层（已建表、**无 API**、为 LLM 预留）
 
@@ -268,8 +269,8 @@ GET /api/api-usage?days=1   -> 200
 
 让输出对齐现有 `leads` 字段，下游飞书交付零改造：
 
-- `intent_level`：枚举 **强 / 中 / 弱**（沿用中文，与现有数据一致）。
-- `judgement`：一句话中文理由（参考样例："客户直接询问交易要素[…]，意向等级判定为强，建议私信。"）。
+- `intent_level`：枚举 **高意向 / 中意向 / 弱意向 / 无意向 / 待复核**（五档，中文，与现行 schema/Agent 一致；旧的「强/中/弱」单字标签已废弃）。
+- `judgement`：一句话中文理由（参考样例："客户直接询问交易要素[…]，意向等级判定为高意向，建议私信。"）。
 - `next_action`：现状为空，建议 Agent 补（如"私信报价/邀约到店/留资跟进"）。
 - 结构化抽取：`city / own_brand / own_series / competitor_brand / competitor_series`（购车场景关键维度）。
 - 输入给模型：评论正文 `body` + 帖子标题/正文（`contents.title/body`）+ 评论者昵称（`raw_latest.commenter`）。**帖子上下文对判定意向很关键**（同一句话在不同帖子下意向不同）。

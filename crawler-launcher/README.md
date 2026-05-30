@@ -93,9 +93,9 @@ cd web && npm install && npm run dev   # vite，默认 :5173（仅本地热更�
 npm test
 ```
 
-`node:test` 驱动，19 个用例：
+`node:test` 驱动，22 个用例：
 
-- **单元（4，无需数据库）**：速率器 `setRpm` 边界、共享单例热更、13 个端点定义完整性、`deep_crawl` 平台校验。
+- **单元（7，无需数据库）**：速率器 `setRpm` 边界、共享单例热更、13 个端点定义完整性、`deep_crawl` 平台校验、抖音 `sec_uid` 识别、抖音号输入归一化、任务 pipeline 进度推导。
 - **集成（15，需数据库）**：13 个 parser 对 `../tikhub_search_validation` 真实样本的解析入库（事务回滚隔离）、`keyword_search` 编排冒烟、schema 幂等、`/api/stats/*` 接口列名回归。数据库不可达时整组自动跳过。
 
 ---

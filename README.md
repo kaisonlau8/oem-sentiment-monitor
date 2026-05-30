@@ -175,7 +175,7 @@ cd web && npm install && npm run dev           # 前端 :5173（另开终端）
 
 ```bash
 # 在 crawler-launcher/ 目录
-npm test                      # 19 个用例（单元 + 集成）
+npm test                      # 22 个用例（单元 7 + 集成 15）
 ```
 
 集成测试需要数据库可达；不可达时整组自动跳过。
