@@ -339,8 +339,8 @@ export class TikHubClient {
       const awemeList = posts.body?.data?.aweme_list ?? [];
       if (awemeList.length === 0) break;
       allAweme.push(...awemeList);
-      if (!this._hasMore('douyin_user_posts', posts.body)) break;
-      cursor = this._nextCursor('douyin_user_posts', posts.body);
+      if (!this._extractHasMore('douyin_user_posts', posts.body)) break;
+      cursor = this._extractNextCursor('douyin_user_posts', posts.body);
       if (!cursor && cursor !== 0) break;
     }
     results.posts = allAweme.slice(0, maxPosts);
@@ -358,8 +358,8 @@ export class TikHubClient {
         const commentList = comments.body?.data?.comments ?? [];
         results.comments.push(...commentList);
         pages += 1;
-        if (!this._hasMore('douyin_video_comments', comments.body)) break;
-        commentCursor = this._nextCursor('douyin_video_comments', comments.body);
+        if (!this._extractHasMore('douyin_video_comments', comments.body)) break;
+        commentCursor = this._extractNextCursor('douyin_video_comments', comments.body);
         if (!commentCursor && commentCursor !== 0) break;
       }
     }
@@ -391,8 +391,8 @@ export class TikHubClient {
       const noteList = notesResp.body?.data?.data?.notes ?? [];
       if (noteList.length === 0) break;
       allNotes.push(...noteList);
-      if (!this._hasMore('xhs_user_notes', notesResp.body)) break;
-      const nextCursor = this._nextCursor('xhs_user_notes', notesResp.body);
+      if (!this._extractHasMore('xhs_user_notes', notesResp.body)) break;
+      const nextCursor = this._extractNextCursor('xhs_user_notes', notesResp.body);
       noteCursor = nextCursor ?? '';
       noteIndex += 1;
       if (noteIndex >= 20) break;
@@ -412,8 +412,8 @@ export class TikHubClient {
         const commentList = comments.body?.data?.data?.comments ?? [];
         results.comments.push(...commentList);
         pages += 1;
-        if (!this._hasMore('xhs_note_comments', comments.body)) break;
-        commentCursor = this._nextCursor('xhs_note_comments', comments.body) ?? '';
+        if (!this._extractHasMore('xhs_note_comments', comments.body)) break;
+        commentCursor = this._extractNextCursor('xhs_note_comments', comments.body) ?? '';
       }
     }
 
