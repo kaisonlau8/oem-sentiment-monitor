@@ -251,7 +251,10 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
     if (platform === 'douyin') {
       const resolved = await tikhub.resolveDouyinSecUid(id);
       const secUid = resolved.sec_uid;
-      const result = await tikhub.runDouyinCompetitorMonitor(secUid, { maxPosts: params.max_posts ?? 5 });
+      const result = await tikhub.runDouyinCompetitorMonitor(secUid, {
+        maxPosts: params.max_posts ?? 5,
+        maxCommentPages: params.max_comment_pages ?? 5,
+      });
       const pipelineJson = {
         simulation_meta: {
           generated_at: new Date().toISOString(),

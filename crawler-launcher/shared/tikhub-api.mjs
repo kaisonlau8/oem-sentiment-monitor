@@ -324,27 +324,44 @@ export class TikHubClient {
 
   async runDouyinCompetitorMonitor(secUserId, options = {}) {
     const maxPosts = options.maxPosts ?? 5;
-    const maxCommentPages = options.maxCommentPages ?? 1;
+    const maxCommentPages = options.maxCommentPages ?? 5;
     const results = { posts: [], comments: [] };
 
-    // 1. 拉竞品作品
-    const posts = await this.request('douyin_user_posts', {
-      sec_user_id: secUserId,
-      max_cursor: 0,
-      count: maxPosts,
-    });
-    const awemeList = posts.body?.data?.aweme_list ?? [];
-    results.posts = awemeList;
-
-    // 2. 对每条作品拉评论
-    for (const aweme of awemeList.slice(0, maxPosts)) {
-      const comments = await this.request('douyin_video_comments', {
-        aweme_id: aweme.aweme_id,
-        cursor: 0,
-        count: 20,
+    // 1. 拉竞品作品（翻页获取 maxPosts 条）
+    let allAweme = [];
+    let cursor = 0;
+    while (allAweme.length < maxPosts) {
+      const posts = await this.request('douyin_user_posts', {
+        sec_user_id: secUserId,
+        max_cursor: cursor,
+        count: Math.min(maxPosts - allAweme.length, 20),
       });
-      const commentList = comments.body?.data?.comments ?? [];
-      results.comments.push(...commentList);
+      const awemeList = posts.body?.data?.aweme_list ?? [];
+      if (awemeList.length === 0) break;
+      allAweme.push(...awemeList);
+      if (!this._hasMore('douyin_user_posts', posts.body)) break;
+      cursor = this._nextCursor('douyin_user_posts', posts.body);
+      if (!cursor && cursor !== 0) break;
+    }
+    results.posts = allAweme.slice(0, maxPosts);
+
+    // 2. 对每条作品翻页拉评论
+    for (const aweme of results.posts) {
+      let commentCursor = 0;
+      let pages = 0;
+      while (pages < maxCommentPages) {
+        const comments = await this.request('douyin_video_comments', {
+          aweme_id: aweme.aweme_id,
+          cursor: commentCursor,
+          count: 20,
+        });
+        const commentList = comments.body?.data?.comments ?? [];
+        results.comments.push(...commentList);
+        pages += 1;
+        if (!this._hasMore('douyin_video_comments', comments.body)) break;
+        commentCursor = this._nextCursor('douyin_video_comments', comments.body);
+        if (!commentCursor && commentCursor !== 0) break;
+      }
     }
 
     // 线索识别已完全交给 LH_evaluation_agent（评论→线索评分 Agent）。
@@ -356,26 +373,48 @@ export class TikHubClient {
 
   async runXhsCompetitorMonitor(userId, options = {}) {
     const maxNotes = options.maxNotes ?? 5;
+    const maxCommentPages = options.maxCommentPages ?? 5;
     const results = { notes: [], comments: [], userInfo: null };
 
     // 1. 拉竞品用户信息
     const userInfoResp = await this.request('xhs_user_info', { user_id: userId });
     results.userInfo = userInfoResp.body?.data?.data ?? null;
 
-    // 2. 拉竞品笔记
-    const notesResp = await this.request('xhs_user_notes', { user_id: userId, cursor: '' });
-    const noteList = notesResp.body?.data?.data?.notes ?? [];
-    results.notes = noteList;
-
-    // 3. 对每条笔记拉评论
-    for (const note of noteList.slice(0, maxNotes)) {
-      const comments = await this.request('xhs_note_comments', {
-        note_id: note.id,
-        cursor: '',
-        index: 0,
+    // 2. 拉竞品笔记（翻页获取 maxNotes 条）
+    let allNotes = [];
+    let noteCursor = '';
+    let noteIndex = 0;
+    while (allNotes.length < maxNotes) {
+      const notesResp = await this.request('xhs_user_notes', {
+        user_id: userId, cursor: noteCursor,
       });
-      const commentList = comments.body?.data?.data?.comments ?? [];
-      results.comments.push(...commentList);
+      const noteList = notesResp.body?.data?.data?.notes ?? [];
+      if (noteList.length === 0) break;
+      allNotes.push(...noteList);
+      if (!this._hasMore('xhs_user_notes', notesResp.body)) break;
+      const nextCursor = this._nextCursor('xhs_user_notes', notesResp.body);
+      noteCursor = nextCursor ?? '';
+      noteIndex += 1;
+      if (noteIndex >= 20) break;
+    }
+    results.notes = allNotes.slice(0, maxNotes);
+
+    // 3. 对每条笔记翻页拉评论
+    for (const note of results.notes) {
+      let commentCursor = '';
+      let pages = 0;
+      while (pages < maxCommentPages) {
+        const comments = await this.request('xhs_note_comments', {
+          note_id: note.id,
+          cursor: commentCursor,
+          index: pages,
+        });
+        const commentList = comments.body?.data?.data?.comments ?? [];
+        results.comments.push(...commentList);
+        pages += 1;
+        if (!this._hasMore('xhs_note_comments', comments.body)) break;
+        commentCursor = this._nextCursor('xhs_note_comments', comments.body) ?? '';
+      }
     }
 
     // 线索识别已完全交给 LH_evaluation_agent（评论→线索评分 Agent）。
