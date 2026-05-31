@@ -237,23 +237,29 @@ async function applyXhsProfileColumns(accountId, account, rawUser) {
 }
 
 /** 竞品监控评论者：评论 API 的 user 无粉丝/IP，需调用户主页补全 */
-export async function enrichDouyinProfilesForSecUids(secUids, { tikhub } = {}) {
+export async function enrichDouyinProfilesForSecUids(secUids, { tikhub, maxEnrich = 50 } = {}) {
   const client = tikhub || createTikHubClient();
   if (!client) {
     return { updated: 0, failed: 0, attempted: 0, skipped: true, reason: 'TIKHUB_API_TOKEN not configured' };
   }
 
   const unique = [...new Set((secUids || []).map(s).filter(Boolean))];
+  const toEnrich = unique.slice(0, maxEnrich);
+  const skippedCount = unique.length - toEnrich.length;
   let updated = 0;
   let failed = 0;
 
-  for (const secUid of unique) {
+  for (const secUid of toEnrich) {
     const row = await oneOrNull(
-      `select id, nickname from accounts where platform = 'douyin' and platform_account_id = $1`,
+      `select id, nickname, raw_profile->>'_tikhub_profile_enriched' as enriched
+       from accounts where platform = 'douyin' and platform_account_id = $1`,
       [secUid],
     );
     if (!row) {
       failed += 1;
+      continue;
+    }
+    if (row.enriched === 'true') {
       continue;
     }
     try {
@@ -273,27 +279,33 @@ export async function enrichDouyinProfilesForSecUids(secUids, { tikhub } = {}) {
     }
   }
 
-  return { updated, failed, attempted: unique.length, skipped: false };
+  return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalSecUids: unique.length };
 }
 
 /** 小红书评论者 profile 补全（评论 user 通常无粉丝/IP） */
-export async function enrichXhsProfilesForUserIds(userIds, { tikhub } = {}) {
+export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich = 50 } = {}) {
   const client = tikhub || createTikHubClient();
   if (!client) {
     return { updated: 0, failed: 0, attempted: 0, skipped: true, reason: 'TIKHUB_API_TOKEN not configured' };
   }
 
   const unique = [...new Set((userIds || []).map(s).filter(Boolean))];
+  const toEnrich = unique.slice(0, maxEnrich);
+  const skippedCount = unique.length - toEnrich.length;
   let updated = 0;
   let failed = 0;
 
-  for (const userId of unique) {
+  for (const userId of toEnrich) {
     const row = await oneOrNull(
-      `select id from accounts where platform = 'xiaohongshu' and platform_account_id = $1`,
+      `select id, raw_profile->>'_tikhub_profile_enriched' as enriched
+       from accounts where platform = 'xiaohongshu' and platform_account_id = $1`,
       [userId],
     );
     if (!row) {
       failed += 1;
+      continue;
+    }
+    if (row.enriched === 'true') {
       continue;
     }
     try {
@@ -312,10 +324,10 @@ export async function enrichXhsProfilesForUserIds(userIds, { tikhub } = {}) {
     }
   }
 
-  return { updated, failed, attempted: unique.length, skipped: false };
+  return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalUserIds: unique.length };
 }
 
-export async function backfillDouyinHandlesFromNicknameFallback() {
+export async function backfillDouyinHandlesFromNicknameFallback() {}() {
   const rows = await query(`
     update accounts a
     set handle = src.handle,
