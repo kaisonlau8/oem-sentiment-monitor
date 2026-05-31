@@ -327,7 +327,7 @@ export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich =
   return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalUserIds: unique.length };
 }
 
-export async function backfillDouyinHandlesFromNicknameFallback() {}() {
+export async function backfillDouyinHandlesFromNicknameFallback() {
   const rows = await query(`
     update accounts a
     set handle = src.handle,
