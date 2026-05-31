@@ -252,8 +252,8 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       const resolved = await tikhub.resolveDouyinSecUid(id);
       const secUid = resolved.sec_uid;
       const result = await tikhub.runDouyinCompetitorMonitor(secUid, {
-        maxPosts: params.max_posts ?? 5,
-        maxCommentPages: params.max_comment_pages ?? 5,
+        maxPosts: params.max_posts ?? 20,
+        maxCommentPages: Math.ceil((params.max_comments_per_post ?? 300) / 20),
       });
       const pipelineJson = {
         simulation_meta: {
@@ -316,7 +316,10 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_user_info', id, userInfoResult, counters, llmOpts);
 
       checkCancelled(signal);
-      const result = await tikhub.runXhsCompetitorMonitor(id, { maxNotes: params.max_notes ?? 5 });
+      const result = await tikhub.runXhsCompetitorMonitor(id, {
+        maxNotes: params.max_posts ?? 20,
+        maxCommentPages: Math.ceil((params.max_comments_per_post ?? 300) / 20),
+      });
       const pipelineJson = {
         simulation_meta: { generated_at: new Date().toISOString(), competitor_user_id: id },
         competitor_profile: result.userInfo ? { userid: id, ...result.userInfo } : { userid: id },

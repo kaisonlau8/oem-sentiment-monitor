@@ -44,7 +44,7 @@
       <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="openEditDialog(row)">编辑</el-button>
-          <el-button type="primary" size="small" @click="createMonitorTask(row)">监控</el-button>
+          <el-button type="primary" size="small" @click="openMonitorOpts(row)">监控</el-button>
           <el-button type="danger" size="small" plain @click="doDelete(row.id)">删除</el-button>
         </template>
       </el-table-column>
@@ -77,6 +77,27 @@
       <template #footer>
         <el-button @click="showDialog = false">取消</el-button>
         <el-button type="primary" @click="saveCompetitor" :loading="saving">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 监控参数弹窗 -->
+    <el-dialog v-model="showMonitorOpts" title="启动竞品监控" width="420px">
+      <el-form label-width="100px">
+        <el-form-item label="竞品账号">
+          <span>{{ monitorTarget?.nickname || monitorTarget?.platform_account_id }}</span>
+        </el-form-item>
+        <el-form-item label="作品数">
+          <el-input-number v-model="monitorOpts.maxPosts" :min="1" :max="100" />
+          <span style="margin-left: 8px; color: #909399; font-size: 12px">拉取最近多少个作品</span>
+        </el-form-item>
+        <el-form-item label="评论上限">
+          <el-input-number v-model="monitorOpts.maxCommentsPerPost" :min="20" :max="1000" :step="20" />
+          <span style="margin-left: 8px; color: #909399; font-size: 12px">每条作品最多拉取评论数（每页 20 条）</span>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showMonitorOpts = false">取消</el-button>
+        <el-button type="primary" @click="createMonitorTask(monitorTarget)" :loading="false">启动监控</el-button>
       </template>
     </el-dialog>
 
@@ -226,9 +247,15 @@ async function createMonitorTask(row: any) {
   try {
     await crawlRun({
       task_type: 'competitor_monitor',
-      params: { platform: row.platform, competitor_ids: [row.platform_account_id] },
+      params: {
+        platform: row.platform,
+        competitor_ids: [row.platform_account_id],
+        max_posts: monitorOpts.value.maxPosts,
+        max_comments_per_post: monitorOpts.value.maxCommentsPerPost,
+      },
     });
     ElMessage.success('监控任务已创建并启动');
+    showMonitorOpts.value = false;
   } catch (e: any) {
     if (e.response?.status === 409) {
       ElMessage.warning('并发任务已满（最多 3 个），请稍后再试');
@@ -236,6 +263,19 @@ async function createMonitorTask(row: any) {
       throw e;
     }
   }
+}
+
+const showMonitorOpts = ref(false);
+const monitorOpts = ref({
+  maxPosts: 20,
+  maxCommentsPerPost: 300,
+});
+const monitorTarget = ref<any>(null);
+
+function openMonitorOpts(row: any) {
+  monitorTarget.value = row;
+  monitorOpts.value = { maxPosts: 20, maxCommentsPerPost: 300 };
+  showMonitorOpts.value = true;
 }
 
 onMounted(() => {

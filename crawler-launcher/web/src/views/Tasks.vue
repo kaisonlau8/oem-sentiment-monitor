@@ -175,6 +175,14 @@
           <el-form-item label="账号ID">
             <el-input v-model="newTask.competitorIds" type="textarea" :rows="3" placeholder="每行一个账号：抖音号 / sec_uid / 主页链接，或小红书 user_id" />
           </el-form-item>
+          <el-form-item label="作品数">
+            <el-input-number v-model="newTask.maxPosts" :min="1" :max="100" />
+            <span style="margin-left: 8px; color: #909399; font-size: 12px">拉取最近多少个作品</span>
+          </el-form-item>
+          <el-form-item label="评论上限">
+            <el-input-number v-model="newTask.maxCommentsPerPost" :min="20" :max="1000" :step="20" />
+            <span style="margin-left: 8px; color: #909399; font-size: 12px">每条作品最多拉取评论数（每页 20 条）</span>
+          </el-form-item>
         </template>
 
         <template v-if="newTask.type === 'deep_crawl'">
@@ -236,6 +244,8 @@ const newTask = ref({
   maxPages: 3,
   platform: 'douyin',
   competitorIds: '',
+  maxPosts: 20,
+  maxCommentsPerPost: 300,
   targetType: 'content',
   targetIds: '',
 });
@@ -382,7 +392,12 @@ async function createNewTask() {
     if (newTask.value.type === 'keyword_search') {
       params = { keyword: newTask.value.keyword, platforms: newTask.value.platforms, max_pages: newTask.value.maxPages };
     } else if (newTask.value.type === 'competitor_monitor') {
-      params = { platform: newTask.value.platform, competitor_ids: newTask.value.competitorIds.split('\n').map(s => s.trim()).filter(Boolean) };
+      params = {
+        platform: newTask.value.platform,
+        competitor_ids: newTask.value.competitorIds.split('\n').map(s => s.trim()).filter(Boolean),
+        max_posts: newTask.value.maxPosts,
+        max_comments_per_post: newTask.value.maxCommentsPerPost,
+      };
     } else if (newTask.value.type === 'deep_crawl') {
       params = { platform: newTask.value.platform, target_type: newTask.value.targetType, target_ids: newTask.value.targetIds.split('\n').map(s => s.trim()).filter(Boolean) };
     }
