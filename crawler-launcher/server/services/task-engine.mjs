@@ -213,6 +213,7 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
   const keyword = params.keyword;
   const platforms = params.platforms || ['douyin', 'xiaohongshu'];
   const maxPages = params.max_pages ?? 3;
+  const maxCommentPages = params.max_comment_pages ?? 5;
 
   if (platforms.includes('douyin')) {
     checkCancelled(signal);
@@ -229,6 +230,26 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
     checkCancelled(signal);
     const challengeResult = await tikhub.request('douyin_challenge_search', { keyword });
     await importApiResponse(dbClient, runId, 'douyin', 'douyin_challenge_search_v2', keyword, challengeResult, counters, llmOpts);
+
+    // 对搜索到的视频逐条拉评论
+    checkCancelled(signal);
+    const douyinContentIds = await query(
+      `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'douyin' AND source_keyword = $1`,
+      [keyword],
+    );
+    for (const row of douyinContentIds) {
+      checkCancelled(signal);
+      let commentCursor = 0;
+      let pages = 0;
+      while (pages < maxCommentPages) {
+        const commentsResult = await tikhub.request('douyin_video_comments', { aweme_id: row.platform_content_id, cursor: commentCursor });
+        await importApiResponse(dbClient, runId, 'douyin', 'douyin_video_comments', row.platform_content_id, commentsResult, counters, llmOpts);
+        pages += 1;
+        if (!tikhub._extractHasMore('douyin_video_comments', commentsResult.body)) break;
+        commentCursor = tikhub._extractNextCursor('douyin_video_comments', commentsResult.body);
+        if (!commentCursor && commentCursor !== 0) break;
+      }
+    }
   }
 
   if (platforms.includes('xiaohongshu')) {
@@ -237,6 +258,25 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
     for await (const result of tikhub.requestPaginated('xhs_search_notes', { keyword }, { maxPages })) {
       checkCancelled(signal);
       await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_search_notes', keyword, result, counters, llmOpts);
+    }
+
+    // 对搜索到的笔记逐条拉评论
+    checkCancelled(signal);
+    const xhsContentIds = await query(
+      `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'xiaohongshu' AND source_keyword = $1`,
+      [keyword],
+    );
+    for (const row of xhsContentIds) {
+      checkCancelled(signal);
+      let commentCursor = '';
+      let pages = 0;
+      while (pages < maxCommentPages) {
+        const commentsResult = await tikhub.request('xhs_note_comments', { note_id: row.platform_content_id, cursor: commentCursor, index: pages });
+        await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_note_comments', row.platform_content_id, commentsResult, counters, llmOpts);
+        pages += 1;
+        if (!tikhub._extractHasMore('xhs_note_comments', commentsResult.body)) break;
+        commentCursor = tikhub._extractNextCursor('xhs_note_comments', commentsResult.body) ?? '';
+      }
     }
   }
 }
