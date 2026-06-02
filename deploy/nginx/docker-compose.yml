@@ -7,5 +7,11 @@ services:
       - "127.0.0.1:8080:80"
     volumes:
       - ./leadshunter-mac-studio.conf:/etc/nginx/conf.d/default.conf:ro
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+
+# 加入 crawler-launcher 默认网络，按容器名直连 server/web/agent，
+# 不再依赖 host.docker.internal + 宿主端口（端口已收敛到 loopback）。
+# 前提：先 `docker compose up -d`（crawler-launcher）创建该网络，agent 栈亦复用之。
+networks:
+  default:
+    name: crawler-launcher_default
+    external: true

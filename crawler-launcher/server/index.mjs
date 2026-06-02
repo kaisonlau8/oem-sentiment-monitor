@@ -12,7 +12,7 @@ import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
 import configRoutes from './routes/config.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
-import { registerAuth } from './auth.mjs';
+import { registerAccess } from './access.mjs';
 import { startScheduler } from './services/scheduler.mjs';
 import { applySchema } from './db/apply-schema.mjs';
 import { startAgentStatusSync } from './services/agent-status-sync.mjs';
@@ -32,8 +32,8 @@ const app = Fastify({
 await app.register(cors, { origin: true });
 await app.register(sensible);
 
-// ⚠️ 临时全局 API 鉴权（INTERIM）——必须在路由注册前挂载
-registerAuth(app);
+// Cloudflare Access 身份校验 + 写操作审计——必须在路由注册前挂载
+registerAccess(app);
 
 // API 路由
 await app.register(taskRoutes);

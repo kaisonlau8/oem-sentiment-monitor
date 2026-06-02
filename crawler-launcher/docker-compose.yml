@@ -7,8 +7,10 @@ services:
       POSTGRES_DB: leadshunter
       POSTGRES_USER: leadshunter
       POSTGRES_PASSWORD: leadshunter
+    # 仅绑定到 loopback：宿主本机工具（tikhub_importer / 本地调试）可走 localhost:55432，
+    # 但局域网/公网无法直连，避免绕过 Cloudflare Access。容器间由 server 经内网 postgres:5432 访问。
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - leadshunter_pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,17 +24,21 @@ services:
       dockerfile: Dockerfile.server
     container_name: leadshunter-server
     restart: unless-stopped
+    # 仅绑定 loopback：宿主上的 launchd 兜底 Agent 可走 localhost:3000；
+    # 公网入口必须经 Cloudflare Tunnel → edge nginx（容器内按服务名 server:3000 反代）。
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: postgres://leadshunter:leadshunter@postgres:5432/leadshunter
       TIKHUB_API_TOKEN: ${TIKHUB_API_TOKEN:-}
       TIKHUB_BASE_URL: https://api.tikhub.io
       TIKHUB_RPM: "30"
       PORT: "3000"
-      # ⚠️ 临时全局 API 鉴权（INTERIM，上线前替换为完整方案）
-      API_AUTH_ENABLED: ${API_AUTH_ENABLED:-true}
-      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      # Cloudflare Access 身份审计（边缘已鉴权；这里校验 CF 注入的 JWT 并审计写操作）。
+      # 留空 → 仅本地开发，不校验、不拦截。配置见 deploy/cloudflared/README.md。
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      CF_ACCESS_ENFORCE: ${CF_ACCESS_ENFORCE:-false}
       # 爬虫任务完成后 webhook 触发 LH_evaluation_agent（launchd 每 2h 轮询仍作兜底）
       AGENT_TRIGGER_ENABLED: ${AGENT_TRIGGER_ENABLED:-true}
       AGENT_TRIGGER_URL: ${AGENT_TRIGGER_URL:-http://agent-api:8000/runs/trigger}
@@ -48,8 +54,9 @@ services:
       dockerfile: Dockerfile.web
     container_name: leadshunter-web
     restart: unless-stopped
+    # 仅绑定 loopback（本机浏览器调试用）；公网经 edge nginx 按服务名 web:80 反代。
     ports:
-      - "5180:80"
+      - "127.0.0.1:5180:80"
     depends_on:
       - server
 
