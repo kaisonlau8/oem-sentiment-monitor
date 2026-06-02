@@ -54,6 +54,11 @@ export const ENDPOINTS = {
     requiredParams: ['keyword'], description: '抖音账号搜索',
   },
   // 小红书
+  xhs_search_users: {
+    id: '10', platform: 'xiaohongshu', jsonType: 'xhs_user_search',
+    method: 'GET', path: '/api/v1/xiaohongshu/app_v2/search_users',
+    requiredParams: ['keyword'], description: '小红书用户搜索',
+  },
   xhs_search_notes: {
     id: '11', platform: 'xiaohongshu', jsonType: 'xhs_search_notes',
     method: 'GET', path: '/api/v1/xiaohongshu/app_v2/search_notes',
@@ -320,6 +325,22 @@ export class TikHubClient {
     return resolveDouyinSecUidImpl(this, rawId, { ...options, signal: this.signal });
   }
 
+  /** 小红书号 / red_id → user_id（24 位 hex） */
+  async resolveXhsUserId(rawId) {
+    // 如果已经是 24 位 hex 格式，直接返回
+    if (/^[0-9a-f]{24}$/.test(rawId)) {
+      return { user_id: rawId, input: rawId, resolved: false };
+    }
+    // 否则通过搜索用户 API 解析
+    const result = await this.request('xhs_search_users', { keyword: rawId, page: 1 });
+    const users = result.body?.data?.data?.users ?? [];
+    const match = users.find(u => String(u.red_id) === String(rawId)) || users[0];
+    if (!match?.id) {
+      throw new Error(`无法解析小红书号 "${rawId}" 为 user_id，搜索返回 ${users.length} 条结果`);
+    }
+    return { user_id: match.id, red_id: match.red_id, nickname: match.nickname, input: rawId, resolved: true };
+  }
+
   // ---- 编排：抖音竞品监控 ----
 
   async runDouyinCompetitorMonitor(secUserId, options = {}) {
@@ -467,6 +488,8 @@ export class TikHubClient {
       case 'douyin_user_profile':
         return { sec_user_id: params.sec_user_id };
       case 'xhs_search_notes':
+        return { keyword: params.keyword, page: params.page ?? 1 };
+      case 'xhs_search_users':
         return { keyword: params.keyword, page: params.page ?? 1 };
       case 'xhs_note_detail':
         return { note_id: params.note_id, xsec_token: params.xsec_token };

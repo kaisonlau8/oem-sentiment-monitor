@@ -350,19 +350,22 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
         counters.errors += 1;
       }
     } else {
-      // XHS 竞品监控：先拉用户信息，再拉笔记，再拉评论
+      // XHS 竞品监控：先解析小红书号 → user_id，再拉用户信息/笔记/评论
       checkCancelled(signal);
-      const userInfoResult = await tikhub.request('xhs_user_info', { user_id: id });
-      await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_user_info', id, userInfoResult, counters, llmOpts);
+      const resolved = await tikhub.resolveXhsUserId(id);
+      const xhsUserId = resolved.user_id;
+
+      const userInfoResult = await tikhub.request('xhs_user_info', { user_id: xhsUserId });
+      await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_user_info', xhsUserId, userInfoResult, counters, llmOpts);
 
       checkCancelled(signal);
-      const result = await tikhub.runXhsCompetitorMonitor(id, {
+      const result = await tikhub.runXhsCompetitorMonitor(xhsUserId, {
         maxNotes: params.max_posts ?? 20,
         maxCommentPages: Math.ceil((params.max_comments_per_post ?? 300) / 20),
       });
       const pipelineJson = {
-        simulation_meta: { generated_at: new Date().toISOString(), competitor_user_id: id },
-        competitor_profile: result.userInfo ? { userid: id, ...result.userInfo } : { userid: id },
+        simulation_meta: { generated_at: new Date().toISOString(), competitor_user_id: xhsUserId, competitor_input: resolved.input, resolved_from_input: resolved.resolved },
+        competitor_profile: result.userInfo ? { userid: xhsUserId, ...result.userInfo } : { userid: xhsUserId },
         scanned_notes: result.notes,
         all_comments_sample: result.comments.map(c => ({
           parent_note_id: c.note_id,
@@ -375,22 +378,22 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
           like_count: c.like_count,
         })),
       };
-      const sourceFile = `api:xhs_competitor_pipeline:user_id=${id}`;
+      const sourceFile = `api:xhs_competitor_pipeline:user_id=${xhsUserId}`;
       const fileHash = sha256(JSON.stringify(pipelineJson));
       const crawlFileId = await upsertCrawlFile(dbClient, runId, {
         platform: 'xiaohongshu', jsonType: 'xhs_competitor_pipeline', apiName: 'competitor_monitor',
-        method: 'ORCHESTRATION', endpoint: 'multi-step', sourceFile, keyword: id,
-        httpStatus: 200, ok: true, businessStatus: 'ok', requestParams: { user_id: id },
+        method: 'ORCHESTRATION', endpoint: 'multi-step', sourceFile, keyword: xhsUserId,
+        httpStatus: 200, ok: true, businessStatus: 'ok', requestParams: { user_id: xhsUserId },
         rawResponse: pipelineJson, fileHash,
       });
-      const ctx = { crawlFileId, platform: 'xiaohongshu', keyword: id };
+      const ctx = { crawlFileId, platform: 'xiaohongshu', keyword: xhsUserId };
       await dbClient.query('BEGIN');
       try {
         await parsers.parseCompetitorPipeline(dbClient, ctx, pipelineJson, 'xiaohongshu', counters, llmOpts);
         await dbClient.query('COMMIT');
 
         const commenterUserIds = [
-          id,
+          xhsUserId,
           ...result.comments.map((c) => c.user?.userid || c.user?.user_id).filter(Boolean),
         ];
         const profileEnrich = await enrichXhsProfilesForUserIds(commenterUserIds, { tikhub });
