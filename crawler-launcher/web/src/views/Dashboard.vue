@@ -33,11 +33,11 @@
 
     <!-- 意向分布 -->
     <el-card shadow="hover" style="margin-bottom: 20px">
-      <template #header>Agent 评分意向分布</template>
+      <template #header>线索意向分布</template>
       <div style="display: flex; gap: 12px; flex-wrap: wrap">
         <div v-for="level in INTENT_LEVELS" :key="level" style="flex: 1; min-width: 120px; text-align: center">
           <el-tag :type="intentTagType(level)" size="large" style="width: 100%; margin-bottom: 8px">{{ level }}</el-tag>
-          <div style="font-size: 24px; font-weight: 600">{{ scoreIntentCounts[level] ?? 0 }}</div>
+          <div style="font-size: 24px; font-weight: 600">{{ leadIntentCounts[level] ?? 0 }}</div>
         </div>
       </div>
     </el-card>
@@ -99,7 +99,7 @@ const trend = ref<any>({ contents: [], comments: [], leads: [] });
 const recentScores = ref<any[]>([]);
 const scoresLoading = ref(false);
 
-const scoreIntentCounts = computed(() => intentCountMap(overview.value.intentBreakdown?.scores || []));
+const leadIntentCounts = computed(() => intentCountMap(overview.value.intentBreakdown?.leads || []));
 
 const trendOption = computed(() => {
   const dates = trend.value.contents.map((d: any) => d.date);

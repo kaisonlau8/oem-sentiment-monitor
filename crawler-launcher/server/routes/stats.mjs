@@ -23,8 +23,12 @@ export default async function statsRoutes(fastify) {
     `);
     const intentFromScores = await query(`
       select coalesce(result->>'intent_level', '待复核') as intent_level, count(*)::int as count
-      from llm_annotations
-      where task_type = 'comment_intent'
+      from (
+        select distinct on (subject_id) result
+        from llm_annotations
+        where task_type = 'comment_intent' and subject_table = 'comments'
+        order by subject_id, created_at desc
+      ) latest_scores
       group by 1 order by count desc
     `);
 
