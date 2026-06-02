@@ -31,9 +31,9 @@ test('setSharedRpm 热更共享单例', () => {
   assert.equal(getSharedRateLimiter(30), before, '应复用同一实例');
 });
 
-test('ENDPOINTS 含 13 个端点且字段完整', () => {
+test('ENDPOINTS 含 14 个端点且字段完整', () => {
   const keys = Object.keys(ENDPOINTS);
-  assert.equal(keys.length, 13);
+  assert.equal(keys.length, 14);
   for (const [key, def] of Object.entries(ENDPOINTS)) {
     assert.ok(def.id, `${key} 缺 id`);
     assert.ok(['douyin', 'xiaohongshu'].includes(def.platform), `${key} 平台非法`);
