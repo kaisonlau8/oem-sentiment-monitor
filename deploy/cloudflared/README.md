@@ -2,6 +2,48 @@
 
 域名：**`controlpanel-leadshunter-mac-studio.41box.com`**（**已上线**）
 
+---
+
+## 鉴权：Cloudflare Access（已上线，取代临时 token）
+
+公网入口由 **Cloudflare Access** 守护（邮箱 OTP，可扩展 passkey / 飞书 / Google，50 人内免费）。鉴权在 CF 边缘完成；源站再用 `server/access.mjs` 校验 CF 注入的 JWT 并审计写操作。
+
+> ✅ **当前已配置（2026-06-02）**：应用 `LeadsHunter Control Panel`，团队域 `long-sky-131d.cloudflareaccess.com`，登录方式 **邮箱 OTP**，放行邮箱域 `@mail.41box.com` / `@41box.com`，Session 24h，邮箱登录已验证。完整落地记录与回滚/排查见 [鉴权方案与部署移交](../../docs/鉴权方案与部署移交.md)。下面是复现步骤。
+
+### A. CF Zero Trust 控制台（一次性，无法用代码代替）
+
+1. **Zero Trust → Access → Applications → Add → Self-hosted**
+   - Application domain：`controlpanel-leadshunter-mac-studio.41box.com`（path 留空＝整站）。
+2. **Identity / 登录方式**：邮箱 OTP（One-time PIN）已启用；可再加 Google / 飞书(OIDC) / Passkey。务必保留邮箱 OTP 作为换设备/丢密钥的兜底。
+3. **Policy**：Allow，规则用团队成员邮箱域/邮箱白名单。Session 设 24h。
+   - ⚠️ **切勿**建 `decision: bypass` + `everyone` 的策略——会放行整站，任何人免登录即可访问。
+4. **健康检查放行**：如需外部监控 `/api/health`、`/agent-api/health`，用 **Service Auth**（Service Token）或改走内网探活；Access 不支持路径级 Bypass（应用级 bypass 会放行整站）。
+5. 记下应用的 **Application Audience (AUD) Tag** 与团队域。
+
+### B. 源站环境变量（`crawler-launcher/.env`）
+
+```bash
+CF_ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+CF_ACCESS_AUD=<上一步的 AUD Tag>
+CF_ACCESS_ENFORCE=false   # 先仅审计；确认无误后可设 true 做源站二次强校验
+```
+
+改后 `docker compose up -d --build server` 生效。
+
+### C. ⚠️ Agent 必须走内网（否则被 Access 挡死）
+
+Agent 读写**源 API** 默认走公网 `LH_API_BASE`，会被 Access 拦。务必把 Agent 的 `LH_API_BASE` 指向内网：
+
+- 容器内 agent-api：`LH_API_BASE=http://leadshunter-server:3000/api`
+- 宿主 launchd 兜底（host 进程）：`LH_API_BASE=http://localhost:3000/api`
+
+（机器对机器调用一律不经公网 Access；`/api/tasks/agent-callback` 已在源站放行。）
+
+### 端口收敛（与 Access 配套，必做）
+
+`web/server/postgres` 已只绑 `127.0.0.1`，edge nginx 经 **`crawler-launcher_default`** 网络按容器名（`leadshunter-web`/`agent-api`/`agent-web`）反代——公网唯一入口就是 Tunnel。
+> Agent 栈 compose 的 `8000:8000` / `8787:80` 仍发布在 `0.0.0.0`，建议同样收敛到 `127.0.0.1`（在 LH_evaluation_agent 仓库改）。
+
 | 组件 | 状态 |
 |---|---|
 | Tunnel `leadshunter-mac-studio` | ✅ 运行中（`~/.cloudflared/config-leadshunter-mac-studio.yml`） |

@@ -32,9 +32,11 @@ docker compose up -d --build
 
 | 服务 | 容器名 | 端口 | 说明 |
 |------|--------|------|------|
-| PostgreSQL | leadshunter-postgres | 55432 | 数据库（库名/用户/密码均为 `leadshunter`）|
-| server | leadshunter-server | 3000 | 后端 API |
-| web | leadshunter-web | **5180** | 前端仪表板（宿主 **5180→容器 80**；避免与常见 Vite dev **5173** 冲突） |
+| PostgreSQL | leadshunter-postgres | `127.0.0.1:55432` | 数据库（库名/用户/密码均为 `leadshunter`）|
+| server | leadshunter-server | `127.0.0.1:3000` | 后端 API |
+| web | leadshunter-web | `127.0.0.1:5180` | 前端仪表板（宿主 **5180→容器 80**；避免与常见 Vite dev **5173** 冲突） |
+
+> 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，局域网/公网无法直连——公网唯一入口是 Cloudflare Tunnel → edge nginx（在 `crawler-launcher_default` 网络内按容器名 `leadshunter-web`/`server` 反代），并由 **Cloudflare Access** 鉴权。本机工具（`tikhub_importer`、`npm run apply-schema`）仍可走 `localhost`。详见 [Cloudflare Access 配置](../deploy/cloudflared/README.md#鉴权cloudflare-access取代临时-token)。
 
 > ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 20 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
 >
@@ -58,7 +60,7 @@ docker compose restart            # 重启全部
 docker compose down               # 停止（数据卷保留）
 ```
 
-公网（计划）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`，本机 upstream **`127.0.0.1:5180`**（Web）→ `/api/` → server:3000。详见 [Agent 接入方案 §8](../docs/LH_evaluation_agent_接入方案-并置部署.md)。
+公网（已上线）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`，由 **Cloudflare Access**（邮箱 OTP）鉴权；edge nginx 经 `crawler-launcher_default` 网络按容器名反代 Web/server。详见 [鉴权方案与部署移交](../docs/鉴权方案与部署移交.md) 与 [Agent 接入方案 §8](../docs/LH_evaluation_agent_接入方案-并置部署.md)。
 
 ### 3. （可选）导入示例测试数据集
 
@@ -93,10 +95,10 @@ cd web && npm install && npm run dev   # vite，默认 :5173（仅本地热更�
 npm test
 ```
 
-`node:test` 驱动，22 个用例：
+`node:test` 驱动，约 25 个用例：
 
-- **单元（7，无需数据库）**：速率器 `setRpm` 边界、共享单例热更、13 个端点定义完整性、`deep_crawl` 平台校验、抖音 `sec_uid` 识别、抖音号输入归一化、任务 pipeline 进度推导。
-- **集成（15，需数据库）**：13 个 parser 对 `../tikhub_search_validation` 真实样本的解析入库（事务回滚隔离）、`keyword_search` 编排冒烟、schema 幂等、`/api/stats/*` 接口列名回归。数据库不可达时整组自动跳过。
+- **单元（无需数据库）**：速率器 `setRpm` 边界、共享单例热更、端点定义完整性、`deep_crawl` 平台校验、抖音 `sec_uid` 识别、抖音号输入归一化、任务 pipeline 进度推导。
+- **集成（需数据库）**：各 parser 对 `../tikhub_search_validation` 真实样本的解析入库（事务回滚隔离）、`keyword_search` 编排冒烟、schema 幂等、`/api/stats/*` 接口列名回归。数据库不可达时整组自动跳过。
 
 ---
 
@@ -331,3 +333,11 @@ pending → cancelled
 | `TIKHUB_BASE_URL` | `https://api.tikhub.io` | TikHub API 地址 |
 | `TIKHUB_RPM` | `30` | 每分钟请求上限 |
 | `PORT` | `3000` | 后端监听端口 |
+| `CF_ACCESS_TEAM_DOMAIN` | 空 | Cloudflare Access 团队域（如 `xxx.cloudflareaccess.com`）；留空＝本地不校验 |
+| `CF_ACCESS_AUD` | 空 | Access 应用 AUD Tag（与团队域一起启用源站 JWT 校验） |
+| `CF_ACCESS_ENFORCE` | `false` | `true`＝源站二次强校验（深度防御）；默认仅审计 |
+| `AGENT_TRIGGER_ENABLED` | `true` | 爬虫完成后是否 webhook 触发 Agent |
+| `AGENT_TRIGGER_URL` | `http://agent-api:8000/runs/trigger` | Agent 触发地址（docker 内网） |
+| `AGENT_API_URL` | `http://agent-api:8000` | Agent API 基址（状态同步用） |
+
+> 鉴权环境变量的完整说明见 [鉴权方案与部署移交](../docs/鉴权方案与部署移交.md)。
