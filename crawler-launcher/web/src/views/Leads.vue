@@ -64,7 +64,7 @@
         <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
       </el-table-column>
       <el-table-column prop="created_at" label="时间" width="160">
-        <template #default="{ row }">{{ new Date(row.created_at).toLocaleString('zh-CN') }}</template>
+        <template #default="{ row }">{{ new Date(row.created_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) }}</template>
       </el-table-column>
     </el-table>
 

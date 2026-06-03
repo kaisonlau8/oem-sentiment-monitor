@@ -7,6 +7,20 @@ import { resolveDouyinSecUid as resolveDouyinSecUidImpl } from './douyin-account
 
 const BASE_URL = process.env.TIKHUB_BASE_URL || 'https://api.tikhub.io';
 
+function isNetworkError(err) {
+  const code = err?.cause?.code || err?.code;
+  return (
+    err?.message === 'fetch failed'
+    || (code && String(code).startsWith('UND_ERR'))
+  );
+}
+
+function enrichFetchError(err) {
+  const cause = err?.cause;
+  const detail = [cause?.code, cause?.message].filter(Boolean).join(' — ');
+  return new Error(detail ? `fetch failed (${detail})` : 'fetch failed');
+}
+
 // ============================================================
 // 端点定义
 // ============================================================
@@ -282,14 +296,19 @@ export class TikHubClient {
         }
         if (err.name === 'TimeoutError' || err.name === 'AbortError') {
           lastError = new Error(`request timeout after ${this.timeout}ms`);
-          if (attempt < this.maxRetries) {
-            await this._sleep(1000 * Math.pow(2, attempt));
-            continue;
-          }
+        } else if (isNetworkError(err)) {
+          lastError = enrichFetchError(err);
         } else if (!lastError) {
           lastError = err;
         }
-        if (attempt === this.maxRetries) throw lastError;
+
+        if (attempt < this.maxRetries) {
+          // 网络层失败（含 TLS/连接超时）也做指数退避，避免 4 次连续打满导致 ~20s 内全部失败
+          await this._sleep(1000 * Math.pow(2, attempt));
+          continue;
+        }
+
+        throw lastError;
       }
     }
     throw lastError;

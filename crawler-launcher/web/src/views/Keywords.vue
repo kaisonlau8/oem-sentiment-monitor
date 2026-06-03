@@ -33,7 +33,7 @@
         <template #default="{ row }">{{ row.notes || '-' }}</template>
       </el-table-column>
       <el-table-column prop="last_searched_at" label="上次搜索" width="160">
-        <template #default="{ row }">{{ row.last_searched_at ? new Date(row.last_searched_at).toLocaleString('zh-CN') : '-' }}</template>
+        <template #default="{ row }">{{ row.last_searched_at ? new Date(row.last_searched_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '-' }}</template>
       </el-table-column>
       <el-table-column label="操作" width="220" fixed="right">
         <template #default="{ row }">

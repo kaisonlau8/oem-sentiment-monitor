@@ -7,6 +7,8 @@ services:
       POSTGRES_DB: leadshunter
       POSTGRES_USER: leadshunter
       POSTGRES_PASSWORD: leadshunter
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
     # 仅绑定到 loopback：宿主本机工具（tikhub_importer / 本地调试）可走 localhost:55432，
     # 但局域网/公网无法直连，避免绕过 Cloudflare Access。容器间由 server 经内网 postgres:5432 访问。
     ports:
@@ -29,11 +31,12 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: postgres://leadshunter:leadshunter@postgres:5432/leadshunter
+      DATABASE_URL: postgres://leadshunter:leadshunter@postgres:5432/leadshunter?TimeZone=Asia/Shanghai
       TIKHUB_API_TOKEN: ${TIKHUB_API_TOKEN:-}
       TIKHUB_BASE_URL: https://api.tikhub.io
       TIKHUB_RPM: "30"
       PORT: "3000"
+      TZ: Asia/Shanghai
       # Cloudflare Access 身份审计（边缘已鉴权；这里校验 CF 注入的 JWT 并审计写操作）。
       # 留空 → 仅本地开发，不校验、不拦截。配置见 deploy/cloudflared/README.md。
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
@@ -44,6 +47,8 @@ services:
       AGENT_TRIGGER_URL: ${AGENT_TRIGGER_URL:-http://agent-api:8000/runs/trigger}
       AGENT_TRIGGER_SECRET: ${AGENT_TRIGGER_SECRET:-}
       AGENT_API_URL: ${AGENT_API_URL:-http://agent-api:8000}
+      # Docker 内优先 IPv4，降低间歇性 TLS/DNS 解析失败
+      NODE_OPTIONS: "--dns-result-order=ipv4first"
     depends_on:
       postgres:
         condition: service_healthy
@@ -54,6 +59,8 @@ services:
       dockerfile: Dockerfile.web
     container_name: leadshunter-web
     restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
     # 仅绑定 loopback（本机浏览器调试用）；公网经 edge nginx 按服务名 web:80 反代。
     ports:
       - "127.0.0.1:5180:80"

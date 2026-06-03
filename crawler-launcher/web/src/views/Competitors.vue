@@ -39,7 +39,7 @@
         <template #default="{ row }">{{ row.notes || '-' }}</template>
       </el-table-column>
       <el-table-column prop="last_monitored_at" label="上次监控" width="160">
-        <template #default="{ row }">{{ row.last_monitored_at ? new Date(row.last_monitored_at).toLocaleString('zh-CN') : '-' }}</template>
+        <template #default="{ row }">{{ row.last_monitored_at ? new Date(row.last_monitored_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '-' }}</template>
       </el-table-column>
       <el-table-column label="操作" width="180" fixed="right">
         <template #default="{ row }">

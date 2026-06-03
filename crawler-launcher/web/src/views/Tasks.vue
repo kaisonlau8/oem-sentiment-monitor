@@ -285,7 +285,7 @@ function formatParams(params: any) {
 
 function formatTime(ts: string) {
   if (!ts) return '-';
-  return new Date(ts).toLocaleString('zh-CN');
+  return new Date(ts).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
 }
 
 function buildTaskParams() {

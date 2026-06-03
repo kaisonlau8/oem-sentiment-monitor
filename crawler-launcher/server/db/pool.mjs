@@ -1,7 +1,14 @@
 import pg from 'pg';
 
+function ensureTimezone(url) {
+  if (!url) return url;
+  if (url.includes('TimeZone=')) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}TimeZone=Asia/Shanghai`;
+}
+
 const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://leadshunter:leadshunter@localhost:55432/leadshunter',
+  connectionString: ensureTimezone(process.env.DATABASE_URL) || 'postgres://leadshunter:leadshunter@localhost:55432/leadshunter?TimeZone=Asia/Shanghai',
   max: 10,
   idleTimeoutMillis: 30_000,
 });

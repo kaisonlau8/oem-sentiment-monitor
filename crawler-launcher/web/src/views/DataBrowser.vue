@@ -128,7 +128,7 @@ const searchPlaceholder = computed(() => {
 
 function formatTime(value: string | null | undefined) {
   if (!value) return '-';
-  return new Date(value).toLocaleString('zh-CN');
+  return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
 }
 
 function buildParams() {

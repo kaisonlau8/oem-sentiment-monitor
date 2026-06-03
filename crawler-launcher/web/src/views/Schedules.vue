@@ -21,10 +21,10 @@
         </template>
       </el-table-column>
       <el-table-column prop="last_run_at" label="上次执行" width="160">
-        <template #default="{ row }">{{ row.last_run_at ? new Date(row.last_run_at).toLocaleString('zh-CN') : '-' }}</template>
+        <template #default="{ row }">{{ row.last_run_at ? new Date(row.last_run_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '-' }}</template>
       </el-table-column>
       <el-table-column prop="next_run_at" label="下次执行" width="160">
-        <template #default="{ row }">{{ row.next_run_at ? new Date(row.next_run_at).toLocaleString('zh-CN') : '-' }}</template>
+        <template #default="{ row }">{{ row.next_run_at ? new Date(row.next_run_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '-' }}</template>
       </el-table-column>
       <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
