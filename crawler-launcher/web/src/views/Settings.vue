@@ -116,6 +116,61 @@
       </el-alert>
     </el-card>
 
+    <el-card shadow="hover" style="margin-bottom: 16px">
+      <template #header>阅后即焚短链</template>
+      <el-form label-width="140px">
+        <el-form-item label="短链域名">
+          <el-input v-model="shortlinkForm.domain" placeholder="link.example.com" style="width: 320px" />
+          <span style="font-size: 12px; color: #999; margin-top: 4px; display: block">
+            短链格式：{{ shortlinkPreview }}
+          </span>
+        </el-form-item>
+        <el-form-item label="协议">
+          <el-radio-group v-model="shortlinkForm.protocol">
+            <el-radio value="https">https</el-radio>
+            <el-radio value="http">http</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="飞书 App ID">
+          <el-input v-model="shortlinkForm.feishu_app_id" placeholder="短链登录专用飞书应用" style="width: 320px" />
+        </el-form-item>
+        <el-form-item label="飞书 App Secret">
+          <el-input
+            v-model="shortlinkForm.feishu_app_secret"
+            type="password"
+            show-password
+            placeholder="留空则不修改"
+            style="width: 320px"
+          />
+          <span style="font-size: 12px; color: #999; margin-top: 4px; display: block">
+            当前：{{ shortlink.has_feishu_app_secret ? shortlink.feishu_app_secret_prefix : '未配置' }}
+          </span>
+        </el-form-item>
+        <el-form-item label="OAuth 回调地址">
+          <el-input
+            v-model="shortlinkForm.oauth_redirect_uri"
+            placeholder="留空则自动：{协议}://{域名}/api/shortlink/oauth/feishu/callback"
+            style="width: 420px"
+          />
+        </el-form-item>
+        <el-form-item label="管理员邮箱">
+          <el-input
+            v-model="shortlinkForm.admin_emails_text"
+            type="textarea"
+            :rows="2"
+            placeholder="每行一个或逗号分隔；管理员打开短链不限次数"
+            style="width: 420px"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="saveShortlink" :loading="shortlinkSaving">保存</el-button>
+        </el-form-item>
+      </el-form>
+      <el-alert type="info" :closable="false" show-icon>
+        短链域使用<strong>飞书登录</strong>鉴权，与控制台 Cloudflare Access 分离。非管理员每个短链仅可成功打开 1 次（阅后即焚）。
+      </el-alert>
+    </el-card>
+
     <el-card shadow="hover">
       <template #header>系统状态</template>
       <el-descriptions :column="2" border>
@@ -141,6 +196,8 @@ import {
   updateFeishuConfig,
   testFeishuConnection,
   syncFromFeishu,
+  fetchShortlinkConfig,
+  updateShortlinkConfig,
 } from '../api';
 
 const settings = ref({ token: '', rpm: 30 });
@@ -172,6 +229,31 @@ const feishuForm = ref({
 });
 const cronPreset = ref('0 9 * * *');
 const dailyTime = ref('09:00');
+const shortlink = ref({
+  domain: 'link.example.com',
+  protocol: 'https',
+  has_feishu_app_secret: false,
+  feishu_app_secret_prefix: '',
+  feishu_app_id: '',
+  oauth_redirect_uri: '',
+  admin_emails: [] as string[],
+});
+const shortlinkForm = ref({
+  domain: 'link.example.com',
+  protocol: 'https',
+  feishu_app_id: '',
+  feishu_app_secret: '',
+  oauth_redirect_uri: '',
+  admin_emails_text: '',
+});
+const shortlinkSaving = ref(false);
+
+const shortlinkPreview = computed(() => {
+  const proto = shortlinkForm.value.protocol || 'https';
+  const domain = shortlinkForm.value.domain || 'link.example.com';
+  return `${proto}://${domain}/p/{code}`;
+});
+
 const feishuSaving = ref(false);
 const feishuTesting = ref(false);
 const feishuSyncing = ref(false);
@@ -334,9 +416,53 @@ async function doSyncAll() {
   }
 }
 
+async function loadShortlinkConfig() {
+  try {
+    const res = await fetchShortlinkConfig();
+    shortlink.value = res.data;
+    shortlinkForm.value = {
+      domain: res.data.domain || 'link.example.com',
+      protocol: res.data.protocol || 'https',
+      feishu_app_id: res.data.feishu_app_id || '',
+      feishu_app_secret: '',
+      oauth_redirect_uri: res.data.oauth_redirect_uri || '',
+      admin_emails_text: (res.data.admin_emails || []).join('\n'),
+    };
+  } catch {}
+}
+
+async function saveShortlink() {
+  shortlinkSaving.value = true;
+  try {
+    const admin_emails = shortlinkForm.value.admin_emails_text
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const payload: Record<string, unknown> = {
+      domain: shortlinkForm.value.domain,
+      protocol: shortlinkForm.value.protocol,
+      feishu_app_id: shortlinkForm.value.feishu_app_id,
+      oauth_redirect_uri: shortlinkForm.value.oauth_redirect_uri,
+      admin_emails,
+    };
+    if (shortlinkForm.value.feishu_app_secret) {
+      payload.feishu_app_secret = shortlinkForm.value.feishu_app_secret;
+    }
+    const res = await updateShortlinkConfig(payload as any);
+    shortlink.value = res.data;
+    shortlinkForm.value.feishu_app_secret = '';
+    ElMessage.success('短链配置已保存');
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '保存失败');
+  } finally {
+    shortlinkSaving.value = false;
+  }
+}
+
 onMounted(async () => {
   await loadTokenInfo();
   await loadFeishuConfig();
+  await loadShortlinkConfig();
   try {
     const res = await fetchOverview();
     apiUsageToday.value = res.data.apiUsage?.today ?? 0;

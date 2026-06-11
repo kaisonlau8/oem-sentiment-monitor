@@ -7,4 +7,7 @@ credentials-file: /Users/i/.cloudflared/TUNNEL_ID.json
 ingress:
   - hostname: controlpanel-leadshunter-mac-studio.41box.com
     service: http://127.0.0.1:8080
+  # 阅后即焚短链域（示例；上线时换成实际域名，并在 edge nginx shortlink.conf 改 server_name）
+  - hostname: link.example.com
+    service: http://127.0.0.1:8080
   - service: http_status:404

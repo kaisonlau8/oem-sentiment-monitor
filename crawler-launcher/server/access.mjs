@@ -30,7 +30,14 @@ const AUD = (process.env.CF_ACCESS_AUD || '').trim();
 const ENFORCE = process.env.CF_ACCESS_ENFORCE === 'true';
 const ENABLED = TEAM_DOMAIN !== '' && AUD !== '';
 const ISSUER = ENABLED ? `https://${TEAM_DOMAIN}` : '';
-const OPEN_PATHS = new Set(['/api/health', '/api/tasks/agent-callback']);
+const OPEN_PATHS = new Set([
+  '/api/health',
+  '/api/tasks/agent-callback',
+  '/api/shortlink/oauth/feishu/authorize',
+  '/api/shortlink/oauth/feishu/callback',
+  '/api/shortlink/oauth/feishu/logout',
+  '/api/shortlink/me',
+]);
 
 const JWKS = ENABLED
   ? createRemoteJWKSet(new URL(`${ISSUER}/cdn-cgi/access/certs`))

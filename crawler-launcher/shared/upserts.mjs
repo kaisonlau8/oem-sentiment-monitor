@@ -4,6 +4,7 @@
  */
 
 import { s, n, bool, toTs, jsonb, sha256, firstUrl, firstNestedStreamUrl, normalizePlatform } from './utils.mjs';
+import { ensureShortLinkForComment } from './short-link-auto.mjs';
 
 // ---- 账号 ----
 
@@ -100,6 +101,11 @@ export async function upsertComment(client, input, counters) {
     [platform, input.platformCommentId, input.contentId, input.parentCommentId, input.authorAccountId, input.commentType || 'comment', input.body, input.likeCount, input.replyCount, input.publishedAt, input.rawItemId, jsonb(input.rawLatest)],
   );
   if (counters) counters.comments += 1;
+  try {
+    await ensureShortLinkForComment(client, row.id);
+  } catch {
+    // 短链生成失败不阻断评论入库
+  }
   return row.id;
 }
 

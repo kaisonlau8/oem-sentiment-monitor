@@ -159,6 +159,27 @@ npm test
 
 配置持久化在 PostgreSQL `system_settings` 表（`key = 'feishu'`），服务重启后定时任务自动恢复。
 
+### 阅后即焚短链
+
+将评论者个人主页转为短链分享给销售；**短链域**单独走**飞书用户 OAuth**，与控制台 **Cloudflare Access** 鉴权分离。
+
+**配置入口**：系统设置 → **阅后即焚短链**（域名默认 `link.example.com`、飞书 OAuth、管理员邮箱）
+
+**自动生成**：评论入库时（`upsertComment`）若有主页 URL 即写入 `profile_short_links`；账号 `profile_url` 补全后也会补链；启动时批量回填历史评论。
+
+**使用入口**：数据浏览 → 评论 Tab → 短链列「打开 / 复制」（无需手动生成）
+
+| 规则 | 说明 |
+|------|------|
+| 控制台域 | `controlpanel-...41box.com` + **CF Access**（不变） |
+| 短链域 | `link.example.com` + **飞书 OAuth**（不套 CF Access） |
+| 阅后即焚 | 非管理员每个飞书用户对每条短链仅可成功打开 **1** 次 |
+| 管理员 | `admin_emails` 不限次数 |
+
+部署与 CF 双域名配置：[docs/短链域部署与Cloudflare配置.md](../docs/短链域部署与Cloudflare配置.md)
+
+短链解析：`GET /p/:code` → 飞书 Session → 阅后即焚校验 → 302 真实主页。
+
 ### 深度抓取
 
 对已有搜索结果做二次展开：
@@ -191,7 +212,8 @@ crawler-launcher/
 │   │   ├── data.mjs             # 数据查询
 │   │   ├── stats.mjs            # 统计接口
 │   │   ├── config.mjs           # 配置（token/rpm/竞品/关键词/定时）
-│   │   └── feishu.mjs           # 飞书多维表格配置与同步
+│   │   ├── feishu.mjs           # 飞书多维表格配置与同步
+│   │   └── short-links.mjs      # 阅后即焚短链 + 飞书 OAuth
 │   ├── services/
 │   │   ├── task-engine.mjs      # 任务引擎（状态机 + 编排 + 入库）
 │   │   ├── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
@@ -287,6 +309,11 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | GET/PUT | `/api/config/feishu` | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
 | POST | `/api/config/feishu/test` | 测试飞书连接，返回已识别的数据表列表 |
 | POST | `/api/config/feishu/sync` | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
+| GET/PUT | `/api/config/shortlink` | 短链域名、飞书 OAuth、管理员邮箱 |
+| POST | `/api/short-links` | 为评论生成短链（body: `{ comment_id }`） |
+| POST | `/api/short-links/batch-lookup` | 批量查询评论已有短链 |
+| GET | `/p/:code` | 公开短链解析（飞书 Session + 阅后即焚） |
+| GET | `/api/shortlink/oauth/feishu/*` | 短链域飞书登录（绕过 CF Access） |
 
 **飞书配置示例：**
 
@@ -328,7 +355,9 @@ curl -X POST http://localhost:3000/api/config/feishu/sync \
 | `api_usage` | API 调用记录（端点/状态/耗时/是否缓存） |
 | `competitors` | 竞品账号（平台/账号 id/分组/备注） |
 | `keywords` | 监控关键词（关键词/分组/平台） |
-| `system_settings` | 系统键值配置（飞书 App 凭证、多维表格链接、定时同步 Cron 等，存 JSONB） |
+| `system_settings` | 系统键值配置（飞书、短链等，存 JSONB） |
+| `profile_short_links` | 主页短链（code → target_url，关联 comment_id） |
+| `profile_short_link_views` | 短链查看记录（阅后即焚，主键 link_id + viewer_key） |
 
 ### 已有表（与 tikhub_importer 共享）
 

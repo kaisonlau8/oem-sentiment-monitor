@@ -95,3 +95,17 @@ export const updateFeishuConfig = (data: {
 export const testFeishuConnection = () => api.post('/config/feishu/test');
 export const syncFromFeishu = (type: 'all' | 'competitors' | 'keywords' = 'all') =>
   api.post('/config/feishu/sync', { type });
+
+// ---- 阅后即焚短链 ----
+export const fetchShortlinkConfig = () => api.get('/config/shortlink');
+export const updateShortlinkConfig = (data: {
+  domain?: string;
+  protocol?: string;
+  feishu_app_id?: string;
+  feishu_app_secret?: string;
+  oauth_redirect_uri?: string;
+  admin_emails?: string[];
+}) => api.put('/config/shortlink', data);
+export const createShortLink = (comment_id: string) => api.post('/short-links', { comment_id });
+export const batchLookupShortLinks = (comment_ids: string[]) =>
+  api.post('/short-links/batch-lookup', { comment_ids });

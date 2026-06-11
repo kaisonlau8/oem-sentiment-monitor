@@ -31,3 +31,17 @@ export async function saveFeishuConfig(partial) {
   await setSetting('feishu', next);
   return next;
 }
+
+export async function getShortlinkConfig() {
+  return (await getSetting('shortlink')) ?? {};
+}
+
+export async function saveShortlinkConfig(partial) {
+  const current = await getShortlinkConfig();
+  const next = { ...current, ...partial };
+  if (Array.isArray(next.admin_emails)) {
+    next.admin_emails = next.admin_emails.map((e) => String(e).trim()).filter(Boolean);
+  }
+  await setSetting('shortlink', next);
+  return next;
+}

@@ -53,11 +53,29 @@ Agent 读写**源 API** 默认走公网 `LH_API_BASE`，会被 Access 拦。务�
 ## 架构
 
 ```text
-Internet → cloudflared → 127.0.0.1:8080 (edge nginx) → 5180 / 8787 / 8000
-                                              └─ leadsHunter web 内 /api/ → 3000
+Internet → cloudflared → 127.0.0.1:8080 (edge nginx，按 Host 分流)
+                │
+                ├─ controlpanel-leadshunter-mac-studio.41box.com
+                │     → leadshunter-web:80 → /api/ → server:3000
+                │     → Cloudflare Access（邮箱 OTP）✅
+                │
+                └─ link.example.com（短链域，示例）
+                      → leadshunter-server:3000（/p/:code、飞书 OAuth）
+                      → 不套 Access；飞书用户 OAuth 鉴权 ✅
 ```
 
 与已有 `store-audit` 隧道**独立**：使用单独配置文件 `~/.cloudflared/config-leadshunter-mac-studio.yml`。
+
+### 阅后即焚短链域（第二 hostname）
+
+| 项 | 说明 |
+|----|------|
+| 用途 | 销售打开评论者主页短链；飞书登录 + 阅后即焚 |
+| 示例域名 | `link.example.com`（仪表板可配置） |
+| Tunnel | 与控制台**同一隧道**增加一条 `ingress` hostname（见 `config-leadshunter-mac-studio.yml.template`） |
+| Access | **勿**对短链域创建拦截型 Access 应用 |
+| Nginx | `deploy/nginx/leadshunter-shortlink.conf` → 反代 `leadshunter-server:3000` |
+| 完整步骤 | [docs/短链域部署与Cloudflare配置.md](../../docs/短链域部署与Cloudflare配置.md) |
 
 ## 首次 setup
 

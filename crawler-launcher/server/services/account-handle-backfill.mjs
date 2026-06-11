@@ -3,6 +3,8 @@
  */
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
+import pool from '../db/pool.mjs';
+import { ensureShortLinksForAccount } from '../../shared/short-link-auto.mjs';
 import TikHubClient, { getSharedRateLimiter } from '../../shared/tikhub-api.mjs';
 import { normalizeDouyinAccount, normalizeXhsAccount } from '../../shared/normalizers.mjs';
 import { jsonb, s } from '../../shared/utils.mjs';
@@ -25,6 +27,14 @@ export function fallbackDouyinHandle(user, storedNickname) {
   const uid = s(user?.uid);
   if (uid && uid.length <= 20) return uid;
   return null;
+}
+
+async function afterAccountProfileUpdated(accountId) {
+  try {
+    await ensureShortLinksForAccount(pool, accountId);
+  } catch {
+    // 短链补全失败不阻断账号更新
+  }
 }
 
 async function applyDouyinProfileColumns(accountId, account, rawUser) {
@@ -67,6 +77,7 @@ async function applyDouyinProfileColumns(accountId, account, rawUser) {
       accountId,
     ],
   );
+  await afterAccountProfileUpdated(accountId);
 }
 
 export async function backfillDouyinHandlesFromComments() {
@@ -239,6 +250,7 @@ async function applyXhsProfileColumns(accountId, account, rawUser) {
       accountId,
     ],
   );
+  await afterAccountProfileUpdated(accountId);
 }
 
 /** 竞品监控评论者：评论 API 的 user 无粉丝/IP，需调用户主页补全 */

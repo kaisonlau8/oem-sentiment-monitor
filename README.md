@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-06-11
+> 项目总览 | 更新日期：2026-06-11（含短链双域鉴权）
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -72,6 +72,7 @@
 | **项目总览** | 本文（`README.md`） | 架构决策、数据流、进度、待办（权威入口） |
 | **运行中枢** | [crawler-launcher/README.md](crawler-launcher/README.md) | 部署、API 参考、表结构、端点映射 |
 | ↳ 飞书多维表格配置同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格配置同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词 Bitable 结构、API、定时 Cron |
+| ↳ 阅后即焚短链 | [短链域部署与 CF 配置](docs/短链域部署与Cloudflare配置.md) · [REQUIREMENTS §14](crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格) | 双域名鉴权、Tunnel/Nginx、飞书 OAuth |
 | ↳ 需求(as-built) | [REQUIREMENTS.md](crawler-launcher/REQUIREMENTS.md) · [P1](crawler-launcher/REQUIREMENTS_P1.md) | 已实现需求实况 |
 | **🔑 鉴权与部署收口** | [docs/鉴权方案与部署移交.md](docs/鉴权方案与部署移交.md) | Cloudflare Access 落地全过程、回滚、排查（**最新权威**） |
 | ↳ Tunnel / Access 配置 | [deploy/cloudflared/README.md](deploy/cloudflared/README.md) | Cloudflare Tunnel + Access 控制台操作 |
@@ -99,6 +100,7 @@
 | 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书多维表格配置同步 | 明轩 | ✅ 竞品/关键词从飞书 Bitable 同步，支持定时 Cron（系统设置） |
+| 阅后即焚短链 | 明轩 | ✅ 评论自动生链、飞书 OAuth、双域鉴权（CF 配置见 [短链域文档](docs/短链域部署与Cloudflare配置.md)） |
 | 飞书客户交付面（线索推送） | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
 

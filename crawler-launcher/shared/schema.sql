@@ -369,6 +369,29 @@ create table if not exists system_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists profile_short_links (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  target_url text not null,
+  comment_id uuid references comments(id) on delete set null,
+  account_id uuid references accounts(id) on delete set null,
+  platform text,
+  created_by text,
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists uq_profile_short_links_comment
+  on profile_short_links (comment_id) where comment_id is not null;
+create index if not exists idx_profile_short_links_code on profile_short_links(code);
+
+create table if not exists profile_short_link_views (
+  link_id uuid not null references profile_short_links(id) on delete cascade,
+  viewer_key text not null,
+  viewer_email text,
+  viewed_at timestamptz not null default now(),
+  primary key (link_id, viewer_key)
+);
+
 -- ============================================================
 -- INDEXES
 -- ============================================================

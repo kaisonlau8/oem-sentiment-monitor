@@ -21,6 +21,7 @@
 | 定时调度（node-cron + next_run_at + 失败兜底） | ✅ 已实现 |
 | Vue 仪表板（8 页面） | ✅ 已实现 |
 | 飞书多维表格配置同步（竞品/关键词） | ✅ 已实现（2026-06-11） |
+| 阅后即焚短链（飞书 OAuth + 一次性查看） | ✅ 已实现（2026-06-11） |
 | 集成 + 单元测试（`npm test`，19 例） | ✅ 已实现 |
 | 备用 API + JSON mapping + 报警 | ⏳ 未实现（头号风险，主责王远隆） |
 | 线索池（一线索多卖 / 故障缓冲） | ⏳ 第二阶段 |
@@ -738,3 +739,51 @@ CREATE TABLE IF NOT EXISTS system_settings (
 1. 在 [飞书开放平台](https://open.feishu.cn/) 创建自建应用，开通多维表格权限（如 `bitable:app`）
 2. 将应用添加为目标多维表格的协作者
 3. 在仪表板系统设置中填入 App ID、App Secret 与表格链接
+
+---
+
+## 14. 阅后即焚短链 — 详细规格
+
+### 14.1 用例
+
+评论入库时自动将可解析主页 URL 写入短链表；运营在数据浏览评论页复制短链分享给销售。销售通过短链域飞书登录后查看主页，每条短链对每位非管理员仅可成功打开一次。
+
+### 14.2 数据模型
+
+`profile_short_links`：code、target_url、comment_id（唯一）、account_id、platform、created_by
+
+`profile_short_link_views`：主键 `(link_id, viewer_key)`，viewer_key 为飞书 open_id
+
+`system_settings` key `shortlink`：`domain`、`protocol`、`feishu_app_id`、`feishu_app_secret`、`admin_emails`、`oauth_redirect_uri`
+
+### 14.3 鉴权分层
+
+| 入口 | 鉴权 |
+|------|------|
+| 控制台（生成短链、配置） | Cloudflare Access（不变） |
+| 短链域 `/p/:code` | 飞书用户 OAuth + JWT Cookie（`lh_sl_session`） |
+
+### 14.4 API
+
+见 [README §阅后即焚短链](README.md#阅后即焚短链)。
+
+### 14.5 自动生成
+
+- `shared/short-link-auto.mjs`：`ensureShortLinkForComment` 在 `upsertComment` 后调用
+- 账号 `profile_url` 经 TikHub 补全后：`ensureShortLinksForAccount`
+- 服务启动：`backfillMissingShortLinks` 回填历史评论
+
+### 14.6 前端
+
+- `DataBrowser.vue` 评论 Tab：短链列（打开/复制，只读展示）
+- `Settings.vue`：短链域名与飞书 OAuth 配置
+
+### 14.7 部署与 Cloudflare
+
+双域名：控制台套 **Cloudflare Access**；短链域**不套 Access**，走飞书 OAuth。详见 [docs/短链域部署与Cloudflare配置.md](../docs/短链域部署与Cloudflare配置.md)。
+
+### 14.8 飞书 OAuth 前置条件（短链域）
+
+1. 飞书开放平台创建**网页应用**，开通用户身份相关权限
+2. 配置重定向 URL：`https://{短链域}/api/shortlink/oauth/feishu/callback`
+3. 在系统设置填入 App ID、Secret 与短链域名；管理员邮箱与飞书账号一致方可免次数限制
