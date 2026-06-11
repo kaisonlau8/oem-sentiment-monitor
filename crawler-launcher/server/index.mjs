@@ -11,9 +11,11 @@ import taskRoutes from './routes/tasks.mjs';
 import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
 import configRoutes from './routes/config.mjs';
+import feishuRoutes from './routes/feishu.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
 import { registerAccess } from './access.mjs';
 import { startScheduler } from './services/scheduler.mjs';
+import { startFeishuScheduler } from './services/feishu-scheduler.mjs';
 import { applySchema } from './db/apply-schema.mjs';
 import { startAgentStatusSync } from './services/agent-status-sync.mjs';
 
@@ -40,6 +42,7 @@ await app.register(taskRoutes);
 await app.register(dataRoutes);
 await app.register(statsRoutes);
 await app.register(configRoutes);
+await app.register(feishuRoutes);
 await app.register(intelligenceRoutes);
 
 // 健康检查
@@ -66,6 +69,7 @@ try {
   app.log.info(`crawler-launcher API listening on :${PORT}`);
   startAgentStatusSync();
   await startScheduler();
+  await startFeishuScheduler();
 } catch (err) {
   app.log.error(err);
   process.exit(1);

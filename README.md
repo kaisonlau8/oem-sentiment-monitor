@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-05-30
+> 项目总览 | 更新日期：2026-06-11
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -13,7 +13,7 @@
 | 决策 | 结论 | 说明 |
 |------|------|------|
 | **数据库引擎** | **PostgreSQL**（端口 55432） | 修订会议纪要里"MySQL/阿里云"的原定方案。当前 `crawler-launcher` 已基于 pg 实现，用到 jsonb / gin 索引。 |
-| **交付通道（两层）** | 对内 = Vue 仪表板；对客户 = 飞书 | `crawler-launcher/web` 是**内部运营控制台**（自己控制爬虫、看数据）；面向客户的线索交付走**飞书（Lark）**，客户在飞书里查看/跟进线索。 |
+| **交付通道（两层）** | 对内 = Vue 仪表板；对客户 = 飞书 | `crawler-launcher/web` 是**内部运营控制台**（自己控制爬虫、看数据）。**竞品/关键词配置**可从**飞书多维表格**同步（系统设置中配置 App 与定时 Cron）。面向客户的**线索交付**仍走飞书（规划中）。 |
 | **意向分析** | 由 `LH_evaluation_agent`（DeepSeek）承担 | 早期规则版（正向词筛选 + 强/中分级）**已移除**（commit `fd61cc6`）；线索识别完全交给 `LH_evaluation_agent`。评分五档：`高意向/中意向/弱意向/无意向/待复核`，经 `POST /api/annotations` 写标注、经 `POST /api/leads` 写看板线索池。当前并置部署与远程机 Cloudflare Tunnel 方案见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。 |
 
 ---
@@ -34,7 +34,8 @@
                                            │ upsert
                    ┌───────────────────────▼─────────────────────┐
                    │              PostgreSQL 16                   │
-                   │  原始层 / 业务层 / 智能层 / 运维层 (20 张表)   │
+                   │  原始层 / 业务层 / 智能层 / 运维层 (21 张表)   │
+                   │  ← 飞书多维表格同步竞品/关键词 (system_settings) │
                    └───────────────────────┬─────────────────────┘
                                            │ 读 /api/comments（本地库增量）
                    ┌───────────────────────▼─────────────────────┐
@@ -43,8 +44,9 @@
                    └───────────────────────┬─────────────────────┘
                                            │ 全部意向等级 + 高意向优先跟进
                    ┌───────────────────────▼─────────────────────┐
-                   │          飞书 (Lark) —— 客户交付面            │
-                   │      线索推送 / 多维表格 / 跟进 (规划中)       │
+                   │          飞书 (Lark)                          │
+                   │  多维表格：竞品/关键词配置 ←→ crawler-launcher  │
+                   │  客户交付面：线索推送 / 跟进 (规划中)           │
                    └─────────────────────────────────────────────┘
 ```
 
@@ -69,6 +71,7 @@
 |------|------|------|
 | **项目总览** | 本文（`README.md`） | 架构决策、数据流、进度、待办（权威入口） |
 | **运行中枢** | [crawler-launcher/README.md](crawler-launcher/README.md) | 部署、API 参考、表结构、端点映射 |
+| ↳ 飞书多维表格配置同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格配置同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词 Bitable 结构、API、定时 Cron |
 | ↳ 需求(as-built) | [REQUIREMENTS.md](crawler-launcher/REQUIREMENTS.md) · [P1](crawler-launcher/REQUIREMENTS_P1.md) | 已实现需求实况 |
 | **🔑 鉴权与部署收口** | [docs/鉴权方案与部署移交.md](docs/鉴权方案与部署移交.md) | Cloudflare Access 落地全过程、回滚、排查（**最新权威**） |
 | ↳ Tunnel / Access 配置 | [deploy/cloudflared/README.md](deploy/cloudflared/README.md) | Cloudflare Tunnel + Access 控制台操作 |
@@ -87,7 +90,7 @@
 
 | 核心组件 | 负责 | 状态 |
 |----------|------|------|
-| 数据库 / 数据结构 | 明轩 | ✅ 20 张表四层结构，幂等可重建，含 PG 迁移兼容 |
+| 数据库 / 数据结构 | 明轩 | ✅ 21 张表四层结构，幂等可重建，含 PG 迁移兼容 |
 | 爬虫采集层（TikHub 13 端点） | 王远隆 + 明轩 | ✅ 封装 + 速率控制 + 重试 + 分页 + 24h 缓存利用 |
 | 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 五档意向写 annotations + leads；看板展示意向分布 |
 | 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面、**流水线进度条 + 自动刷新** |
@@ -95,7 +98,8 @@
 | LLM 意向分析 Agent | Jeff + 明轩接入 | ✅ Mac Studio 并置、P1/P2、Tunnel、**爬虫完成 webhook 触发**、launchd 2h 兜底；**安全收口已完成**：Cloudflare Access 邮箱 OTP 上线、端口收敛 loopback、Agent 走内网 API |
 | 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
-| 飞书客户交付面 | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
+| 飞书多维表格配置同步 | 明轩 | ✅ 竞品/关键词从飞书 Bitable 同步，支持定时 Cron（系统设置） |
+| 飞书客户交付面（线索推送） | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
 
 ---
@@ -106,7 +110,7 @@
 |--------|------|------|------|
 | 🟢 **高（P0 安全）** | **API 鉴权 + 端口收敛** | ✅ **已完成**。公网入口由 **Cloudflare Access**（邮箱 OTP，团队域 `long-sky-131d.cloudflareaccess.com`，放行 `@mail.41box.com`/`@41box.com`，可扩展 passkey/飞书/Google）守护；临时全局 token 已移除（后端 `server/access.mjs` 校验 CF JWT + 审计写操作，前端 INTERIM 块已删）。**端口已收敛**：`web/server/postgres` 仅绑 `127.0.0.1`，公网只能经 Tunnel → edge nginx（按容器名反代）。Agent 走 docker 内网 `http://leadshunter-server:3000/api`，不经 Access。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。 | ✅ 已上线（2026-06-02，邮箱登录已验证） |
 | 🟡 中 | 备用爬虫 API + 报警 | 当前单一 TikHub 源，无备用/报警（头号可用性风险）。 | ⏳ |
-| 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中。 | ⏳ |
+| 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中（配置同步已实现，见 [crawler-launcher README §飞书多维表格](crawler-launcher/README.md)）。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
 > **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`），由 **Cloudflare Access** 鉴权（邮箱 OTP）。P1/P2 本机已验证；**爬虫任务完成后 webhook 触发 Agent**（`POST agent-api:8000/runs/trigger`，`crawl_run_id` 为 UUID）；**任务页实时进度**（爬取中 → Agent 分析中）；**看板展示五档意向分布**；**launchd 每 2h 评分仍作兜底**；**安全收口已完成**：Cloudflare Access + 端口收敛 loopback + Agent 内网化。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)、[Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md) 与 [Cloudflare Access 配置](deploy/cloudflared/README.md#鉴权cloudflare-access取代临时-token)。

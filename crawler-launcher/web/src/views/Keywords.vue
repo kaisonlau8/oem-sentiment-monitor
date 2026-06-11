@@ -2,7 +2,10 @@
   <div>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
       <h2 style="margin: 0">关键词管理</h2>
-      <el-button type="primary" @click="openCreateDialog">新增关键词</el-button>
+      <div>
+        <el-button @click="syncFromFeishu" :loading="syncing">从飞书同步</el-button>
+        <el-button type="primary" @click="openCreateDialog">新增关键词</el-button>
+      </div>
     </div>
 
     <!-- 筛选 -->
@@ -79,12 +82,13 @@ import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   fetchKeywords, createKeyword, updateKeyword, deleteKeyword,
-  fetchKeywordGroups, crawlRun,
+  fetchKeywordGroups, crawlRun, syncFromFeishu as apiSyncFromFeishu,
 } from '../api';
 
 const keywords = ref<any[]>([]);
 const groups = ref<string[]>([]);
 const loading = ref(false);
+const syncing = ref(false);
 const filters = ref<Record<string, string>>({});
 const showDialog = ref(false);
 const saving = ref(false);
@@ -179,6 +183,21 @@ async function createSearchTask(row: any) {
     } else {
       throw e;
     }
+  }
+}
+
+async function syncFromFeishu() {
+  syncing.value = true;
+  try {
+    const res = await apiSyncFromFeishu('keywords');
+    const r = res.data.keywords;
+    ElMessage.success(`已从飞书同步 ${r.synced} 条关键词（跳过 ${r.skipped} 条）`);
+    loadKeywords();
+    loadGroups();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '同步失败，请先在系统设置中配置飞书');
+  } finally {
+    syncing.value = false;
   }
 }
 

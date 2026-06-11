@@ -2,7 +2,7 @@
 
 爬虫启动器是线索猎手系统的运行中枢，负责调用 TikHub API 抓取抖音/小红书公域数据、实时写入 PostgreSQL、提供 REST API 和 Web 仪表板。
 
-> **定位**：这里的 Vue 仪表板是**对内的运营控制台**（自己控制爬虫、看数据）。面向客户的线索交付走**飞书（Lark）**，不在本仓库。整体架构见 [项目总览 README](../README.md)。
+> **定位**：这里的 Vue 仪表板是**对内的运营控制台**（自己控制爬虫、看数据）。**竞品/关键词**可从**飞书多维表格**同步配置（见下文 [§飞书多维表格配置同步](#飞书多维表格配置同步)）。面向客户的线索交付走**飞书（Lark）**，不在本仓库。整体架构见 [项目总览 README](../README.md)。
 
 ## 快速开始
 
@@ -38,7 +38,7 @@ docker compose up -d --build
 
 > 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，局域网/公网无法直连——公网唯一入口是 Cloudflare Tunnel → edge nginx（在 `crawler-launcher_default` 网络内按容器名 `leadshunter-web`/`server` 反代），并由 **Cloudflare Access** 鉴权。本机工具（`tikhub_importer`、`npm run apply-schema`）仍可走 `localhost`。详见 [Cloudflare Access 配置](../deploy/cloudflared/README.md#鉴权cloudflare-access取代临时-token)。
 
-> ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 20 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
+> ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 21 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
 >
 > ⚠️ **部署上必须用 `docker compose` 启动整套服务**，不要手跑 `npm run dev` / `vite`——进程无守护，会导致 **5180/3000** 无上游、Tunnel/Nginx 报 **502**。compose 已配 `restart: unless-stopped`。
 
@@ -125,6 +125,40 @@ npm test
 
 系统自动编排：拉作品 → 拉评论 → 入库 →（有评论时）触发 Agent 评分写线索。
 
+### 飞书多维表格配置同步
+
+运营可在飞书多维表格中维护**竞品组 / 竞品账号 / 关键词组 / 关键词**，系统定时或手动同步到本地 `competitors` / `keywords` 表，供爬虫任务使用。
+
+**配置入口**：仪表板 → **系统设置** → **飞书多维表格**
+
+| 配置项 | 说明 |
+|--------|------|
+| App ID / App Secret | 飞书开放平台自建应用凭证（Secret 仅存数据库，界面脱敏展示） |
+| 多维表格链接 | 形如 `https://xxx.feishu.cn/base/{app_token}`，系统自动解析 `app_token` |
+| 启用定时同步 | 开关 + Cron（支持预设频率、每天指定时间、自定义表达式） |
+| 测试连接 | 校验鉴权并列出多维表格中的数据表 |
+| 同步全部 | 立即拉取竞品账号与关键词写入本地库 |
+
+**页面快捷同步**：
+
+- **竞品配置** →「从飞书同步」：仅同步竞品账号
+- **关键词管理** →「从飞书同步」：仅同步关键词
+
+**多维表格结构要求**（按表名自动识别，四张表缺一不可）：
+
+| 表名 | 同步目标 | 关键字段 |
+|------|----------|----------|
+| 竞品组 | 解析分组名 | 竞品组名称、竞品组ID |
+| 竞品账号 | `competitors` | 竞品平台（抖音/小红书）、竞品账号ID、昵称、竞品组（关联）、个人主页链接 |
+| 关键词组 | 解析分组名 | 关键词组名称、关键词组ID |
+| 关键词 | `keywords` | 搜索关键词、搜索平台（抖音/小红书）、关键词组（关联） |
+
+平台字段映射：`抖音` → `douyin`，`小红书` → `xiaohongshu`。
+
+**飞书应用权限**（开放平台 → 权限管理）：需开通多维表格相关权限（如 `bitable:app` 或 `bitable:app:readonly`），并将应用添加为多维表格协作者。
+
+配置持久化在 PostgreSQL `system_settings` 表（`key = 'feishu'`），服务重启后定时任务自动恢复。
+
 ### 深度抓取
 
 对已有搜索结果做二次展开：
@@ -143,7 +177,8 @@ crawler-launcher/
 ├── REQUIREMENTS.md              # 需求文档（as-built 实况）
 ├── REQUIREMENTS_P1.md           # P1 需求文档
 ├── shared/                      # 共享核心层（与 tikhub_importer 共用）
-│   ├── schema.sql               # 数据库 DDL（20 张表 + 兼容迁移）
+│   ├── schema.sql               # 数据库 DDL（21 张表 + 兼容迁移）
+│   ├── feishu-bitable.mjs       # 飞书多维表格 API 客户端
 │   ├── tikhub-api.mjs           # TikHub API 调用封装 + 速率器 + 编排
 │   ├── parsers.mjs              # JSON 解析器
 │   ├── normalizers.mjs          # 账号规范化函数
@@ -155,10 +190,14 @@ crawler-launcher/
 │   │   ├── tasks.mjs            # 任务 CRUD + logs/stats + crawl run/cancel
 │   │   ├── data.mjs             # 数据查询
 │   │   ├── stats.mjs            # 统计接口
-│   │   └── config.mjs           # 配置（token/rpm/竞品/关键词/定时）
+│   │   ├── config.mjs           # 配置（token/rpm/竞品/关键词/定时）
+│   │   └── feishu.mjs           # 飞书多维表格配置与同步
 │   ├── services/
 │   │   ├── task-engine.mjs      # 任务引擎（状态机 + 编排 + 入库）
-│   │   └── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
+│   │   ├── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
+│   │   ├── feishu-sync.mjs      # 飞书 → 本地竞品/关键词同步
+│   │   ├── feishu-scheduler.mjs # 飞书定时同步调度
+│   │   └── settings-store.mjs   # system_settings 持久化
 │   └── db/
 │       ├── pool.mjs             # pg 连接池
 │       └── apply-schema.mjs     # 建表脚本（npm run apply-schema）
@@ -245,6 +284,32 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | GET/POST/PUT/DELETE | `/api/config/competitors` | 竞品账号管理（抖音号自动解析 sec_uid；含 `/resolve-douyin`、`/import`、`/groups`） |
 | GET/POST/PUT/DELETE | `/api/config/keywords` | 关键词管理（含 `/groups` 分组列表） |
 | GET/POST/PUT/DELETE | `/api/config/schedules` | 定时任务（含 `/:id/toggle` 启停） |
+| GET/PUT | `/api/config/feishu` | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
+| POST | `/api/config/feishu/test` | 测试飞书连接，返回已识别的数据表列表 |
+| POST | `/api/config/feishu/sync` | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
+
+**飞书配置示例：**
+
+```bash
+# 保存应用凭证与多维表格链接，并启用每天 9:00 定时同步
+curl -X PUT http://localhost:3000/api/config/feishu \
+  -H "Content-Type: application/json" \
+  -d '{
+    "app_id": "cli_xxx",
+    "app_secret": "xxx",
+    "bitable_url": "https://xxx.feishu.cn/base/Rf7RbYmtVa1sAqs2gk3c643Sn8f",
+    "sync_schedule_enabled": true,
+    "sync_cron": "0 9 * * *"
+  }'
+
+# 测试连接
+curl -X POST http://localhost:3000/api/config/feishu/test
+
+# 立即同步全部
+curl -X POST http://localhost:3000/api/config/feishu/sync \
+  -H "Content-Type: application/json" \
+  -d '{"type":"all"}'
+```
 
 ### 通用参数
 
@@ -263,6 +328,7 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | `api_usage` | API 调用记录（端点/状态/耗时/是否缓存） |
 | `competitors` | 竞品账号（平台/账号 id/分组/备注） |
 | `keywords` | 监控关键词（关键词/分组/平台） |
+| `system_settings` | 系统键值配置（飞书 App 凭证、多维表格链接、定时同步 Cron 等，存 JSONB） |
 
 ### 已有表（与 tikhub_importer 共享）
 

@@ -197,6 +197,9 @@ export async function enrichDouyinProfilesFromTikhub({ limit = 50 } = {}) {
 }
 
 async function applyXhsProfileColumns(accountId, account, rawUser) {
+  const profileUserId = /^[0-9a-f]{24}$/i.test(s(account?.platformAccountId))
+    ? s(account.platformAccountId)
+    : null;
   await one(
     `update accounts
      set handle = coalesce(nullif(trim($1), ''), nullif(trim(handle), '')),
@@ -212,9 +215,10 @@ async function applyXhsProfileColumns(accountId, account, rawUser) {
          content_count = coalesce($11, content_count),
          total_liked_count = coalesce($12, total_liked_count),
          profile_url = coalesce($13, profile_url),
-         raw_profile = coalesce(raw_profile, '{}'::jsonb) || coalesce($14::jsonb, '{}'::jsonb) || '{\"_tikhub_profile_enriched\":\"true\"}'::jsonb,
+         alternate_platform_id = coalesce($14, alternate_platform_id),
+         raw_profile = coalesce(raw_profile, '{}'::jsonb) || coalesce($15::jsonb, '{}'::jsonb) || '{\"_tikhub_profile_enriched\":\"true\"}'::jsonb,
          last_seen_at = now()
-     where id = $15
+     where id = $16
      returning id`,
     [
       account?.handle,
@@ -230,6 +234,7 @@ async function applyXhsProfileColumns(accountId, account, rawUser) {
       account?.contentCount,
       account?.totalLikedCount,
       account?.profileUrl,
+      profileUserId,
       jsonb(rawUser || account?.rawProfile || {}),
       accountId,
     ],
@@ -325,6 +330,87 @@ export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich =
   }
 
   return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalUserIds: unique.length };
+}
+
+/** 为缺 profile_url 的小红书账号调 TikHub 用户主页，解析可打开的主页 user_id */
+export async function backfillXhsProfileLinks({ limit = 100 } = {}) {
+  const client = createTikHubClient();
+  if (!client) {
+    return { updated: 0, failed: 0, attempted: 0, skipped: true, reason: 'TIKHUB_API_TOKEN not configured' };
+  }
+
+  const candidates = await query(`
+    select id, platform_account_id, handle
+    from accounts
+    where platform = 'xiaohongshu'
+      and (profile_url is null or trim(profile_url) = '')
+      and platform_account_id is not null
+      and coalesce(raw_profile->>'_tikhub_profile_enrich_failed', '') <> 'true'
+    order by last_seen_at desc
+    limit $1
+  `, [limit]);
+
+  let updated = 0;
+  let failed = 0;
+
+  async function markProfileEnrichFailed(accountId) {
+    await query(
+      `update accounts
+       set raw_profile = coalesce(raw_profile, '{}'::jsonb) || '{"_tikhub_profile_enrich_failed":"true"}'::jsonb
+       where id = $1`,
+      [accountId],
+    );
+  }
+
+  function isTikhubQuotaError(body) {
+    const code = body?.detail?.code ?? body?.code;
+    return code === 402 || code === 401;
+  }
+
+  for (const row of candidates) {
+    try {
+      let userId = row.platform_account_id;
+      // 评论 userid 有时可直接调 user_info；失败则用小红书号搜索解析
+      let resp;
+      try {
+        resp = await client.request('xhs_user_info', { user_id: userId });
+      } catch {
+        if (!row.handle) {
+          failed += 1;
+          await markProfileEnrichFailed(row.id);
+          continue;
+        }
+        const resolved = await client.resolveXhsUserId(row.handle);
+        userId = resolved.user_id;
+        resp = await client.request('xhs_user_info', { user_id: userId });
+      }
+      if (isTikhubQuotaError(resp.body)) {
+        return {
+          updated,
+          failed,
+          attempted: candidates.length,
+          skipped: true,
+          reason: 'tikhub_quota_exhausted',
+          message: resp.body?.detail?.message_zh || resp.body?.detail?.message,
+        };
+      }
+      const user = resp.body?.data?.data;
+      if (!user) {
+        failed += 1;
+        await markProfileEnrichFailed(row.id);
+        continue;
+      }
+      const account = normalizeXhsAccount(user);
+      if (!account?.bio) account.bio = '';
+      await applyXhsProfileColumns(row.id, account, user);
+      updated += 1;
+    } catch {
+      failed += 1;
+      await markProfileEnrichFailed(row.id);
+    }
+  }
+
+  return { updated, failed, attempted: candidates.length };
 }
 
 export async function backfillDouyinHandlesFromNicknameFallback() {

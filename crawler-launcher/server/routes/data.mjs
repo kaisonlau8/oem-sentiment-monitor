@@ -4,7 +4,7 @@
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
 import { jsonb, toTs, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
-import { backfillDouyinHandles } from '../services/account-handle-backfill.mjs';
+import { backfillDouyinHandles, backfillXhsProfileLinks } from '../services/account-handle-backfill.mjs';
 import { runAllDataRepairs } from '../services/data-repair.mjs';
 
 function applyPlatformFilter(conditions, values, idx, platform, column = 'platform') {
@@ -102,9 +102,13 @@ export default async function dataRoutes(fastify) {
     if (since) { conditions.push(`c.published_at >= $${idx++}`); values.push(toTs(since)); }
     if (first_seen_since) { conditions.push(`c.first_seen_at >= $${idx++}`); values.push(toTs(first_seen_since)); }
     if (keyword) {
-      conditions.push(`(c.body ilike $${idx} or a.nickname ilike $${idx + 1})`);
-      values.push(`%${keyword}%`, `%${keyword}%`);
-      idx += 2;
+      conditions.push(`(
+        c.body ilike $${idx}
+        or a.nickname ilike $${idx + 1}
+        or ct.title ilike $${idx + 2}
+      )`);
+      values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
+      idx += 3;
     }
     if (has_lead === 'false') { conditions.push(`not exists (select 1 from leads l where l.source_comment_id = c.id)`); }
     if (has_lead === 'true') { conditions.push(`exists (select 1 from leads l where l.source_comment_id = c.id)`); }
@@ -114,9 +118,45 @@ export default async function dataRoutes(fastify) {
     const offsetVal = parseInt(offset, 10);
 
     const rows = await query(
-      `select c.*, a.nickname as author_nickname
+      `select c.*,
+              a.nickname as author_nickname,
+              a.handle as author_handle,
+              a.platform_account_id as author_platform_account_id,
+              coalesce(
+                nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
+                case when a.alternate_platform_id ~ '^[0-9a-f]{24}$' then a.alternate_platform_id end,
+                case when c.platform = 'douyin' then a.platform_account_id end,
+                case when a.platform_account_id ~ '^[0-9a-f]{24}$' then a.platform_account_id end
+              ) as author_profile_user_id,
+              coalesce(
+                a.profile_url,
+                case when coalesce(
+                  nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
+                  case when a.alternate_platform_id ~ '^[0-9a-f]{24}$' then a.alternate_platform_id end,
+                  case when a.platform_account_id ~ '^[0-9a-f]{24}$' then a.platform_account_id end
+                ) is not null then
+                  'https://www.xiaohongshu.com/user/profile/' || coalesce(
+                    nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
+                    a.alternate_platform_id,
+                    a.platform_account_id
+                  )
+                end,
+                case when c.platform = 'douyin' and a.platform_account_id is not null then
+                  'https://www.douyin.com/user/' || a.platform_account_id
+                end
+              ) as author_profile_url,
+              ct.title as content_title,
+              ld.intent_level as lead_intent_level
        from comments c
        left join accounts a on a.id = c.author_account_id
+       left join contents ct on ct.id = c.content_id
+       left join lateral (
+         select intent_level
+         from leads
+         where source_comment_id = c.id
+         order by created_at desc
+         limit 1
+       ) ld on true
        ${where}
        order by c.last_seen_at desc limit $${idx++} offset $${idx++}`,
       [...values, limitVal, offsetVal],
@@ -125,6 +165,7 @@ export default async function dataRoutes(fastify) {
       `select count(*)::int as total
        from comments c
        left join accounts a on a.id = c.author_account_id
+       left join contents ct on ct.id = c.content_id
        ${where}`,
       values,
     );
@@ -369,7 +410,31 @@ export default async function dataRoutes(fastify) {
 
   // 历史数据修复：platform 统一、pipeline 重解析、profile/raw_items/leads 补全
   fastify.post('/api/data/repair-all', async (req) => {
-    const tikhubLimit = Math.min(parseInt(req.body?.tikhub_limit ?? '50', 10) || 50, 200);
+    const tikhubLimit = Math.min(parseInt(req.body?.tikhub_limit ?? '50', 10) || 50, 5000);
     return runAllDataRepairs({ tikhubLimit });
+  });
+
+  // 全量补全小红书评论者主页链接（可多次调用直至 remaining=0）
+  fastify.post('/api/accounts/backfill-xhs-profile-links', async (req) => {
+    const limit = Math.min(parseInt(req.body?.limit ?? '100', 10) || 100, 500);
+    const maxRounds = Math.min(parseInt(req.body?.max_rounds ?? '1', 10) || 1, 200);
+    const summary = { rounds: [], total_updated: 0, total_failed: 0, total_attempted: 0 };
+    for (let i = 0; i < maxRounds; i += 1) {
+      const round = await backfillXhsProfileLinks({ limit });
+      summary.rounds.push(round);
+      summary.total_updated += round.updated ?? 0;
+      summary.total_failed += round.failed ?? 0;
+      summary.total_attempted += round.attempted ?? 0;
+      if (!round.attempted) break;
+    }
+    const remaining = await query(`
+      select count(*)::int as n from accounts
+      where platform = 'xiaohongshu'
+        and (profile_url is null or trim(profile_url) = '')
+        and platform_account_id is not null
+        and coalesce(raw_profile->>'_tikhub_profile_enrich_failed', '') <> 'true'
+    `);
+    summary.remaining = remaining[0]?.n ?? 0;
+    return summary;
   });
 }

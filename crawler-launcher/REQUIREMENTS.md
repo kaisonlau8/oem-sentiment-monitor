@@ -1,6 +1,6 @@
 # 线索猎手 — 爬虫启动器需求文档（as-built 实况）
 
-> 版本：v2.0（as-built） | 更新：2026-05-22 | 状态：M1–M5 已实现，M6 收尾中
+> 版本：v2.1（as-built） | 更新：2026-06-11 | 状态：M1–M5 已实现，M6 收尾中
 
 本文档已从"需求规格"改写为 **as-built 实况**：正文描述当前真实实现，而非原始规划口径。整体项目架构见 [项目总览 README](../README.md)。
 
@@ -20,10 +20,11 @@
 | 任务引擎 + 状态机 + 三种编排 | ✅ 已实现 |
 | 定时调度（node-cron + next_run_at + 失败兜底） | ✅ 已实现 |
 | Vue 仪表板（8 页面） | ✅ 已实现 |
+| 飞书多维表格配置同步（竞品/关键词） | ✅ 已实现（2026-06-11） |
 | 集成 + 单元测试（`npm test`，19 例） | ✅ 已实现 |
 | 备用 API + JSON mapping + 报警 | ⏳ 未实现（头号风险，主责王远隆） |
 | 线索池（一线索多卖 / 故障缓冲） | ⏳ 第二阶段 |
-| 飞书客户交付面 | ⏳ 规划中（他处） |
+| 飞书客户交付面（线索推送） | ⏳ 规划中（他处） |
 
 ---
 
@@ -93,6 +94,17 @@
 → 查看API 调用次数与配额
 ```
 
+### UC-6 飞书多维表格配置同步
+
+```
+运营在飞书多维表格维护竞品组/竞品账号/关键词组/关键词
+→ 在系统设置配置飞书 App ID、App Secret、多维表格链接
+→ 可选：启用定时同步（Cron，默认每天 9:00）
+→ 测试连接确认四张数据表齐全
+→ 手动「同步全部」，或在竞品/关键词页分别「从飞书同步」
+→ 数据写入本地 competitors / keywords 表，供监控与搜索任务选用
+```
+
 ---
 
 ## 3. 功能规格
@@ -149,6 +161,9 @@
 | `/api/config/competitors` | GET/POST/PUT/DELETE | 竞品账号列表管理（含 `/import`、`/groups`） |
 | `/api/config/keywords` | GET/POST/PUT/DELETE | 关键词列表管理（含 `/groups`） |
 | `/api/config/schedules` | GET/POST/PUT/DELETE | 定时任务配置（含 `/:id/toggle`） |
+| `/api/config/feishu` | GET/PUT | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
+| `/api/config/feishu/test` | POST | 测试飞书连接，返回数据表识别结果 |
+| `/api/config/feishu/sync` | POST | 手动同步（`type`: `all` / `competitors` / `keywords`） |
 
 #### 3.1.5 系统
 
@@ -250,10 +265,10 @@
 | **爬虫任务** | 任务列表（筛选/搜索）、创建任务弹窗、任务详情抽屉（含子步骤进度和日志） |
 | **线索** | 线索列表（意向分级筛选）、线索详情（关联内容+评论+AI分析） |
 | **数据浏览** | 账号/内容/评论三 Tab 浏览，支持平台筛选和关键词搜索 |
-| **竞品配置** | 竞品账号 CRUD、分组管理、导入/导出 |
-| **关键词** | 关键词 CRUD、分组（按门店/车型） |
+| **竞品配置** | 竞品账号 CRUD、分组管理、导入/导出、**从飞书同步** |
+| **关键词** | 关键词 CRUD、分组（按门店/车型）、**从飞书同步** |
 | **定时任务** | Cron 配置、任务模板选择、执行历史 |
-| **系统设置** | TikHub Token、API 调用统计、数据库状态 |
+| **系统设置** | TikHub Token、**飞书多维表格**（App 凭证/链接/定时同步）、API 调用统计、数据库状态 |
 
 ### 3.5 非功能性需求
 
@@ -311,10 +326,14 @@ crawler-launcher/
 │   │   ├── tasks.mjs          # 任务 CRUD + logs/stats + crawl run/status/cancel
 │   │   ├── data.mjs           # 数据查询（accounts/contents/comments/leads）
 │   │   ├── stats.mjs          # 统计总览/趋势/API 用量
-│   │   └── config.mjs         # 配置管理（token/rpm/竞品/关键词/定时）
+│   │   ├── config.mjs         # 配置管理（token/rpm/竞品/关键词/定时）
+│   │   └── feishu.mjs         # 飞书多维表格配置与同步 API
 │   ├── services/
 │   │   ├── task-engine.mjs    # 任务引擎（创建/状态机/编排/入库）
-│   │   └── scheduler.mjs      # 定时调度器（node-cron + next_run_at）
+│   │   ├── scheduler.mjs      # 定时调度器（node-cron + next_run_at）
+│   │   ├── feishu-sync.mjs    # 飞书 → 本地竞品/关键词同步
+│   │   ├── feishu-scheduler.mjs # 飞书定时同步（独立 Cron，与 scheduled_jobs 解耦）
+│   │   └── settings-store.mjs # system_settings 键值持久化
 │   └── db/
 │       ├── pool.mjs           # pg 连接池
 │       └── apply-schema.mjs   # 建表脚本
@@ -414,7 +433,7 @@ CREATE INDEX idx_api_usage_endpoint ON api_usage(endpoint);
 
 ### 5.4 新增表：competitors / keywords
 
-竞品账号表与关键词表也是本项目新增（DDL 见 §10.2、§11.2）。连同 §5.1–5.3，本项目共新增 **5 张表**：`tasks`、`scheduled_jobs`、`api_usage`、`competitors`、`keywords`。
+竞品账号表与关键词表也是本项目新增（DDL 见 §10.2、§11.2）。`system_settings` 用于持久化飞书等系统配置（见 §13.2）。连同 §5.1–5.3，本项目共新增 **6 张表**：`tasks`、`scheduled_jobs`、`api_usage`、`competitors`、`keywords`、`system_settings`。
 
 ### 5.5 已有表（复用，含兼容迁移）
 
@@ -422,7 +441,7 @@ crawl_runs, crawl_files, raw_items, accounts, contents, comments, topics, conten
 
 **迁移注意**：早期由 `tikhub_importer` 建的 `crawl_files` 表可能缺 `cache_url` 列。`schema.sql` 用 `alter table crawl_files add column if not exists cache_url text;` 做幂等补列，`apply-schema` 会自动迁移。
 
-> Schema 全库共 **20 张表**（15 复用 + 5 新增）。所有 DDL 与迁移均 `IF NOT EXISTS`，可安全重复执行。
+> Schema 全库共 **21 张表**（15 复用 + 6 新增）。所有 DDL 与迁移均 `IF NOT EXISTS`，可安全重复执行。
 
 ---
 
@@ -556,8 +575,8 @@ CREATE TABLE IF NOT EXISTS competitors (
 
 - 顶部：平台 Tab 切换（抖音/小红书）+ 分组下拉筛选
 - 主区域：账号表格（昵称、ID、分组、备注、上次监控时间、操作列）
-- 操作：新增弹窗、编辑弹窗、批量导入弹窗、删除确认
-- 底部：分组管理（新增/重命名/删除分组）
+- 操作：新增弹窗、编辑弹窗、批量导入弹窗、删除确认、**从飞书同步**
+- 底部：分组管理（新增/重命名/删除分组）— ⏳ 未实现，当前通过改 `group_name` 或飞书同步间接维护
 
 ---
 
@@ -596,7 +615,7 @@ CREATE TABLE IF NOT EXISTS keywords (
 
 - 顶部：分组下拉 + 平台下拉筛选 + 新增按钮
 - 主区域：关键词表格（关键词、分组、平台、备注、上次搜索时间、操作列）
-- 操作：新增弹窗、编辑弹窗、删除确认、一键创建搜索任务
+- 操作：新增弹窗、编辑弹窗、删除确认、一键创建搜索任务、**从飞书同步**
 
 ---
 
@@ -632,3 +651,90 @@ CREATE TABLE IF NOT EXISTS keywords (
 - 顶部：新增按钮
 - 主区域：定时任务表格（名称、cron 表达式、任务类型、状态开关、上次/下次执行时间、操作列）
 - 操作：新增弹窗（选任务类型 → 填参数 → 选 cron）、编辑、删除、启停开关
+
+---
+
+## 13. 飞书多维表格配置同步 — 详细规格
+
+> **定位**：这是**对内运营配置通道**——运营在飞书多维表格维护竞品与关键词，系统同步到 PostgreSQL 供爬虫使用。与「飞书客户交付面」（向客户推送线索）是不同模块。
+
+### 13.1 用例
+
+运营/业务同学在飞书多维表格中配置竞品组和关键词组，无需登录爬虫仪表板逐项录入；系统支持手动同步与 Cron 定时全量同步。
+
+### 13.2 数据模型
+
+飞书应用凭证、多维表格链接、定时同步规则存于 `system_settings`：
+
+```sql
+CREATE TABLE IF NOT EXISTS system_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+`key = 'feishu'` 时 `value` 示例：
+
+```json
+{
+  "app_id": "cli_xxx",
+  "app_secret": "xxx",
+  "bitable_url": "https://xxx.feishu.cn/base/{app_token}",
+  "app_token": "{app_token}",
+  "sync_schedule_enabled": true,
+  "sync_cron": "0 9 * * *",
+  "sync_next_run_at": "2026-06-12T01:00:00.000Z",
+  "sync_last_run_at": "2026-06-11T06:50:52.353Z",
+  "last_sync_at": "2026-06-11T06:50:52.353Z",
+  "sync_last_error": null
+}
+```
+
+同步目标仍为既有表 `competitors`、`keywords`（见 §10.2、§11.2），按平台+账号 ID / 关键词+分组 upsert。
+
+### 13.3 多维表格结构约定
+
+按**表名**自动识别（`shared/feishu-bitable.mjs`）：
+
+| 表名 | 用途 | 关键字段 |
+|------|------|----------|
+| 竞品组 | 分组名解析 | 竞品组名称、竞品组ID |
+| 竞品账号 | → `competitors` | 竞品平台、竞品账号ID、昵称、竞品组（双向关联）、个人主页链接 |
+| 关键词组 | 分组名解析 | 关键词组名称、关键词组ID |
+| 关键词 | → `keywords` | 搜索关键词、搜索平台、关键词组（双向关联） |
+
+平台枚举：`抖音` → `douyin`，`小红书` → `xiaohongshu`。
+
+### 13.4 API
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/config/feishu` | GET | 返回配置（App Secret 脱敏，不返回明文） |
+| `/api/config/feishu` | PUT | 保存配置；`sync_schedule_enabled` / `sync_cron` 变更后热重载调度器 |
+| `/api/config/feishu/test` | POST | 鉴权测试 + 列出数据表 + 检查缺失表 |
+| `/api/config/feishu/sync` | POST | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
+
+### 13.5 调度逻辑
+
+- 独立调度器 `feishu-scheduler.mjs`（与 `scheduled_jobs` 爬虫任务调度解耦）
+- 服务启动时 `startFeishuScheduler()` 从 `system_settings` 恢复 Cron
+- 触发时执行 `syncAllFromFeishu()`（竞品 + 关键词），更新 `last_sync_at` / `sync_next_run_at`
+- 并发保护：同一时刻仅允许一个同步任务运行
+- 时区：与 server 容器一致（`Asia/Shanghai`）
+
+### 13.6 前端
+
+**系统设置** → 飞书多维表格卡片：
+
+- App ID、App Secret（留空不修改）、多维表格链接
+- 定时同步开关 + 频率预设（每小时/每 6 小时/每天 09:00/18:00/指定时间/自定义 Cron）
+- 测试连接、同步全部、下次同步时间、上次错误展示
+
+**竞品配置 / 关键词管理**：顶部「从飞书同步」按钮。
+
+### 13.7 飞书应用前置条件
+
+1. 在 [飞书开放平台](https://open.feishu.cn/) 创建自建应用，开通多维表格权限（如 `bitable:app`）
+2. 将应用添加为目标多维表格的协作者
+3. 在仪表板系统设置中填入 App ID、App Secret 与表格链接

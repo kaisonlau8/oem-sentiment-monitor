@@ -74,9 +74,34 @@
       </el-tab-pane>
       <el-tab-pane label="评论" name="comments">
         <el-table :data="items" stripe v-loading="loading" size="small">
-          <el-table-column prop="body" label="内容" min-width="220" show-overflow-tooltip />
-          <el-table-column prop="author_nickname" label="评论者" width="120" show-overflow-tooltip>
+          <el-table-column prop="body" label="内容" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="content_title" label="帖子标题" min-width="160" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.content_title || '-' }}</template>
+          </el-table-column>
+          <el-table-column label="线索意向" width="90">
+            <template #default="{ row }">
+              <el-tag v-if="row.lead_intent_level" :type="intentTagType(row.lead_intent_level)" size="small">
+                {{ row.lead_intent_level }}
+              </el-tag>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="author_nickname" label="评论者" width="110" show-overflow-tooltip>
             <template #default="{ row }">{{ row.author_nickname || '-' }}</template>
+          </el-table-column>
+          <el-table-column label="平台号" width="110" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.author_handle || '-' }}</template>
+          </el-table-column>
+          <el-table-column label="主页" min-width="150" show-overflow-tooltip>
+            <template #default="{ row }">
+              <a
+                v-if="row.author_profile_url"
+                :href="row.author_profile_url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{ row.author_profile_user_id || '打开主页' }}</a>
+              <span v-else>{{ row.author_profile_user_id || row.author_platform_account_id || '-' }}</span>
+            </template>
           </el-table-column>
           <el-table-column prop="platform" label="平台" width="80">
             <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
@@ -107,6 +132,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { fetchAccounts, fetchContents, fetchComments } from '../api';
 import { formatIpLocation } from '../utils/display';
+import { intentTagType } from '../utils/intent';
 
 const activeTab = ref<'accounts' | 'contents' | 'comments'>('accounts');
 const items = ref<any[]>([]);
@@ -123,7 +149,7 @@ const filters = ref({
 const searchPlaceholder = computed(() => {
   if (activeTab.value === 'accounts') return '昵称 / 抖音号 / sec_uid';
   if (activeTab.value === 'contents') return '标题 / 正文 / 搜索词';
-  return '评论内容 / 评论者昵称';
+  return '评论内容 / 评论者昵称 / 帖子标题';
 });
 
 function formatTime(value: string | null | undefined) {

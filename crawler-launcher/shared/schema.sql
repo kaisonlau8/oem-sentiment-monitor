@@ -363,6 +363,12 @@ create unique index if not exists uq_keywords_keyword_group on keywords (keyword
 create index if not exists idx_keywords_group on keywords(group_name);
 create index if not exists idx_keywords_platform on keywords(platform);
 
+create table if not exists system_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
 -- ============================================================
 -- INDEXES
 -- ============================================================

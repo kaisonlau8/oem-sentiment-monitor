@@ -82,3 +82,16 @@ export const updateTikhubToken = (token: string) => api.put('/config/tikhub-toke
 // ---- 速率限制 ----
 export const fetchRpm = () => api.get('/config/rpm');
 export const updateRpm = (rpm: number) => api.put('/config/rpm', { rpm });
+
+// ---- 飞书多维表格 ----
+export const fetchFeishuConfig = () => api.get('/config/feishu');
+export const updateFeishuConfig = (data: {
+  app_id?: string;
+  app_secret?: string;
+  bitable_url?: string;
+  sync_schedule_enabled?: boolean;
+  sync_cron?: string;
+}) => api.put('/config/feishu', data);
+export const testFeishuConnection = () => api.post('/config/feishu/test');
+export const syncFromFeishu = (type: 'all' | 'competitors' | 'keywords' = 'all') =>
+  api.post('/config/feishu/sync', { type });

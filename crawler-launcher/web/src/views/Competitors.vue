@@ -3,6 +3,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
       <h2 style="margin: 0">竞品配置</h2>
       <div>
+        <el-button @click="syncFromFeishu" :loading="syncing">从飞书同步</el-button>
         <el-button @click="showImportDialog = true">批量导入</el-button>
         <el-button type="primary" @click="openCreateDialog">新增竞品</el-button>
       </div>
@@ -41,11 +42,13 @@
       <el-table-column prop="last_monitored_at" label="上次监控" width="160">
         <template #default="{ row }">{{ row.last_monitored_at ? new Date(row.last_monitored_at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '-' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="180" fixed="right">
+      <el-table-column label="操作" width="160" fixed="right" class-name="col-actions">
         <template #default="{ row }">
-          <el-button size="small" @click="openEditDialog(row)">编辑</el-button>
-          <el-button type="primary" size="small" @click="openMonitorOpts(row)">监控</el-button>
-          <el-button type="danger" size="small" plain @click="doDelete(row.id)">删除</el-button>
+          <span class="row-actions">
+            <el-button link type="primary" size="small" @click="openEditDialog(row)">编辑</el-button>
+            <el-button link type="primary" size="small" @click="openMonitorOpts(row)">监控</el-button>
+            <el-button link type="danger" size="small" @click="doDelete(row.id)">删除</el-button>
+          </span>
         </template>
       </el-table-column>
     </el-table>
@@ -132,12 +135,13 @@ import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   fetchCompetitors, createCompetitor, updateCompetitor, deleteCompetitor,
-  importCompetitors, fetchCompetitorGroups, crawlRun,
+  importCompetitors, fetchCompetitorGroups, crawlRun, syncFromFeishu as apiSyncFromFeishu,
 } from '../api';
 
 const competitors = ref<any[]>([]);
 const groups = ref<string[]>([]);
 const loading = ref(false);
+const syncing = ref(false);
 const filters = ref<Record<string, string>>({});
 const showDialog = ref(false);
 const showImportDialog = ref(false);
@@ -278,8 +282,42 @@ function openMonitorOpts(row: any) {
   showMonitorOpts.value = true;
 }
 
+async function syncFromFeishu() {
+  syncing.value = true;
+  try {
+    const res = await apiSyncFromFeishu('competitors');
+    const r = res.data.competitors;
+    ElMessage.success(`已从飞书同步 ${r.synced} 条竞品（跳过 ${r.skipped} 条）`);
+    loadCompetitors();
+    loadGroups();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '同步失败，请先在系统设置中配置飞书');
+  } finally {
+    syncing.value = false;
+  }
+}
+
 onMounted(() => {
   loadCompetitors();
   loadGroups();
 });
 </script>
+
+<style scoped>
+.row-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.row-actions :deep(.el-button) {
+  margin: 0;
+  padding: 0 6px;
+}
+
+:deep(.col-actions .cell) {
+  overflow: visible;
+  white-space: nowrap;
+}
+</style>

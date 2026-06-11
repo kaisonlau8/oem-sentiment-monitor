@@ -7,7 +7,7 @@ import * as parsers from '../../shared/parsers.mjs';
 import { normalizePlatform } from '../../shared/utils.mjs';
 import { normalizeDouyinAccount, normalizeXhsAccount } from '../../shared/normalizers.mjs';
 import { upsertRawItem, markRawNormalized } from '../../shared/upserts.mjs';
-import { backfillDouyinHandles, enrichDouyinProfilesFromTikhub } from './account-handle-backfill.mjs';
+import { backfillDouyinHandles, enrichDouyinProfilesFromTikhub, backfillXhsProfileLinks } from './account-handle-backfill.mjs';
 
 const PLATFORM_TABLES = [
   'accounts', 'contents', 'comments', 'leads', 'crawl_files',
@@ -199,6 +199,7 @@ export async function runAllDataRepairs({ tikhubLimit = 50 } = {}) {
   const leadsContext = await backfillLeadsPostContextFromContents();
   const handles = await backfillDouyinHandles({ tikhubLimit: 0 });
   const profilesFromTikhub = await enrichDouyinProfilesFromTikhub({ limit: tikhubLimit });
+  const xhsProfiles = await backfillXhsProfileLinks({ limit: tikhubLimit });
 
   return {
     ok: true,
@@ -209,5 +210,6 @@ export async function runAllDataRepairs({ tikhubLimit = 50 } = {}) {
     leads_context: leadsContext,
     handles,
     profiles_from_tikhub: profilesFromTikhub,
+    xhs_profile_links: xhsProfiles,
   };
 }
