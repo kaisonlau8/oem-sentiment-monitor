@@ -4,18 +4,21 @@
 
 ---
 
-## 鉴权：Cloudflare Access（已上线，取代临时 token）
+## 鉴权：应用层为主，CF Access 可选
 
-公网入口由 **Cloudflare Access** 守护（邮箱 OTP，可扩展 passkey / 飞书 / Google，50 人内免费）。鉴权在 CF 边缘完成；源站再用 `server/access.mjs` 校验 CF 注入的 JWT 并审计写操作。
+**主鉴权**（2026-06-11）：`AUTH_SECRET` + 账号/Passkey → `lh_session`；控制台仅 **admin**；短链 **user** 阅后即焚、**admin** 不限次。见 [鉴权方案 §零-A](../../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
-> ✅ **当前已配置（2026-06-02）**：应用 `LeadsHunter Control Panel`，团队域 `long-sky-131d.cloudflareaccess.com`，登录方式 **邮箱 OTP**，放行邮箱域 `@mail.41box.com` / `@41box.com`，Session 24h，邮箱登录已验证。完整落地记录与回滚/排查见 [鉴权方案与部署移交](../../docs/鉴权方案与部署移交.md)。下面是复现步骤。
+**可选边缘**：控制台域可叠加 **Cloudflare Access**（`CF_ACCESS_*`）；短链域**勿**套 Access。源站 `access.mjs` 同时识别 CF JWT 与 `lh_session`。
+
+> 短链双域与角色：[短链域部署](../../docs/短链域部署与Cloudflare配置.md)。
 
 ### A. CF Zero Trust 控制台（一次性，无法用代码代替）
 
 1. **Zero Trust → Access → Applications → Add → Self-hosted**
    - Application domain：`controlpanel-leadshunter-mac-studio.41box.com`（path 留空＝整站）。
-2. **Identity / 登录方式**：邮箱 OTP（One-time PIN）已启用；可再加 Google / 飞书(OIDC) / Passkey。务必保留邮箱 OTP 作为换设备/丢密钥的兜底。
-3. **Policy**：Allow，规则用团队成员邮箱域/邮箱白名单。Session 设 24h。
+2. **Identity / 登录方式**：启用 **Passkey** 与/或 **密码**（One-time PIN 可关闭）。不再依赖飞书 OAuth。
+3. **Policy**：Allow，按团队成员配置。Session 建议 24h。
+4. **应用鉴权（必填）**：在 `.env` 配置 `AUTH_SECRET`、`AUTH_BOOTSTRAP_*`；首次部署自动创建管理员；`CF_ACCESS_*` 可留空。
    - ⚠️ **切勿**建 `decision: bypass` + `everyone` 的策略——会放行整站，任何人免登录即可访问。
 4. **健康检查放行**：如需外部监控 `/api/health`、`/agent-api/health`，用 **Service Auth**（Service Token）或改走内网探活；Access 不支持路径级 Bypass（应用级 bypass 会放行整站）。
 5. 记下应用的 **Application Audience (AUD) Tag** 与团队域。
@@ -57,11 +60,11 @@ Internet → cloudflared → 127.0.0.1:8080 (edge nginx，按 Host 分流)
                 │
                 ├─ controlpanel-leadshunter-mac-studio.41box.com
                 │     → leadshunter-web:80 → /api/ → server:3000
-                │     → Cloudflare Access（邮箱 OTP）✅
+                │     → Cloudflare Access（密码/Passkey，可选）✅
                 │
                 └─ link.example.com（短链域，示例）
-                      → leadshunter-server:3000（/p/:code、飞书 OAuth）
-                      → 不套 Access；飞书用户 OAuth 鉴权 ✅
+                      → leadshunter-server:3000（/p/:code、/login）
+                      → 不套 Access；应用账号/Passkey 登录 ✅
 ```
 
 与已有 `store-audit` 隧道**独立**：使用单独配置文件 `~/.cloudflared/config-leadshunter-mac-studio.yml`。
@@ -70,7 +73,7 @@ Internet → cloudflared → 127.0.0.1:8080 (edge nginx，按 Host 分流)
 
 | 项 | 说明 |
 |----|------|
-| 用途 | 销售打开评论者主页短链；飞书登录 + 阅后即焚 |
+| 用途 | 销售打开评论者主页短链；账号/Passkey + 阅后即焚 |
 | 示例域名 | `link.example.com`（仪表板可配置） |
 | Tunnel | 与控制台**同一隧道**增加一条 `ingress` hostname（见 `config-leadshunter-mac-studio.yml.template`） |
 | Access | **勿**对短链域创建拦截型 Access 应用 |

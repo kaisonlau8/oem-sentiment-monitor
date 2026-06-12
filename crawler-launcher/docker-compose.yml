@@ -37,8 +37,14 @@ services:
       TIKHUB_RPM: "30"
       PORT: "3000"
       TZ: Asia/Shanghai
-      # Cloudflare Access 身份审计（边缘已鉴权；这里校验 CF 注入的 JWT 并审计写操作）。
-      # 留空 → 仅本地开发，不校验、不拦截。配置见 deploy/cloudflared/README.md。
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_ENFORCE: ${AUTH_ENFORCE:-true}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_BOOTSTRAP_USERNAME: ${AUTH_BOOTSTRAP_USERNAME:-}
+      AUTH_BOOTSTRAP_PASSWORD: ${AUTH_BOOTSTRAP_PASSWORD:-}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-LeadsHunter}
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
       CF_ACCESS_ENFORCE: ${CF_ACCESS_ENFORCE:-false}

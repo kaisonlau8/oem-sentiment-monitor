@@ -369,6 +369,31 @@ create table if not exists system_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists app_users (
+  id uuid primary key default gen_random_uuid(),
+  username text not null unique,
+  display_name text,
+  password_hash text,
+  role text not null default 'user' check (role in ('admin', 'user')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_app_users_username on app_users(username);
+
+create table if not exists webauthn_credentials (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references app_users(id) on delete cascade,
+  credential_id text not null unique,
+  public_key bytea not null,
+  counter bigint not null default 0,
+  device_name text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_webauthn_credentials_user on webauthn_credentials(user_id);
+
 create table if not exists profile_short_links (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,

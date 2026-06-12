@@ -14,7 +14,7 @@
 
 核对两边代码后确认：**这不是改造，而是接线**。`LH_evaluation_agent` 从一开始就是照着 leadsHunter 的 `/api` 与数据库 schema 建的——读取字段、写回 `annotations`/`leads` 字段、`{rows,total}` 分页、`Authorization: Bearer` 鉴权，**逐一对得上，两边契约都不用改**。
 
-接入工作 = **部署形态（并置）+ 内网直连（无需 token，公网由 Cloudflare Access 守护）+ DeepSeek key + Agent 路由 + 分阶段放开写入 + cron 自动化**。
+接入工作 = **部署形态（并置）+ 内网直连（无需 token）+ DeepSeek key + Agent 路由 + 分阶段放开写入 + cron 自动化**。
 
 ---
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | 系统目标 | 读公开评论判购车意向，写回 `annotations`，**五档意向**写 `leads` 供看板展示 | 一致（2026-05-30 起不再仅限高意向） |
 | 数据流 | 源系统抓取 → 源 PG → HTTPS API → Agent 评分 → 写回 | 一致 |
-| 源 API 契约 | `/api`（内网直连，无需 token；公网由 Cloudflare Access 守护） | 一致（已逐字段核对，见 §3） |
+| 源 API 契约 | `/api`（内网直连，无需 token） | 公网须 admin Session；一致（见 §3） |
 | 写入纪律 | annotations 全量写回；leads 写五档意向（高/中/弱/无意向/待复核） | 2026-05-30 修订（原「仅高意向写 leads」已废弃） |
 | LLM | DeepSeek Chat Completions；测试用 fake | 一致（选 DeepSeek 直连） |
 | 本地状态库 | PostgreSQL 16+，不用 SQLite 主路径 | 一致（agent-db） |
@@ -105,14 +105,14 @@
 
 | 维度 | Agent 期望（代码位置） | leadsHunter 实际（代码位置） | 结论 |
 |---|---|---|---|
-| 鉴权 | 内网直连，无需 token（`agent/src/lh_agent/source_api_client.py`） | 公网 Cloudflare Access 边缘鉴权 + 源站 JWT 审计（`server/access.mjs`）；内网/`/api/health`/`agent-callback` 放行 | ✅ |
+| 鉴权 | 内网直连，无需 token（`agent/src/lh_agent/source_api_client.py`） | 公网须 **admin** 应用 Session（可选 CF Access）；内网/`/api/health`/`agent-callback` 放行 | ✅ |
 | 分页 | 解析 `{rows\|items\|data, total}`（`source_api_client.py:139`） | 返回 `{rows, total}`（`server/routes/data.mjs:25`） | ✅ |
 | 读评论字段 | `id/content_id/author_account_id/platform/body/published_at/comment_type/like_count/reply_count/raw_latest`（`context_builder.py:42`） | `comments` 表同名列齐全（`shared/schema.sql:116`） | ✅ |
 | 读内容字段 | `title/body/canonical_url/city/content_type/author_account_id`（`context_builder.py:60`） | `contents` 表同名列齐全（`shared/schema.sql:95`） | ✅ |
 | 写 annotation | `subject_table/subject_id/task_type/model/prompt_version/result/...`（`writer.py:99`） | 必填校验一致，唯一键幂等 upsert（`server/routes/intelligence.mjs:62`） | ✅ |
 | 写 lead | `platform/lead_key/source_comment_id/.../raw`（`writer.py:125`） | 按 `(platform, lead_key)` 幂等 upsert（`data.mjs:106`） | ✅ |
 
-**鉴权现状（2026-06-02）**：leadsHunter 已切 **Cloudflare Access**（公网边缘鉴权，邮箱 OTP）。Agent 与 leadsHunter 并置、走 docker 内网 `http://leadshunter-server:3000/api`，**不经 Access、无需 token**——`LH_API_AUTH_TOKEN` 已废弃并从 `.env.local` 删除。详见 [鉴权方案与部署移交](鉴权方案与部署移交.md)。
+**鉴权现状（2026-06-11）**：人类访问公网控制台须 **admin** 账号/Passkey（`lh_session`）；可选叠加 CF Access。Agent 并置、走内网 `http://leadshunter-server:3000/api`，**不经鉴权、无需 token**。详见 [鉴权方案 §零-A](鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 ---
 
@@ -172,9 +172,9 @@ docker compose up -d agent-db agent-api agent-web
 
 > **历史参考（Ubuntu）**：曾用 `/home/ubuntu/lh-agent` 短路径 + `docker-compose.server.yml` + `run-compose.sh`；Mac Studio 直接用各仓库根 `docker-compose.yml`。
 
-### Step 2 — 鉴权（已切 Cloudflare Access，内网无需 token）
-- Agent 走 docker 内网 `http://leadshunter-server:3000/api`，**不经 Cloudflare Access、无需任何 token**。无需做 token 握手。
-- 公网入口（浏览器访问 `/agent/`、控制台）由 Cloudflare Access（邮箱 OTP）守护。
+### Step 2 — 鉴权（应用层；Agent 内网无需 token）
+- Agent 走 docker 内网 `http://leadshunter-server:3000/api`，**无需任何 token**。
+- 公网控制台（浏览器 `/agent/`、仪表板）须 **admin** 应用登录；可选 CF Access 边缘。见 [鉴权方案 §零-A](鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 - leadsHunter `server` 已不再使用 `API_AUTH_TOKEN`，改由 `server/access.mjs` 校验 CF JWT；详见 [鉴权方案与部署移交](鉴权方案与部署移交.md)。
 
 ### Step 3 — 写 `agent/.env.local`
@@ -484,7 +484,7 @@ ingress:
 3. **DeepSeek 与服务器上 Claude Code 用的火山方舟 Coding Plan 是两套独立计费**，互不影响。
 4. **密钥纪律**（README §7）：`DEEPSEEK_API_KEY` 不入日志/不进 git；`.env.local` 加入 `.gitignore`。`LH_API_AUTH_TOKEN` 已废弃。
 5. **FK 完整性**：Agent 写回的 `source_comment_id/content_id/account_id` 都来自 leadsHunter，本就存在；若被清理会触发 400（`data.mjs:143`），属预期保护。
-6. **鉴权（已收口，2026-06-02）**：公网入口已切 **Cloudflare Access**（邮箱 OTP，边缘鉴权 + 源站 JWT 审计），临时 token 移除；Agent 走内网无需凭证。后续可在 Access 上加 passkey/飞书/Google、或按角色拆策略。详见 [鉴权方案与部署移交](鉴权方案与部署移交.md)。
+6. **鉴权（2026-06-11）**：应用层 admin/user 角色分离；Agent 内网无凭证。详见 [鉴权方案 §零-A](鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 ---
 
@@ -546,7 +546,7 @@ ingress:
 | Agent 公网 Web 构建 | ✅ | `VITE_BASE=/agent/` + `VITE_AGENT_API_BASE=/agent-api`；镜像 `lh-evaluation-agent-web:public` |
 | 生产分阶段 P0→P1→P2（§6） | ✅ 本机已验证 | P1 61 annotations；P2 7 leads |
 | Agent launchd 定时评分（§5 Step6） | ✅ 已启用 | `com.lh-evaluation-agent.run-once` 每 2h（兜底）；`install-launchagent-macos.sh` |
-| 🟢 上线安全硬项 | ✅ 已完成（2026-06-02） | 公网切 **Cloudflare Access**（邮箱 OTP）+ 端口全部改 `127.0.0.1` + postgres `55432` 收敛；Agent 内网无 token |
+| 🟢 上线安全硬项 | ✅ 已完成 | 应用鉴权 + 端口 `127.0.0.1` + postgres `55432` 收敛；Agent 内网无 token |
 
 > ⚠️ 口径提醒：Agent 使用独立 `agent-db` 容器。Agent 通过 docker 内网 `http://leadshunter-server:3000/api` 写回 leadsHunter。
 
@@ -570,6 +570,6 @@ ingress:
 - [x] §8：agent-web 公网构建（`VITE_BASE=/agent/`）— `scripts/rebuild-agent-web-public.sh`
 - [x] §5 Step6：Agent launchd（`run-once --write-annotations --write-leads`，每 2h 兜底）
 - [x] §8：Tunnel LaunchAgent 守护（`deploy/cloudflared/install-launchagents.sh`）
-- [x] 🟢 安全硬项已收口：Cloudflare Access（邮箱 OTP）+ 端口 `127.0.0.1` + 收敛 `55432`；详见 [鉴权方案与部署移交](鉴权方案与部署移交.md)
+- [x] 🟢 安全硬项已收口：应用鉴权 + 端口 `127.0.0.1` + `55432` 收敛；详见 [鉴权方案 §零-A](鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)
 - [x] 凭证交接：`DEEPSEEK_API_KEY`（仅 `.env.local`，禁入库）；`LH_API_AUTH_TOKEN` 已废弃
 - 验收口径见 §7；Tunnel 配置见 §8；回滚见 §10。

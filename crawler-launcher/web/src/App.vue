@@ -1,8 +1,10 @@
 <template>
-  <el-container style="height: 100vh">
+  <router-view v-if="route.path === '/login'" />
+  <el-container v-else style="height: 100vh">
     <el-aside width="200px" style="border-right: 1px solid #e6e6e6">
-      <div style="padding: 16px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #e6e6e6">
-        线索猎手
+      <div style="padding: 16px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #e6e6e6; display: flex; justify-content: space-between; align-items: center">
+        <span>线索猎手</span>
+        <el-button link type="primary" size="small" @click="doLogout">退出</el-button>
       </div>
       <el-menu :default-active="route.path" router style="border-right: none">
         <el-menu-item index="/">
@@ -46,8 +48,18 @@
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { DataAnalysis, VideoPlay, User, Document, Monitor, Search, Timer, Setting } from '@element-plus/icons-vue';
+import { logout } from './api';
 
 const route = useRoute();
+const router = useRouter();
+
+async function doLogout() {
+  try {
+    await logout();
+  } finally {
+    router.push('/login');
+  }
+}
 </script>

@@ -3,17 +3,16 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: '/api',
   timeout: 30_000,
+  withCredentials: true,
 });
 
-// 鉴权由 Cloudflare Access 在边缘完成（passkey / 飞书 / Google / 邮箱 OTP），
-// 浏览器自动携带 CF_Authorization cookie，前端无需手动附带令牌。
-// Access 会话过期时 CF 对 XHR 返回 401/302；此处刷新页面以触发 CF 登录跳转。
 api.interceptors.response.use(
   (res) => res,
   (error) => {
     const status = error.response?.status;
-    if (status === 401 || status === 302) {
-      window.location.reload();
+    if (status === 401 && !window.location.pathname.startsWith('/login')) {
+      const next = encodeURIComponent(window.location.pathname + window.location.search);
+      window.location.href = `/login?next=${next}`;
     }
     return Promise.reject(error);
   },
@@ -96,16 +95,28 @@ export const testFeishuConnection = () => api.post('/config/feishu/test');
 export const syncFromFeishu = (type: 'all' | 'competitors' | 'keywords' = 'all') =>
   api.post('/config/feishu/sync', { type });
 
+// ---- 鉴权 ----
+export const fetchAuthMe = () => api.get('/auth/me');
+export const loginWithPassword = (username: string, password: string, context = 'console') =>
+  api.post('/auth/login', { username, password, context });
+export const logout = () => api.post('/auth/logout');
+export const passkeyLoginOptions = (username?: string, context = 'console') =>
+  api.post('/auth/passkey/login/options', username ? { username, context } : { context });
+export const passkeyLoginVerify = (credential: unknown, context = 'console') =>
+  api.post('/auth/passkey/login/verify', { ...(credential as object), context });
+export const passkeyRegisterOptions = () => api.post('/auth/passkey/register/options');
+export const passkeyRegisterVerify = (credential: unknown, device_name?: string) =>
+  api.post('/auth/passkey/register/verify', { credential, device_name });
+export const fetchPasskeys = () => api.get('/auth/passkeys');
+export const fetchUsers = () => api.get('/auth/users');
+export const createUser = (data: { username: string; password: string; display_name?: string; role?: string }) =>
+  api.post('/auth/users', data);
+export const deactivateUser = (id: string) => api.delete(`/auth/users/${id}`);
+
 // ---- 阅后即焚短链 ----
 export const fetchShortlinkConfig = () => api.get('/config/shortlink');
-export const updateShortlinkConfig = (data: {
-  domain?: string;
-  protocol?: string;
-  feishu_app_id?: string;
-  feishu_app_secret?: string;
-  oauth_redirect_uri?: string;
-  admin_emails?: string[];
-}) => api.put('/config/shortlink', data);
+export const updateShortlinkConfig = (data: { domain?: string; protocol?: string }) =>
+  api.put('/config/shortlink', data);
 export const createShortLink = (comment_id: string) => api.post('/short-links', { comment_id });
 export const batchLookupShortLinks = (comment_ids: string[]) =>
   api.post('/short-links/batch-lookup', { comment_ids });

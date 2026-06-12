@@ -21,7 +21,7 @@
 | 定时调度（node-cron + next_run_at + 失败兜底） | ✅ 已实现 |
 | Vue 仪表板（8 页面） | ✅ 已实现 |
 | 飞书多维表格配置同步（竞品/关键词） | ✅ 已实现（2026-06-11） |
-| 阅后即焚短链（飞书 OAuth + 一次性查看） | ✅ 已实现（2026-06-11） |
+| 阅后即焚短链（账号/Passkey + 一次性查看） | ✅ 已实现（2026-06-11） |
 | 集成 + 单元测试（`npm test`，19 例） | ✅ 已实现 |
 | 备用 API + JSON mapping + 报警 | ⏳ 未实现（头号风险，主责王远隆） |
 | 线索池（一线索多卖 / 故障缓冲） | ⏳ 第二阶段 |
@@ -276,7 +276,7 @@
 | 项目 | 要求 |
 |------|------|
 | **部署方式** | Docker Compose 一键启动（PostgreSQL + 后端 + 前端） |
-| **鉴权** | MVP 阶段无鉴权，依赖内网隔离 |
+| **鉴权** | 应用层账号/Passkey（`lh_session`）；控制台仅 admin；短链销售阅后即焚（2026-06-11） |
 | **并发** | 单实例支持 3 个爬虫任务并行 |
 | **速率控制** | TikHub API 默认 30 RPM，可配置 |
 | **幂等性** | 同一任务重复运行不产生重复数据（基于 upsert 逻辑） |
@@ -746,22 +746,26 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 ### 14.1 用例
 
-评论入库时自动将可解析主页 URL 写入短链表；运营在数据浏览评论页复制短链分享给销售。销售通过短链域飞书登录后查看主页，每条短链对每位非管理员仅可成功打开一次。
+评论入库时自动将可解析主页 URL 写入短链表；运营在数据浏览评论页复制短链分享给销售。销售（`role=user`）在短链域 `?context=shortlink` 登录后查看主页，每条短链仅可成功打开一次；管理员（`role=admin`）不限次数，且可复用控制台 Session 直接打开 `/p/:code`。
 
 ### 14.2 数据模型
 
 `profile_short_links`：code、target_url、comment_id（唯一）、account_id、platform、created_by
 
-`profile_short_link_views`：主键 `(link_id, viewer_key)`，viewer_key 为飞书 open_id
+`profile_short_link_views`：主键 `(link_id, viewer_key)`，viewer_key 为 `app_users.id`
 
-`system_settings` key `shortlink`：`domain`、`protocol`、`feishu_app_id`、`feishu_app_secret`、`admin_emails`、`oauth_redirect_uri`
+`app_users` / `webauthn_credentials`：本地账号与 Passkey
 
-### 14.3 鉴权分层
+`system_settings` key `shortlink`：`domain`、`protocol`
 
-| 入口 | 鉴权 |
-|------|------|
-| 控制台（生成短链、配置） | Cloudflare Access（不变） |
-| 短链域 `/p/:code` | 飞书用户 OAuth + JWT Cookie（`lh_sl_session`） |
+### 14.3 鉴权分层与角色
+
+| 入口 | 鉴权 | 允许角色 |
+|------|------|----------|
+| 控制台 Vue + `/api/*` | 可选 CF Access + `lh_session`（`context=console`） | 仅 **admin** |
+| 短链域 `/p/:code` | `lh_session`（`context=shortlink` 或已有 admin Session） | **user**（每链 1 次）或 **admin**（不限） |
+
+登录场景由 `server/services/auth-context.mjs` 的 `assertRoleForContext` 强制：`console` 拒绝 `user`，`shortlink` 拒绝未知角色。
 
 ### 14.4 API
 
@@ -776,14 +780,13 @@ CREATE TABLE IF NOT EXISTS system_settings (
 ### 14.6 前端
 
 - `DataBrowser.vue` 评论 Tab：短链列（打开/复制，只读展示）
-- `Settings.vue`：短链域名与飞书 OAuth 配置
+- `Settings.vue`：短链域名、用户与 Passkey 管理
+- `Login.vue`：控制台（`context=console`）与短链（`context=shortlink`）登录
 
 ### 14.7 部署与 Cloudflare
 
-双域名：控制台套 **Cloudflare Access**；短链域**不套 Access**，走飞书 OAuth。详见 [docs/短链域部署与Cloudflare配置.md](../docs/短链域部署与Cloudflare配置.md)。
+双域名：控制台可选 **Cloudflare Access**（密码/Passkey）；短链域**不套 Access**，走应用登录。详见 [docs/短链域部署与Cloudflare配置.md](../docs/短链域部署与Cloudflare配置.md)。
 
-### 14.8 飞书 OAuth 前置条件（短链域）
+### 14.8 环境变量
 
-1. 飞书开放平台创建**网页应用**，开通用户身份相关权限
-2. 配置重定向 URL：`https://{短链域}/api/shortlink/oauth/feishu/callback`
-3. 在系统设置填入 App ID、Secret 与短链域名；管理员邮箱与飞书账号一致方可免次数限制
+`AUTH_SECRET`、`AUTH_BOOTSTRAP_*`、`WEBAUTHN_RP_ID`、`WEBAUTHN_ORIGINS` — 见 `crawler-launcher/.env.example`。

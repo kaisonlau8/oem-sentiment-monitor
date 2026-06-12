@@ -1,8 +1,7 @@
 /**
- * 阅后即焚短链 — 管理 API、飞书 OAuth、公开解析
+ * 阅后即焚短链 — 管理 API、公开解析
  */
 
-import { randomBytes } from 'node:crypto';
 import {
   getShortlinkConfig,
   saveShortlinkConfig,
@@ -13,103 +12,46 @@ import {
   resolveShortLinkForSession,
   listShortLinksByCommentIds,
 } from '../services/short-link.mjs';
-import {
-  buildAuthorizeUrl,
-  exchangeCodeForUser,
-  getShortlinkFeishuCredentials,
-  isShortlinkAdmin,
-} from '../services/feishu-user-oauth.mjs';
-import {
-  extractSessionCookie,
-  verifyShortlinkSession,
-  signShortlinkSession,
-  setSessionCookie,
-  clearSessionCookie,
-} from '../services/short-link-session.mjs';
+import { extractSessionCookie, verifyAuthSession } from '../services/auth-session.mjs';
+import { AUTH_CONTEXT_SHORTLINK } from '../services/auth-context.mjs';
 
 const DEFAULT_DOMAIN = 'link.example.com';
-
-function maskSecret(secret) {
-  if (!secret) return '';
-  if (secret.length <= 8) return '********';
-  return secret.substring(0, 4) + '****' + secret.substring(secret.length - 4);
-}
 
 function publicShortlinkConfig(config) {
   return {
     domain: config.domain || DEFAULT_DOMAIN,
     protocol: config.protocol || 'https',
-    feishu_app_id: config.feishu_app_id || config.app_id || '',
-    has_feishu_app_secret: Boolean(config.feishu_app_secret || config.app_secret),
-    feishu_app_secret_prefix: (config.feishu_app_secret || config.app_secret)
-      ? maskSecret(config.feishu_app_secret || config.app_secret)
-      : '',
-    oauth_redirect_uri: config.oauth_redirect_uri || '',
-    admin_emails: config.admin_emails || [],
-    admin_open_ids: config.admin_open_ids || [],
   };
-}
-
-function oauthRedirectUri(config, req) {
-  if (config.oauth_redirect_uri) return config.oauth_redirect_uri;
-  const proto = config.protocol || 'https';
-  const host = config.domain || req.headers.host || DEFAULT_DOMAIN;
-  return `${proto}://${host}/api/shortlink/oauth/feishu/callback`;
 }
 
 function htmlPage(title, body) {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${title}</title><style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:480px;margin:80px auto;padding:0 20px;color:#333;line-height:1.6}h1{font-size:20px}</style></head><body>${body}</body></html>`;
 }
 
-function loginRedirectUrl(req, nextPath) {
-  const path = nextPath || req.url.split('?')[0];
-  return `/api/shortlink/oauth/feishu/authorize?next=${encodeURIComponent(path)}`;
+function loginRedirectUrl(nextPath) {
+  return `/login?context=${AUTH_CONTEXT_SHORTLINK}&next=${encodeURIComponent(nextPath)}`;
 }
 
 export default async function shortLinkRoutes(fastify) {
-  // ---- 配置（控制台 CF Access 保护） ----
-
   fastify.get('/api/config/shortlink', async () => {
     return publicShortlinkConfig(await getShortlinkConfig());
   });
 
   fastify.put('/api/config/shortlink', async (req) => {
-    const {
-      domain,
-      protocol,
-      feishu_app_id,
-      feishu_app_secret,
-      oauth_redirect_uri,
-      admin_emails,
-      admin_open_ids,
-    } = req.body;
+    const { domain, protocol } = req.body;
     const partial = {};
     if (domain !== undefined) partial.domain = String(domain).trim() || DEFAULT_DOMAIN;
     if (protocol !== undefined) partial.protocol = String(protocol).trim() || 'https';
-    if (feishu_app_id !== undefined) partial.feishu_app_id = String(feishu_app_id).trim();
-    if (feishu_app_secret) partial.feishu_app_secret = String(feishu_app_secret).trim();
-    if (oauth_redirect_uri !== undefined) partial.oauth_redirect_uri = String(oauth_redirect_uri).trim();
-    if (admin_emails !== undefined) {
-      partial.admin_emails = Array.isArray(admin_emails)
-        ? admin_emails
-        : String(admin_emails).split(/[,;\s]+/).filter(Boolean);
-    }
-    if (admin_open_ids !== undefined) {
-      partial.admin_open_ids = Array.isArray(admin_open_ids)
-        ? admin_open_ids
-        : String(admin_open_ids).split(/[,;\s]+/).filter(Boolean);
-    }
     await saveShortlinkConfig(partial);
     return publicShortlinkConfig(await getShortlinkConfig());
   });
-
-  // ---- 管理 API（控制台） ----
 
   fastify.post('/api/short-links', async (req) => {
     const { comment_id } = req.body;
     if (!comment_id) throw fastify.httpErrors.badRequest('comment_id is required');
     try {
-      const link = await createOrGetShortLinkForComment(comment_id, req.accessUser || null);
+      const createdBy = req.authUser?.username || req.accessUser || null;
+      const link = await createOrGetShortLinkForComment(comment_id, createdBy);
       const config = await getShortlinkConfig();
       return {
         id: link.id,
@@ -135,75 +77,13 @@ export default async function shortLinkRoutes(fastify) {
     }));
   });
 
-  // ---- 飞书 OAuth（短链域，绕过 CF Access） ----
-
-  fastify.get('/api/shortlink/oauth/feishu/authorize', async (req, reply) => {
-    const next = req.query.next || '/';
-    const config = await getShortlinkConfig();
-    const { appId } = await getShortlinkFeishuCredentials();
-    const redirectUri = oauthRedirectUri(config, req);
-    const state = randomBytes(16).toString('hex');
-    const statePayload = Buffer.from(JSON.stringify({ next, s: state })).toString('base64url');
-    const url = buildAuthorizeUrl(appId, redirectUri, statePayload);
-    return reply.redirect(url);
-  });
-
-  fastify.get('/api/shortlink/oauth/feishu/callback', async (req, reply) => {
-    const { code, state, error } = req.query;
-    if (error) {
-      return reply.type('text/html').send(htmlPage('登录失败', `<h1>飞书登录失败</h1><p>${error}</p>`));
-    }
-    if (!code || !state) {
-      return reply.type('text/html').send(htmlPage('登录失败', '<h1>缺少授权参数</h1>'));
-    }
-
-    let next = '/';
-    try {
-      const parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8'));
-      next = parsed.next || '/';
-    } catch {
-      return reply.type('text/html').send(htmlPage('登录失败', '<h1>无效的 state</h1>'));
-    }
-
-    try {
-      const user = await exchangeCodeForUser(code);
-      const config = await getShortlinkConfig();
-      const isAdmin = isShortlinkAdmin(config, user);
-      const token = await signShortlinkSession({
-        open_id: user.open_id,
-        email: user.email || user.enterprise_email,
-        name: user.name,
-        is_admin: isAdmin,
-      });
-      setSessionCookie(reply, token);
-      return reply.redirect(next);
-    } catch (e) {
-      return reply.type('text/html').send(htmlPage('登录失败', `<h1>飞书登录失败</h1><p>${e.message}</p>`));
-    }
-  });
-
-  fastify.get('/api/shortlink/oauth/feishu/logout', async (req, reply) => {
-    clearSessionCookie(reply);
-    const next = req.query.next || '/';
-    return reply.redirect(next);
-  });
-
-  fastify.get('/api/shortlink/me', async (req) => {
-    const token = extractSessionCookie(req.headers.cookie);
-    const session = await verifyShortlinkSession(token);
-    if (!session) return { authenticated: false };
-    return { authenticated: true, ...session };
-  });
-
-  // ---- 公开短链解析（须在 static 之前注册） ----
-
   async function handleShortLinkResolve(req, reply) {
     const { code } = req.params;
     const token = extractSessionCookie(req.headers.cookie);
-    let session = await verifyShortlinkSession(token);
+    const session = await verifyAuthSession(token);
 
     if (!session) {
-      return reply.redirect(loginRedirectUrl(req, `/p/${code}`));
+      return reply.redirect(loginRedirectUrl(`/p/${code}`));
     }
 
     const result = await resolveShortLinkForSession(code, session);

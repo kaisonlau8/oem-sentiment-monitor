@@ -7,11 +7,13 @@ import cors from '@fastify/cors';
 import sensible from '@fastify/sensible';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import cookie from '@fastify/cookie';
 import taskRoutes from './routes/tasks.mjs';
 import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
 import configRoutes from './routes/config.mjs';
 import feishuRoutes from './routes/feishu.mjs';
+import authRoutes from './routes/auth.mjs';
 import shortLinkRoutes from './routes/short-links.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
 import { registerAccess } from './access.mjs';
@@ -33,13 +35,15 @@ const app = Fastify({
   },
 });
 
-await app.register(cors, { origin: true });
+await app.register(cors, { origin: true, credentials: true });
 await app.register(sensible);
+await app.register(cookie);
 
-// Cloudflare Access 身份校验 + 写操作审计——必须在路由注册前挂载
+// 鉴权 hook（应用 Session + 可选 CF Access）——必须在路由注册前挂载
 registerAccess(app);
 
 // API 路由
+await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(dataRoutes);
 await app.register(statsRoutes);

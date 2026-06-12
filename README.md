@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-06-11（含短链双域鉴权）
+> 项目总览 | 更新日期：2026-06-11（应用鉴权 + 角色分离 + 短链双域）
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -72,10 +72,10 @@
 | **项目总览** | 本文（`README.md`） | 架构决策、数据流、进度、待办（权威入口） |
 | **运行中枢** | [crawler-launcher/README.md](crawler-launcher/README.md) | 部署、API 参考、表结构、端点映射 |
 | ↳ 飞书多维表格配置同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格配置同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词 Bitable 结构、API、定时 Cron |
-| ↳ 阅后即焚短链 | [短链域部署与 CF 配置](docs/短链域部署与Cloudflare配置.md) · [REQUIREMENTS §14](crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格) | 双域名鉴权、Tunnel/Nginx、飞书 OAuth |
+| ↳ 阅后即焚短链 | [短链域部署与 CF 配置](docs/短链域部署与Cloudflare配置.md) · [REQUIREMENTS §14](crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格) | 双域、角色分离、admin 不限次、销售阅后即焚 |
 | ↳ 需求(as-built) | [REQUIREMENTS.md](crawler-launcher/REQUIREMENTS.md) · [P1](crawler-launcher/REQUIREMENTS_P1.md) | 已实现需求实况 |
-| **🔑 鉴权与部署收口** | [docs/鉴权方案与部署移交.md](docs/鉴权方案与部署移交.md) | Cloudflare Access 落地全过程、回滚、排查（**最新权威**） |
-| ↳ Tunnel / Access 配置 | [deploy/cloudflared/README.md](deploy/cloudflared/README.md) | Cloudflare Tunnel + Access 控制台操作 |
+| **🔑 鉴权与部署收口** | [docs/鉴权方案与部署移交.md](docs/鉴权方案与部署移交.md) | **应用账号/Passkey + 角色分离**（权威）；含可选 CF Access 历史与回滚 |
+| ↳ Tunnel / 可选 Access | [deploy/cloudflared/README.md](deploy/cloudflared/README.md) | Cloudflare Tunnel；控制台域可选 Access |
 | **Agent 接入** | [docs/LH_evaluation_agent_接入方案-并置部署.md](docs/LH_evaluation_agent_接入方案-并置部署.md) | Agent 与 leadsHunter 并置、内网契约 |
 | ↳ 给 Agent 开发者的移交 | [移交文档-评论线索Agent.md](移交文档-评论线索Agent.md) | API 清单、数据模型、闭环 |
 | **离线导入** | [tikhub_importer/README.md](tikhub_importer/README.md) | 历史 JSON 批量入库 |
@@ -96,11 +96,11 @@
 | 意向筛选 | LH_evaluation_agent（Jeff）+ 明轩接入 | ✅ 五档意向写 annotations + leads；看板展示意向分布 |
 | 任务引擎 + 调度 + 内部仪表板 | 明轩 | ✅ 任务 CRUD/状态机/取消、cron 调度、Vue 8 页面、**流水线进度条 + 自动刷新** |
 | 集成测试 | 明轩 | ✅ `npm test`：单元 + 集成（parser / 编排 / schema / stats） |
-| LLM 意向分析 Agent | Jeff + 明轩接入 | ✅ Mac Studio 并置、P1/P2、Tunnel、**爬虫完成 webhook 触发**、launchd 2h 兜底；**安全收口已完成**：Cloudflare Access 邮箱 OTP 上线、端口收敛 loopback、Agent 走内网 API |
+| LLM 意向分析 Agent | Jeff + 明轩接入 | ✅ Mac Studio 并置、P1/P2、Tunnel、**爬虫完成 webhook 触发**、launchd 2h 兜底；端口收敛 loopback、Agent 走内网 API |
 | 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书多维表格配置同步 | 明轩 | ✅ 竞品/关键词从飞书 Bitable 同步，支持定时 Cron（系统设置） |
-| 阅后即焚短链 | 明轩 | ✅ 评论自动生链、飞书 OAuth、双域鉴权（CF 配置见 [短链域文档](docs/短链域部署与Cloudflare配置.md)） |
+| 阅后即焚短链 | 明轩 | ✅ 评论自动生链、账号/Passkey、角色分离（admin 不限次 / 销售每链 1 次），见 [短链域文档](docs/短链域部署与Cloudflare配置.md) |
 | 飞书客户交付面（线索推送） | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
 
@@ -110,12 +110,12 @@
 
 | 优先级 | 事项 | 说明 | 状态 |
 |--------|------|------|------|
-| 🟢 **高（P0 安全）** | **API 鉴权 + 端口收敛** | ✅ **已完成**。公网入口由 **Cloudflare Access**（邮箱 OTP，团队域 `long-sky-131d.cloudflareaccess.com`，放行 `@mail.41box.com`/`@41box.com`，可扩展 passkey/飞书/Google）守护；临时全局 token 已移除（后端 `server/access.mjs` 校验 CF JWT + 审计写操作，前端 INTERIM 块已删）。**端口已收敛**：`web/server/postgres` 仅绑 `127.0.0.1`，公网只能经 Tunnel → edge nginx（按容器名反代）。Agent 走 docker 内网 `http://leadshunter-server:3000/api`，不经 Access。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。 | ✅ 已上线（2026-06-02，邮箱登录已验证） |
+| 🟢 **高（P0 安全）** | **API 鉴权 + 端口收敛** | ✅ **已完成**。应用层 **账号/Passkey**（`AUTH_SECRET` + `lh_session`）；控制台 `/api/*` 仅 **admin**；销售仅短链且阅后即焚；可选叠加 **CF Access**（控制台域）。端口收敛：`web/server/postgres` 仅 `127.0.0.1`；Agent 内网 `http://leadshunter-server:3000/api`。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md) §零-A。 | ✅ 已上线（2026-06-11 应用鉴权） |
 | 🟡 中 | 备用爬虫 API + 报警 | 当前单一 TikHub 源，无备用/报警（头号可用性风险）。 | ⏳ |
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中（配置同步已实现，见 [crawler-launcher README §飞书多维表格](crawler-launcher/README.md)）。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`），由 **Cloudflare Access** 鉴权（邮箱 OTP）。P1/P2 本机已验证；**爬虫任务完成后 webhook 触发 Agent**（`POST agent-api:8000/runs/trigger`，`crawl_run_id` 为 UUID）；**任务页实时进度**（爬取中 → Agent 分析中）；**看板展示五档意向分布**；**launchd 每 2h 评分仍作兜底**；**安全收口已完成**：Cloudflare Access + 端口收敛 loopback + Agent 内网化。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)、[Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md) 与 [Cloudflare Access 配置](deploy/cloudflared/README.md#鉴权cloudflare-access取代临时-token)。
+> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）；人类访问控制台须 **admin** 应用登录（可选 CF Access 边缘）。P1/P2 本机已验证；爬虫完成后 webhook 触发 Agent；任务页实时进度；看板五档意向；launchd 2h 评分兜底。鉴权见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md) §零-A。
 
 ---
 

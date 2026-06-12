@@ -36,7 +36,7 @@ docker compose up -d --build
 | server | leadshunter-server | `127.0.0.1:3000` | 后端 API |
 | web | leadshunter-web | `127.0.0.1:5180` | 前端仪表板（宿主 **5180→容器 80**；避免与常见 Vite dev **5173** 冲突） |
 
-> 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，局域网/公网无法直连——公网唯一入口是 Cloudflare Tunnel → edge nginx（在 `crawler-launcher_default` 网络内按容器名 `leadshunter-web`/`server` 反代），并由 **Cloudflare Access** 鉴权。本机工具（`tikhub_importer`、`npm run apply-schema`）仍可走 `localhost`。详见 [Cloudflare Access 配置](../deploy/cloudflared/README.md#鉴权cloudflare-access取代临时-token)。
+> 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，公网唯一入口是 Cloudflare Tunnel → edge nginx。人类访问控制台须 **admin** 应用登录（`AUTH_SECRET` + `lh_session`）；可选叠加 CF Access。详见 [鉴权方案 §零-A](../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 > ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 21 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
 >
@@ -60,7 +60,7 @@ docker compose restart            # 重启全部
 docker compose down               # 停止（数据卷保留）
 ```
 
-公网（已上线）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`，由 **Cloudflare Access**（邮箱 OTP）鉴权；edge nginx 经 `crawler-launcher_default` 网络按容器名反代 Web/server。详见 [鉴权方案与部署移交](../docs/鉴权方案与部署移交.md) 与 [Agent 接入方案 §8](../docs/LH_evaluation_agent_接入方案-并置部署.md)。
+公网（已上线）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`；应用鉴权（admin 账号/Passkey）；edge nginx 反代 Web/server。详见 [鉴权方案 §零-A](../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 ### 3. （可选）导入示例测试数据集
 
@@ -161,9 +161,9 @@ npm test
 
 ### 阅后即焚短链
 
-将评论者个人主页转为短链分享给销售；**短链域**单独走**飞书用户 OAuth**，与控制台 **Cloudflare Access** 鉴权分离。
+将评论者个人主页转为短链分享给销售；控制台与短链域统一 **账号密码 / Passkey** 登录（`lh_session` Cookie）。
 
-**配置入口**：系统设置 → **阅后即焚短链**（域名默认 `link.example.com`、飞书 OAuth、管理员邮箱）
+**配置入口**：系统设置 → **阅后即焚短链**（域名）；**账号与 Passkey**（用户管理）
 
 **自动生成**：评论入库时（`upsertComment`）若有主页 URL 即写入 `profile_short_links`；账号 `profile_url` 补全后也会补链；启动时批量回填历史评论。
 
@@ -171,14 +171,15 @@ npm test
 
 | 规则 | 说明 |
 |------|------|
-| 控制台域 | `controlpanel-...41box.com` + **CF Access**（不变） |
-| 短链域 | `link.example.com` + **飞书 OAuth**（不套 CF Access） |
-| 阅后即焚 | 非管理员每个飞书用户对每条短链仅可成功打开 **1** 次 |
-| 管理员 | `admin_emails` 不限次数 |
+| 控制台域 | 仅 **admin** 可 `?context=console` 登录；可选 CF Access 边缘 |
+| 短链域 | **user** 或 **admin** 可 `?context=shortlink` 登录；不套 CF Access |
+| 阅后即焚 | `role=user`：每用户对每短链仅 **1** 次 |
+| 管理员 | `role=admin` 打开短链**不限次数**（控制台 Session 或短链登录均可） |
+| 角色隔离 | 销售不能进控制台 `/api/*` 与 Vue 路由 |
 
 部署与 CF 双域名配置：[docs/短链域部署与Cloudflare配置.md](../docs/短链域部署与Cloudflare配置.md)
 
-短链解析：`GET /p/:code` → 飞书 Session → 阅后即焚校验 → 302 真实主页。
+短链解析：`GET /p/:code` → `lh_session` → 管理员跳过阅后即焚 / 销售一次性校验 → 302 真实主页。
 
 ### 深度抓取
 
@@ -213,7 +214,8 @@ crawler-launcher/
 │   │   ├── stats.mjs            # 统计接口
 │   │   ├── config.mjs           # 配置（token/rpm/竞品/关键词/定时）
 │   │   ├── feishu.mjs           # 飞书多维表格配置与同步
-│   │   └── short-links.mjs      # 阅后即焚短链 + 飞书 OAuth
+│   │   ├── auth.mjs             # 账号密码 / Passkey 鉴权
+│   │   └── short-links.mjs      # 阅后即焚短链
 │   ├── services/
 │   │   ├── task-engine.mjs      # 任务引擎（状态机 + 编排 + 入库）
 │   │   ├── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
@@ -309,11 +311,14 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | GET/PUT | `/api/config/feishu` | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
 | POST | `/api/config/feishu/test` | 测试飞书连接，返回已识别的数据表列表 |
 | POST | `/api/config/feishu/sync` | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
-| GET/PUT | `/api/config/shortlink` | 短链域名、飞书 OAuth、管理员邮箱 |
+| GET/PUT | `/api/config/shortlink` | 短链域名与协议 |
+| POST | `/api/auth/login` | 账号密码登录 |
+| POST | `/api/auth/passkey/*` | Passkey 注册与登录 |
+| GET | `/api/auth/users` | 用户列表（管理员） |
 | POST | `/api/short-links` | 为评论生成短链（body: `{ comment_id }`） |
 | POST | `/api/short-links/batch-lookup` | 批量查询评论已有短链 |
-| GET | `/p/:code` | 公开短链解析（飞书 Session + 阅后即焚） |
-| GET | `/api/shortlink/oauth/feishu/*` | 短链域飞书登录（绕过 CF Access） |
+| GET | `/p/:code` | 短链解析（`lh_session` + 阅后即焚；admin 不限次） |
+| GET | `/login` | 登录页（`context=console` 或 `shortlink`） |
 
 **飞书配置示例：**
 
@@ -428,9 +433,13 @@ pending → cancelled
 | `TIKHUB_BASE_URL` | `https://api.tikhub.io` | TikHub API 地址 |
 | `TIKHUB_RPM` | `30` | 每分钟请求上限 |
 | `PORT` | `3000` | 后端监听端口 |
-| `CF_ACCESS_TEAM_DOMAIN` | 空 | Cloudflare Access 团队域（如 `xxx.cloudflareaccess.com`）；留空＝本地不校验 |
-| `CF_ACCESS_AUD` | 空 | Access 应用 AUD Tag（与团队域一起启用源站 JWT 校验） |
-| `CF_ACCESS_ENFORCE` | `false` | `true`＝源站二次强校验（深度防御）；默认仅审计 |
+| `AUTH_SECRET` | 空 | Session JWT 密钥；配置后启用账号/Passkey 鉴权 |
+| `AUTH_BOOTSTRAP_USERNAME` | 空 | 无用户时自动创建的管理员用户名 |
+| `AUTH_BOOTSTRAP_PASSWORD` | 空 | 上述管理员初始密码（≥8 位） |
+| `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGINS` | 空 | Passkey 依赖域与来源（多域逗号分隔） |
+| `CF_ACCESS_TEAM_DOMAIN` | 空 | 可选：Cloudflare Access 团队域 |
+| `CF_ACCESS_AUD` | 空 | 可选：Access AUD Tag |
+| `CF_ACCESS_ENFORCE` | `false` | `true`＝仅 CF JWT 也可过源站（与 Session 二选一） |
 | `AGENT_TRIGGER_ENABLED` | `true` | 爬虫完成后是否 webhook 触发 Agent |
 | `AGENT_TRIGGER_URL` | `http://agent-api:8000/runs/trigger` | Agent 触发地址（docker 内网） |
 | `AGENT_API_URL` | `http://agent-api:8000` | Agent API 基址（状态同步用） |

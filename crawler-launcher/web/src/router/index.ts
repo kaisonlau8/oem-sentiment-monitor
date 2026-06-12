@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { fetchAuthMe } from '../api';
 
 const routes = [
+  { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { title: '管理员登录', public: true } },
   { path: '/', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
   { path: '/tasks', name: 'tasks', component: () => import('../views/Tasks.vue'), meta: { title: '爬虫任务' } },
   { path: '/leads', name: 'leads', component: () => import('../views/Leads.vue'), meta: { title: '线索' } },
@@ -16,8 +18,19 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   document.title = `${to.meta.title || '线索猎手'} · 仪表板`;
+  if (to.meta.public) return true;
+  try {
+    const res = await fetchAuthMe();
+    if (res.data.authenticated && res.data.user?.role === 'admin') return true;
+    if (res.data.authenticated && res.data.user?.role !== 'admin') {
+      return { name: 'login', query: { next: to.fullPath, context: 'console' }, replace: true };
+    }
+  } catch {
+    if (import.meta.env.DEV) return true;
+  }
+  return { name: 'login', query: { next: to.fullPath, context: 'console' } };
 });
 
 export default router;

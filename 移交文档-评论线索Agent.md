@@ -15,7 +15,7 @@
 - **晚间增量（2026-05-30）**：① 意向取值已统一为**五档**「高意向/中意向/弱意向/无意向/待复核」，且 `--write-leads` 时**五档全部写入 `leads`**（不再仅高意向）；② 爬虫任务完成后 **webhook 触发 Agent**（`POST agent-api:8000/runs/trigger`，`crawl_run_id` 为 UUID，增量按 `first_seen_since` 入库时间）+ 评分完成回调 `POST /api/tasks/agent-callback`；③ 任务页**实时进度条**（爬取中 → Agent 分析中 → 完成）；④ 看板展示**五档意向分布**；⑤ 抖音竞品支持填**抖音号自动解析 sec_uid**；⑥ launchd 兜底改为**每 2h**。
 - **接口与模型增强（2026-06-03）**：新增管理/工具接口（`POST /api/leads/backfill-from-scores`、`/api/leads/backfill-commenter-nicknames`、`/api/accounts/backfill-douyin-handles`、`/api/data/repair-all`）；`GET /api/comments` 已**左 join accounts** 返回 `author_nickname`；`GET /api/leads` 已** enriched 返回** `commenter_nickname`（多源归一）与 `city`（多源优先级解析）；`POST /api/annotations` 支持 `input_snapshot` 字段存输入上下文；统计接口增加 `intentBreakdown` 双源意向分布（`leads` 表 vs `llm_annotations` 最新评分）。
 - **可纯 API 闭环**：读评论 → 补帖子上下文 → LLM 分析 → 写 `annotations`/`leads`，全程 HTTP，无需碰 DB。闭环见 [§6.4]。
-- **鉴权（已收口，2026-06-02）**：公网入口由 **Cloudflare Access**（邮箱 OTP）守护；**Agent 与 leadsHunter 并置在 Mac Studio，走 docker 内网 `http://leadshunter-server:3000/api`，不经 Access、无需 token**。临时全局 token 已移除。见 [§3.0]。
+- **鉴权（2026-06-11）**：公网控制台须 **admin** 应用登录（`lh_session`）；可选 CF Access。Agent 走内网 `http://leadshunter-server:3000/api`，无需 token。见 [§3.0]、[鉴权方案 §零-A](docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 - **端口已收敛**：postgres `55432`、server `3000`、web `5180` 均只绑 `127.0.0.1`，公网仅经 Cloudflare Tunnel。安全收口已完成。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。
 
 ---
@@ -56,30 +56,27 @@ TikHub 抓取 (keyword_search / competitor_monitor / deep_crawl)
 
 基址统一：`https://controlpanel-leadshunter-mac-studio.41box.com/api`
 
-### 3.0 🔑 鉴权（已切 Cloudflare Access，2026-06-02）
-
-鉴权方案已从临时全局 token 升级为 **Cloudflare Access**（边缘鉴权）。分两条路径：
+### 3.0 🔑 鉴权（应用层 + 角色分离，2026-06-11）
 
 **① Agent → leadsHunter 源 API（你走这条，无需 token）**
 
-Agent 与 leadsHunter 并置在同一台 Mac Studio、同一 docker 网络，**走内网容器名直连，不经公网、不经 Access**：
+Agent 与 leadsHunter 并置在同一台 Mac Studio、同一 docker 网络，**走内网容器名直连**：
 
 ```bash
 # Agent 容器内（.env.local）
 LH_API_BASE=http://leadshunter-server:3000/api
-# 直接调用，无需任何 Authorization 头：
 curl "http://leadshunter-server:3000/api/comments?platform=xhs&has_lead=false"
 ```
 
-- ⚠️ **不要**再配 `LH_API_AUTH_TOKEN`（已废弃，从 `.env.local` 删除）。
-- `POST /api/tasks/agent-callback`（评分完成回调）在源站 `OPEN_PATHS` 放行，内网直达。
+- ⚠️ **不要**再配 `LH_API_AUTH_TOKEN`（已废弃）。
+- `POST /api/tasks/agent-callback` 在源站 `OPEN_PATHS` 放行，内网直达。
 
-**② 人类访问公网控制台（浏览器，经 Cloudflare Access）**
+**② 人类访问公网控制台（浏览器）**
 
-- 公网 `https://controlpanel-leadshunter-mac-studio.41box.com`（含 `/agent/`、`/agent-api/*`）由 **Cloudflare Access** 守护。
-- 登录方式：**邮箱 OTP**（团队域 `long-sky-131d.cloudflareaccess.com`，放行 `@mail.41box.com` / `@41box.com`；未来可加 passkey/飞书/Google）。
-- 浏览器自动携带 `CF_Authorization` cookie，无需手输 token；源站 `server/access.mjs` 校验 CF JWT 并审计写操作。
-- 详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。
+- 公网 `https://controlpanel-leadshunter-mac-studio.41box.com`（含 `/agent/`、`/agent-api/*`）。
+- 须 **admin** 账号/Passkey 登录（`lh_session` Cookie）；可选叠加 CF Access 边缘。
+- `/api/*` 在源站要求 `role=admin`；销售账号仅可登录短链域查看线索。
+- 详见 [鉴权方案 §零-A](docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 ### 3.1 数据读取（你的主要入口）
 
@@ -188,7 +185,7 @@ GET /api/api-usage?days=1   -> 200   {byEndpoint, daily}
 POST /api/leads             -> 200/201   幂等 upsert
 POST /api/annotations       -> 200/201   幂等 upsert
 ```
-全部连通。（注：Agent 走 docker 内网 `http://leadshunter-server:3000/api`，无需鉴权；公网入口由 Cloudflare Access 守护，仅人类浏览器访问，见 §3.0。）
+全部连通。（注：Agent 走 docker 内网 `http://leadshunter-server:3000/api`，无需鉴权；公网控制台须 admin 应用登录，见 §3.0。）
 
 ---
 
@@ -258,12 +255,12 @@ POST /api/annotations       -> 200/201   幂等 upsert
 | 2 | 智能层 `llm_jobs`/`llm_annotations` 零 API | ✅ **已修复** | 已新增 `GET/PATCH /api/llm-jobs`、`POST/GET /api/annotations`。见 §3.1b |
 | 4 | `/api/comments` 过滤太弱 | ✅ **已修复** | 已加 `content_id`/`since`/`has_lead` 过滤，`/api/contents` 加 `id` 过滤。增量闭环可行 |
 | 3 | 现有意向判定是占位关键词规则 | ✅ **已替换并移除** | 关键词占位规则已从 `tikhub-api.mjs`/`parsers.mjs`/`upserts.mjs` 删除（commit `fd61cc6`），线索识别完全由 `LH_evaluation_agent`（DeepSeek）承担；旧的占位 5 条 leads 已清理。`leads` 表现由 Agent 经 `POST /api/leads` 唯一写入 |
-| 5 | 全站无鉴权 + 公网可写配置 | ✅ **已收口（2026-06-02）** | 公网入口已切 **Cloudflare Access**（邮箱 OTP，边缘鉴权），临时 token 已移除；`web/server/postgres` 端口全部收敛到 `127.0.0.1`，公网仅经 Tunnel。Agent 走内网无需 token。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md) |
+| 5 | 全站无鉴权 + 公网可写配置 | ✅ **已收口** | 应用鉴权（admin 控制台 + 角色分离）；端口收敛 `127.0.0.1`；Agent 内网无 token。2026-06-11 升级见 [鉴权方案 §零-A](docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11) |
 | 6 | platform 值不一致 | ℹ️ 注意 | 存的是 `xhs`，抓取参数却用 `xiaohongshu`。过滤一律用 `xhs`/`douyin` |
 | 7 | server 日志告警 `"root path /app/web/dist must exist"` | ℹ️ 无害 | 前端由 web 容器托管，可忽略 |
 | 8 | `llm_jobs` 队列暂无 worker 消费 | ℹ️ 设计预留 | Agent 当前走本地库增量 + `has_lead=false` 过滤，不消费 `llm_jobs`。该表无害冗余，可日后启用。 |
 
-> 缺陷 1/2/4/5 已全部收口。**缺陷 5（鉴权）已于 2026-06-02 完成**：公网切 Cloudflare Access、端口收敛内网、Agent 走内网无需凭证。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。
+> 缺陷 1/2/4/5 已全部收口。**缺陷 5（鉴权）**：端口收敛 + Agent 内网；2026-06-11 起应用层 admin/user 角色分离。详见 [鉴权方案 §零-A](docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 ---
 
@@ -326,12 +323,12 @@ POST /api/annotations       -> 200/201   幂等 upsert
 ## 7. 联系与交接清单
 
 - [x] 缺陷 1/2/4 写接口/过滤已补齐并上线（见 §3.1b、§3.4）
-- [x] 缺陷 5 鉴权已收口（🔴 P0 完成）：公网切 **Cloudflare Access**（邮箱 OTP），临时 token 移除，端口收敛到 `127.0.0.1`。Agent 走内网无需凭证。详见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md)。
-- [x] Agent 部署位置已定：**Mac Studio 本机并置**，走 docker 内网 `http://leadshunter-server:3000/api`。公网入口：`https://controlpanel-leadshunter-mac-studio.41box.com`（`/agent/`、`/agent-api/*`，Cloudflare Access 守护）。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
+- [x] 缺陷 5 鉴权已收口（🔴 P0 完成）：应用鉴权 + 端口 `127.0.0.1`；Agent 内网无凭证。详见 [鉴权方案 §零-A](docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
+- [x] Agent 部署位置已定：**Mac Studio 本机并置**，内网 `http://leadshunter-server:3000/api`；公网 `https://controlpanel-leadshunter-mac-studio.41box.com`（admin 登录）。详见 [Agent 接入方案](docs/LH_evaluation_agent_接入方案-并置部署.md)。
 - [x] prompt_version 已定：`v3-llm-20260527`（model `deepseek-v4-flash`），见接入方案 §4。
 - [x] 数据模型 enriched 增强（2026-06-03）：`comments` join `accounts` 返回 `author_nickname`；`leads` 返回 enriched `commenter_nickname` + `city`；`annotations` 支持 `input_snapshot`。详见 §4。
 
-> 接入进展（2026-06-03）：Mac Studio 本机并置；P1/P2 写入、LLM 并发/增量、Cloudflare Tunnel、agent-web 公网 `/agent/`、**Agent launchd 定时评分**均已上线；**鉴权升级（Cloudflare Access）与端口收敛已完成**；管理/工具接口（backfill/repair）已就绪。
+> 接入进展：Mac Studio 并置；P1/P2、Tunnel、agent-web `/agent/`、launchd 评分、应用鉴权与角色分离（2026-06-11）均已上线。
 
 代码参考：
 - `server/routes/data.mjs`（读写接口实现 + leads backfill 工具）
@@ -339,6 +336,6 @@ POST /api/annotations       -> 200/201   幂等 upsert
 - `server/routes/tasks.mjs`（任务管理 + Agent callback）
 - `server/routes/stats.mjs`（统计 + 意向分布）
 - `server/routes/config.mjs`（竞品/关键词/配置管理）
-- `server/access.mjs`（Cloudflare Access JWT 校验 + 审计）
+- `server/access.mjs`（应用 Session + 可选 CF JWT + 审计）
 - `shared/schema.sql`（全表结构）
 - 关键词占位规则已移除（见缺陷 3）。

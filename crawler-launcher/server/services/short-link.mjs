@@ -60,7 +60,7 @@ export async function hasUserViewedLink(linkId, viewerKey) {
 }
 
 export async function recordLinkView(link, session) {
-  const viewerKey = session.open_id || session.email;
+  const viewerKey = session.user_id || session.username;
   if (!viewerKey) throw new Error('无效的用户身份');
 
   const inserted = await oneOrNull(
@@ -68,7 +68,7 @@ export async function recordLinkView(link, session) {
      values ($1, $2, $3)
      on conflict (link_id, viewer_key) do nothing
      returning link_id`,
-    [link.id, viewerKey, session.email],
+    [link.id, viewerKey, session.username || null],
   );
   return Boolean(inserted);
 }
@@ -77,12 +77,11 @@ export async function resolveShortLinkForSession(code, session) {
   const link = await getShortLinkByCode(code);
   if (!link) return { status: 'not_found' };
 
-  const config = await getShortlinkConfig();
-  const viewerKey = session.open_id || session.email;
-
   if (session.is_admin) {
     return { status: 'redirect', url: link.target_url };
   }
+
+  const viewerKey = session.user_id || session.username;
 
   const viewed = await hasUserViewedLink(link.id, viewerKey);
   if (viewed) {

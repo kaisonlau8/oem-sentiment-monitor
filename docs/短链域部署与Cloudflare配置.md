@@ -1,163 +1,102 @@
 # 阅后即焚短链 — 部署与 Cloudflare 配置
 
 > 更新：2026-06-11  
-> 关联代码：`crawler-launcher/server/routes/short-links.mjs`、`shared/short-link-auto.mjs`
+> 关联代码：`server/routes/short-links.mjs`、`server/routes/auth.mjs`、`server/services/auth-context.mjs`、`server/services/short-link.mjs`  
+> 总览鉴权：[鉴权方案与部署移交.md](鉴权方案与部署移交.md) §零-A
 
 ---
 
 ## 一、双域名鉴权架构
 
-系统使用**两个公网域名**，鉴权方式 deliberately 分离：
+| 域名 | 用途 | 边缘鉴权 | 应用层鉴权 | 允许角色 |
+|------|------|----------|------------|----------|
+| `controlpanel-...` | 运营控制台 | 可选 **Cloudflare Access** | `lh_session`（`context=console`） | 仅 **admin** |
+| `link.example.com` | 短链 `/p/{code}` | **不启用 Access** | `lh_session`（`context=shortlink`） | **user**（阅后即焚）或 **admin**（不限次） |
 
-| 域名 | 用途 | 边缘鉴权 | 应用层鉴权 |
-|------|------|----------|------------|
-| `controlpanel-leadshunter-mac-studio.41box.com` | 内部运营控制台（Vue 仪表板） | **Cloudflare Access**（邮箱 OTP 等） | `server/access.mjs` 校验 CF JWT + 写操作审计 |
-| `link.example.com`（可配置） | 销售打开的评论者主页短链 | **不启用 Access**（或单独 Public 应用） | **飞书用户 OAuth** + Session Cookie |
+控制台与短链域共用 `app_users` 与 `lh_session` Cookie；**已移除飞书 OAuth**。
 
 ```text
 销售打开短链
   → link.example.com/p/{code}
-  → edge nginx (server_name 匹配 shortlink)
-  → leadshunter-server:3000
-  → 无 lh_sl_session → 跳转飞书 OAuth
-  → 登录成功 → 阅后即焚校验 → 302 真实主页
+  → 无 lh_session → /login?context=shortlink（销售账号 + 密码或 Passkey）
+  → 阅后即焚：该用户对该短链仅 1 次 → 302 真实主页
+
+管理员查看线索（方式一：控制台已登录，同域 Cookie）
+  → 直接打开 /p/{code}，不限次数
+
+管理员查看线索（方式二：短链域单独登录）
+  → /login?context=shortlink（管理员账号）→ 不限次数
 
 运营打开控制台
-  → controlpanel-...41box.com
-  → Cloudflare Access 登录
-  → leadshunter-web → /api/ → server（CF JWT 审计）
+  → 可选 CF Access（边缘）
+  → /login?context=console（仅 admin）
+  → /api/* 须 admin Session 或 CF JWT
 ```
 
-**切勿**对短链域套用与控制台相同的 Access 策略，否则销售须先过 CF 登录，与「仅飞书登录」的产品要求冲突。
+**切勿**对短链域套用控制台 Access 策略。
 
 ---
 
-## 二、仪表板配置（上线前）
+## 二、环境变量（Server）
 
-路径：**系统设置 → 阅后即焚短链**
+| 变量 | 说明 |
+|------|------|
+| `AUTH_SECRET` | Session JWT 签名密钥（必填） |
+| `AUTH_ENFORCE` | `true` 时 `/api/*` 须登录（默认有 `AUTH_SECRET` 即启用） |
+| `AUTH_COOKIE_SECURE` | 生产 HTTPS 建议 `true` |
+| `AUTH_BOOTSTRAP_USERNAME` / `AUTH_BOOTSTRAP_PASSWORD` | 首次启动无用户时创建管理员 |
+| `WEBAUTHN_RP_ID` | Passkey 依赖域，如 `link.example.com` |
+| `WEBAUTHN_ORIGINS` | 逗号分隔，如 `https://link.example.com,https://controlpanel-...` |
 
-| 项 | 说明 |
-|----|------|
-| 短链域名 | 与公网 DNS / Tunnel hostname 一致，如 `link.example.com` |
-| 协议 | 生产用 `https` |
-| 飞书 App ID / Secret | 网页应用 OAuth；回调域须为本短链域 |
-| OAuth 回调地址 | 默认 `https://{域名}/api/shortlink/oauth/feishu/callback` |
-| 管理员邮箱 | 飞书账号邮箱；管理员打开短链**不限次数** |
-
-评论短链在**评论入库时自动生成**（`shared/upserts.mjs` → `ensureShortLinkForComment`），无需在控制台手动点击生成。服务启动时还会对历史评论批量回填（`backfillMissingShortLinks`）。
+短链域名在仪表板 **系统设置 → 阅后即焚短链** 配置。
 
 ---
 
 ## 三、Cloudflare Tunnel
 
-### 3.1 增加 Public Hostname
+与先前相同：两条 `ingress` hostname 指向 `127.0.0.1:8080`，nginx 按 `server_name` 分流。短链反代 **`leadshunter-server:3000`**。
 
-在现有隧道 `leadshunter-mac-studio` 上增加第二条 ingress（与控制台共用 `127.0.0.1:8080`，由 edge nginx 按 `Host` 分流）：
-
-编辑 `~/.cloudflared/config-leadshunter-mac-studio.yml`：
-
-```yaml
-ingress:
-  - hostname: controlpanel-leadshunter-mac-studio.41box.com
-    service: http://127.0.0.1:8080
-  - hostname: link.example.com          # ← 换成实际短链域
-    service: http://127.0.0.1:8080
-  - service: http_status:404
-```
-
-或在 Zero Trust → Networks → Tunnels → `leadshunter-mac-studio` → Public Hostname 中添加。
-
-仓库模板：[deploy/cloudflared/config-leadshunter-mac-studio.yml.template](../deploy/cloudflared/config-leadshunter-mac-studio.yml.template)
-
-### 3.2 DNS
-
-短链域 **CNAME** 到 `{tunnel-id}.cfargotunnel.com`（与控制台相同隧道 ID），勿误绑到其他 tunnel。
-
-### 3.3 Cloudflare Access（关键）
-
-| 域名 | Access 应用 |
-|------|-------------|
-| `controlpanel-leadshunter-mac-studio.41box.com` | ✅ 已有 `LeadsHunter Control Panel`，邮箱 OTP + 白名单 |
-| `link.example.com` | ❌ **不要**创建会拦截的 Access 应用 |
-
-若误建了 Access 应用，删除或改为仅 Service Auth 监控用路径；**不要**对短链域使用 `bypass everyone` 放行整站——应直接不挂 Access。
-
-控制台 Access 配置详见 [鉴权方案与部署移交](鉴权方案与部署移交.md)、[deploy/cloudflared/README.md](../deploy/cloudflared/README.md)。
+模板：[deploy/cloudflared/config-leadshunter-mac-studio.yml.template](../deploy/cloudflared/config-leadshunter-mac-studio.yml.template)
 
 ---
 
-## 四、Edge Nginx
+## 四、Cloudflare Access（仅控制台域）
 
-仓库已提供短链专用 server 块：[deploy/nginx/leadshunter-shortlink.conf](../deploy/nginx/leadshunter-shortlink.conf)
+在 Zero Trust → Access → 应用中：
 
-要点：
+1. Identity providers：启用 **One-time PIN 关闭**，启用 **Passkey** 与/或 **密码**（按团队策略）
+2. 移除飞书 / Google 等 IdP（若不再使用）
+3. **短链域不要**创建 Access 应用
 
-- `server_name` 改为实际短链域（与仪表板「短链域名」、Tunnel hostname 一致）
-- **反代目标为 `leadshunter-server:3000`**，不是 `leadshunter-web`（`/p/:code` 在 Fastify 注册，不经 Vue SPA）
+源站 `access.mjs` 放行：`/api/auth/login`、`/api/auth/passkey/*`、`/api/health` 等。
 
-`deploy/nginx/docker-compose.yml` 已挂载 `shortlink.conf`。修改后：
+---
+
+## 五、用户与角色
+
+| 角色 | 控制台登录 | 短链登录 | 短链打开规则 |
+|------|------------|----------|--------------|
+| `admin` | ✅ `?context=console` | ✅ `?context=shortlink`（可选） | **不限次数** |
+| `user`（销售） | ❌ | ✅ `?context=shortlink` | 每用户每短链 **1** 次 |
+
+- 在控制台 **系统设置 → 账号与 Passkey** 创建用户、分配角色、注册 Passkey
+- 销售账号**不能**调用 `/api/*` 或进入 Vue 仪表板路由
+
+---
+
+## 六、验收
 
 ```bash
-cd /Users/i/myCode/leadsHunter/deploy/nginx
-docker compose up -d
+# 1. 短链域未登录访问 /p/xxx → 302 到 /login
+curl -sI "https://link.example.com/p/TESTCODE" | head -5
+
+# 2. 销售账号密码登录（须 context=shortlink）
+curl -c /tmp/cj -X POST "https://link.example.com/api/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"sales1","password":"********","context":"shortlink"}'
+
+# 3. 带 Cookie 再访问短链 → 302 到目标主页；第二次应 403 阅后即焚
+curl -b /tmp/cj -sI "https://link.example.com/p/TESTCODE" | head -5
+
+# 4. 管理员：同 Cookie 可重复打开；或在控制台域已登录 admin 后直接访问 /p/{code}
 ```
-
----
-
-## 五、飞书开放平台
-
-1. 创建或使用现有自建应用，开通 **网页应用** / 用户身份（OAuth）相关权限。
-2. **重定向 URL** 添加（与仪表板一致）：
-   ```
-   https://link.example.com/api/shortlink/oauth/feishu/callback
-   ```
-3. 将应用加入企业可用范围；销售须用该飞书企业账号登录。
-
-源站 `access.mjs` 已将以下路径列入 `OPEN_PATHS`（不经 CF JWT 校验）：
-
-- `/api/shortlink/oauth/feishu/authorize`
-- `/api/shortlink/oauth/feishu/callback`
-- `/api/shortlink/oauth/feishu/logout`
-- `/api/shortlink/me`
-
-`/p/:code` 本身不以 `/api/` 开头，本来就不走 Access hook。
-
----
-
-## 六、Server 环境变量（可选）
-
-| 变量 | 说明 |
-|------|------|
-| `CF_ACCESS_*` | 仅影响控制台 `/api/`；短链 OAuth 路径已放行 |
-| `SHORTLINK_COOKIE_SECURE=true` | 生产 HTTPS 下建议开启，Session Cookie 带 `Secure` |
-
-短链域名、飞书凭证、管理员列表存 PostgreSQL `system_settings`（`key = 'shortlink'`），在仪表板维护。
-
----
-
-## 七、验收清单
-
-```bash
-# 1. 短链域健康（应 200，且不应 302 到 CF Access 登录页）
-curl -I https://link.example.com/api/health
-
-# 2. 未登录访问短链应 302 到飞书授权（非 CF Access）
-curl -I "https://link.example.com/p/xxxxxxxxxx"
-
-# 3. 控制台仍受 Access 保护
-curl -I https://controlpanel-leadshunter-mac-studio.41box.com/
-# 期望 302 → long-sky-131d.cloudflareaccess.com
-
-# 4. 控制台 API 仍审计
-# 登录后创建任务，server 日志应有 [audit] user=...
-```
-
----
-
-## 八、阅后即焚规则（复习）
-
-- 非管理员：每个飞书用户（`open_id`）对每条短链仅可**成功跳转 1 次**
-- 管理员：`admin_emails` 命中则不限次数
-- 查看记录表：`profile_short_link_views`（主键 `link_id + viewer_key`）
-
-功能规格见 [crawler-launcher/REQUIREMENTS.md §14](../crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格)。
