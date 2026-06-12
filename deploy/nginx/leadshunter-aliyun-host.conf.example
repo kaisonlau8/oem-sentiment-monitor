@@ -1,0 +1,64 @@
+# 复制到 Ubuntu：/etc/nginx/sites-available/leadshunter-aliyun.conf
+# 证书：/etc/ssl/cloudflare/origin.pem + origin-key.pem（Cloudflare Origin Certificate）
+# 完整 CF IP 列表：https://www.cloudflare.com/ips/
+
+# --- Cloudflare 真实客户端 IP（IPv4 节选，部署时请补全 CF 文档中的全部段）---
+set_real_ip_from 173.245.48.0/20;
+set_real_ip_from 103.21.244.0/22;
+set_real_ip_from 103.22.200.0/22;
+set_real_ip_from 103.31.4.0/22;
+set_real_ip_from 141.101.64.0/18;
+set_real_ip_from 108.162.192.0/18;
+set_real_ip_from 190.93.240.0/20;
+set_real_ip_from 188.114.96.0/20;
+set_real_ip_from 197.234.240.0/22;
+set_real_ip_from 198.41.128.0/17;
+set_real_ip_from 162.158.0.0/15;
+set_real_ip_from 104.16.0.0/13;
+set_real_ip_from 104.24.0.0/14;
+set_real_ip_from 172.64.0.0/13;
+set_real_ip_from 131.0.72.0/22;
+real_ip_header CF-Connecting-IP;
+
+# HTTP → HTTPS
+server {
+    listen 80;
+    server_name aliyun-control-pannel-leadshunter.lancloudtech.com a-link.lancloudtech.com;
+    return 301 https://$host$request_uri;
+}
+
+# 控制台 + Agent（整站反代到 edge nginx，由 edge 按 Host 再分流）
+server {
+    listen 443 ssl http2;
+    server_name aliyun-control-pannel-leadshunter.lancloudtech.com;
+
+    ssl_certificate     /etc/ssl/cloudflare/origin.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/origin-key.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+
+# 短链域
+server {
+    listen 443 ssl http2;
+    server_name a-link.lancloudtech.com;
+
+    ssl_certificate     /etc/ssl/cloudflare/origin.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/origin-key.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

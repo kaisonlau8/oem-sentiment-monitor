@@ -1,0 +1,19 @@
+# 阿里云 edge nginx：仅本机 8080，由 host nginx 终结 TLS 后反代
+# 使用前：crawler-launcher 栈已 up，创建 crawler-launcher_default 网络
+
+services:
+  edge-nginx:
+    image: nginx:alpine
+    container_name: leadshunter-edge-nginx
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./nginx.aliyun.main.conf:/etc/nginx/nginx.conf:ro
+      - ./leadshunter-aliyun-control.conf:/etc/nginx/conf.d/control.conf:ro
+      - ./leadshunter-aliyun-shortlink.conf:/etc/nginx/conf.d/shortlink.conf:ro
+
+networks:
+  default:
+    name: crawler-launcher_default
+    external: true

@@ -191,7 +191,7 @@ export async function verifyPasskeyLogin(req, body) {
   });
   if (!verification.verified) throw new Error('Passkey 验证失败');
 
-  await one(
+  await query(
     `update webauthn_credentials set counter = $1 where credential_id = $2`,
     [verification.authenticationInfo.newCounter, row.credential_id],
   );
