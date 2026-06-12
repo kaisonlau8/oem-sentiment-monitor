@@ -109,9 +109,16 @@ export const passkeyRegisterVerify = (credential: unknown, device_name?: string)
   api.post('/auth/passkey/register/verify', { credential, device_name });
 export const fetchPasskeys = () => api.get('/auth/passkeys');
 export const fetchUsers = () => api.get('/auth/users');
-export const createUser = (data: { username: string; password: string; display_name?: string; role?: string }) =>
-  api.post('/auth/users', data);
+export const createUser = (data: {
+  username: string;
+  password: string;
+  display_name?: string;
+  role?: string;
+  notes?: string;
+}) => api.post('/auth/users', data);
 export const deactivateUser = (id: string) => api.delete(`/auth/users/${id}`);
+export const updateUser = (id: string, data: { password?: string; notes?: string }) =>
+  api.patch(`/auth/users/${id}`, data);
 
 // ---- 阅后即焚短链 ----
 export const fetchShortlinkConfig = () => api.get('/config/shortlink');

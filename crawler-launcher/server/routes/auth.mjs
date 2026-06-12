@@ -7,9 +7,11 @@ import {
   bootstrapAdminIfEmpty,
   createUser,
   deactivateUser,
-  findUserById,
+  getUserPublicById,
   listUsers,
   toPublicUser,
+  updateUserNotes,
+  updateUserPassword,
 } from '../services/auth-users.mjs';
 import {
   clearSessionCookie,
@@ -193,8 +195,25 @@ export default async function authRoutes(fastify) {
 
   fastify.post('/api/auth/users', async (req) => {
     requireAdmin(req);
-    const { username, password, display_name, role } = req.body || {};
-    const user = await createUser({ username, password, display_name, role });
+    const { username, password, display_name, role, notes } = req.body || {};
+    const user = await createUser({ username, password, display_name, role, notes });
+    return user;
+  });
+
+  fastify.patch('/api/auth/users/:id', async (req) => {
+    requireAdmin(req);
+    const { password, notes } = req.body || {};
+    if (password != null && password !== '') {
+      await updateUserPassword(req.params.id, String(password));
+    }
+    if (notes !== undefined) {
+      await updateUserNotes(req.params.id, notes);
+    }
+    if ((password == null || password === '') && notes === undefined) {
+      throw fastify.httpErrors.badRequest('请提供 password 或 notes');
+    }
+    const user = await getUserPublicById(req.params.id);
+    if (!user) throw fastify.httpErrors.notFound('用户不存在');
     return user;
   });
 

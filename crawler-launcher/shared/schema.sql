@@ -382,6 +382,8 @@ create table if not exists app_users (
 
 create index if not exists idx_app_users_username on app_users(username);
 
+alter table app_users add column if not exists notes text;
+
 create table if not exists webauthn_credentials (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references app_users(id) on delete cascade,

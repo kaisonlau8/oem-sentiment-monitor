@@ -32,6 +32,8 @@ export function toPublicUser(row) {
     role: row.role,
     is_active: row.is_active,
     has_password: Boolean(row.password_hash),
+    passkey_count: Number(row.passkey_count ?? 0),
+    notes: row.notes || '',
     created_at: row.created_at,
   };
 }
@@ -52,11 +54,19 @@ export async function findUserById(id) {
   return oneOrNull(`select * from app_users where id = $1 and is_active = true`, [id]);
 }
 
+const USER_PUBLIC_SELECT = `
+  select u.id, u.username, u.display_name, u.role, u.is_active, u.password_hash,
+         u.notes, u.created_at,
+         (select count(*)::int from webauthn_credentials c where c.user_id = u.id) as passkey_count
+  from app_users u`;
+
+export async function getUserPublicById(id) {
+  const row = await oneOrNull(`${USER_PUBLIC_SELECT} where u.id = $1`, [id]);
+  return toPublicUser(row);
+}
+
 export async function listUsers() {
-  const rows = await query(
-    `select id, username, display_name, role, is_active, password_hash, created_at
-     from app_users order by created_at asc`,
-  );
+  const rows = await query(`${USER_PUBLIC_SELECT} order by u.created_at asc`);
   return rows.map(toPublicUser);
 }
 
@@ -67,7 +77,7 @@ export async function authenticateUser(username, password) {
   return user;
 }
 
-export async function createUser({ username, password, display_name, role = 'user' }) {
+export async function createUser({ username, password, display_name, role = 'user', notes }) {
   const name = String(username || '').trim();
   if (!name) throw new Error('用户名不能为空');
   if (!password || String(password).length < 8) {
@@ -75,13 +85,14 @@ export async function createUser({ username, password, display_name, role = 'use
   }
   const existing = await findUserByUsername(name);
   if (existing) throw new Error('用户名已存在');
+  const noteText = notes == null ? null : String(notes).trim() || null;
   const row = await one(
-    `insert into app_users (username, display_name, password_hash, role)
-     values ($1, $2, $3, $4)
-     returning id, username, display_name, role, is_active, password_hash, created_at`,
-    [name, display_name?.trim() || name, hashPassword(String(password)), role === 'admin' ? 'admin' : 'user'],
+    `insert into app_users (username, display_name, password_hash, role, notes)
+     values ($1, $2, $3, $4, $5)
+     returning id, username, display_name, role, is_active, password_hash, notes, created_at`,
+    [name, display_name?.trim() || name, hashPassword(String(password)), role === 'admin' ? 'admin' : 'user', noteText],
   );
-  return toPublicUser(row);
+  return toPublicUser({ ...row, passkey_count: 0 });
 }
 
 export async function deactivateUser(id) {
@@ -89,6 +100,28 @@ export async function deactivateUser(id) {
     `update app_users set is_active = false, updated_at = now()
      where id = $1 returning id`,
     [id],
+  );
+  if (!row) throw new Error('用户不存在');
+}
+
+export async function updateUserPassword(id, password) {
+  if (!password || String(password).length < 8) {
+    throw new Error('密码至少 8 位');
+  }
+  const row = await oneOrNull(
+    `update app_users set password_hash = $2, updated_at = now()
+     where id = $1 returning id`,
+    [id, hashPassword(String(password))],
+  );
+  if (!row) throw new Error('用户不存在');
+}
+
+export async function updateUserNotes(id, notes) {
+  const value = notes == null ? null : String(notes).trim() || null;
+  const row = await oneOrNull(
+    `update app_users set notes = $2, updated_at = now()
+     where id = $1 returning id`,
+    [id, value],
   );
   if (!row) throw new Error('用户不存在');
 }

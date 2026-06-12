@@ -163,7 +163,7 @@ npm test
 
 将评论者个人主页转为短链分享给销售；控制台与短链域统一 **账号密码 / Passkey** 登录（`lh_session` Cookie）。
 
-**配置入口**：系统设置 → **阅后即焚短链**（域名）；**账号与 Passkey**（用户管理）
+**配置入口**：系统设置 → **阅后即焚短链**（域名）；**账号与 Passkey**（创建用户、改密码、备注、禁用、注册 Passkey）
 
 **自动生成**：评论入库时（`upsertComment`）若有主页 URL 即写入 `profile_short_links`；账号 `profile_url` 补全后也会补链；启动时批量回填历史评论。
 
@@ -315,6 +315,7 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | POST | `/api/auth/login` | 账号密码登录 |
 | POST | `/api/auth/passkey/*` | Passkey 注册与登录 |
 | GET | `/api/auth/users` | 用户列表（管理员） |
+| PATCH | `/api/auth/users/:id` | 更改密码 / 备注（body: `{ password?, notes? }`） |
 | POST | `/api/short-links` | 为评论生成短链（body: `{ comment_id }`） |
 | POST | `/api/short-links/batch-lookup` | 批量查询评论已有短链 |
 | GET | `/p/:code` | 短链解析（`lh_session` + 阅后即焚；admin 不限次） |

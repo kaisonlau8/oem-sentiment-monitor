@@ -79,7 +79,7 @@
 | `admin` | ✅ `?context=console` | ✅ `?context=shortlink`（可选） | **不限次数** |
 | `user`（销售） | ❌ | ✅ `?context=shortlink` | 每用户每短链 **1** 次 |
 
-- 在控制台 **系统设置 → 账号与 Passkey** 创建用户、分配角色、注册 Passkey
+- 在控制台 **系统设置 → 账号与 Passkey** 创建用户、分配角色、编辑备注、更改密码、注册 Passkey（改密码不影响已有 Passkey）
 - 销售账号**不能**调用 `/api/*` 或进入 Vue 仪表板路由
 
 ---

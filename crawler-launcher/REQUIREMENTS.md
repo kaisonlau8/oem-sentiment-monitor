@@ -754,7 +754,9 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 `profile_short_link_views`：主键 `(link_id, viewer_key)`，viewer_key 为 `app_users.id`
 
-`app_users` / `webauthn_credentials`：本地账号与 Passkey
+`app_users`：username、password_hash、role、`notes`（运营备注）、is_active
+
+`webauthn_credentials`：Passkey（与密码独立；改密码不失效）
 
 `system_settings` key `shortlink`：`domain`、`protocol`
 
@@ -780,7 +782,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
 ### 14.6 前端
 
 - `DataBrowser.vue` 评论 Tab：短链列（打开/复制，只读展示）
-- `Settings.vue`：短链域名、用户与 Passkey 管理
+- `Settings.vue`：短链域名；用户管理（创建/禁用、**改密码**、**备注**、Passkey 注册）
 - `Login.vue`：控制台（`context=console`）与短链（`context=shortlink`）登录
 
 ### 14.7 部署与 Cloudflare

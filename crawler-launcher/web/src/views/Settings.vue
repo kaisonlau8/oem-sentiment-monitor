@@ -143,25 +143,73 @@
               <el-option label="管理员" value="admin" />
             </el-select>
           </el-form-item>
+          <el-form-item label="备注">
+            <el-input v-model="newUser.notes" placeholder="可选" style="width: 160px" />
+          </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="addUser" :loading="userSaving">创建用户</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="users" size="small" border>
-          <el-table-column prop="username" label="用户名" />
-          <el-table-column prop="role" label="角色" width="90" />
-          <el-table-column label="Passkey" width="80">
-            <template #default="{ row }">{{ row.has_password ? '密码' : '—' }}</template>
-          </el-table-column>
-          <el-table-column label="操作" width="100">
+          <el-table-column prop="username" label="用户名" width="120" />
+          <el-table-column prop="role" label="角色" width="80" />
+          <el-table-column label="备注" min-width="160">
             <template #default="{ row }">
-              <el-button link type="danger" size="small" @click="removeUser(row.id)">禁用</el-button>
+              <el-input
+                v-model="row.notes"
+                size="small"
+                placeholder="如：张三、华东区"
+                @change="saveUserNotes(row)"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="Passkey" width="80" align="center">
+            <template #default="{ row }">{{ row.passkey_count || 0 }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="70" align="center">
+            <template #default="{ row }">
+              <el-tag :type="row.is_active ? 'success' : 'info'" size="small">
+                {{ row.is_active ? '启用' : '禁用' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="140" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" size="small" @click="openPasswordDialog(row)">改密码</el-button>
+              <el-button
+                v-if="row.is_active"
+                link
+                type="danger"
+                size="small"
+                @click="removeUser(row.id)"
+              >禁用</el-button>
             </template>
           </el-table-column>
         </el-table>
+        <el-dialog v-model="passwordDialogVisible" title="更改密码" width="400px" destroy-on-close>
+          <p style="margin: 0 0 12px; color: #606266">
+            用户：<strong>{{ passwordTarget?.username }}</strong>
+          </p>
+          <el-form label-width="80px">
+            <el-form-item label="新密码">
+              <el-input
+                v-model="passwordForm.password"
+                type="password"
+                show-password
+                placeholder="至少 8 位"
+                autocomplete="new-password"
+              />
+            </el-form-item>
+          </el-form>
+          <template #footer>
+            <el-button @click="passwordDialogVisible = false">取消</el-button>
+            <el-button type="primary" :loading="passwordSaving" @click="submitPasswordChange">保存</el-button>
+          </template>
+        </el-dialog>
       </template>
       <el-alert type="info" :closable="false" show-icon style="margin-top: 12px">
         <strong>管理员</strong>可登录控制台，打开短链<strong>不限次数</strong>；<strong>销售账号</strong>仅可登录短链，每条短链仅可成功打开 1 次。
+        更改密码<strong>不影响</strong>已注册的 Passkey，用户仍可用 Passkey 登录。
       </el-alert>
     </el-card>
 
@@ -221,6 +269,7 @@ import {
   fetchUsers,
   createUser,
   deactivateUser,
+  updateUser,
 } from '../api';
 
 const settings = ref({ token: '', rpm: 30 });
@@ -260,7 +309,12 @@ const passkeys = ref<{ id: string; device_name?: string; created_at: string }[]>
 const passkeyRegistering = ref(false);
 const users = ref<any[]>([]);
 const userSaving = ref(false);
-const newUser = ref({ username: '', password: '', role: 'user' });
+const newUser = ref({ username: '', password: '', role: 'user', notes: '' });
+const passwordDialogVisible = ref(false);
+const passwordTarget = ref<{ id: string; username: string } | null>(null);
+const passwordForm = ref({ password: '' });
+const passwordSaving = ref(false);
+const notesSaving = ref<Record<string, boolean>>({});
 
 const shortlinkPreview = computed(() => {
   const proto = shortlinkForm.value.protocol || 'https';
@@ -489,7 +543,7 @@ async function addUser() {
   userSaving.value = true;
   try {
     await createUser(newUser.value);
-    newUser.value = { username: '', password: '', role: 'user' };
+    newUser.value = { username: '', password: '', role: 'user', notes: '' };
     ElMessage.success('用户已创建');
     await loadAuthInfo();
   } catch (e: any) {
@@ -506,6 +560,44 @@ async function removeUser(id: string) {
     await loadAuthInfo();
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '操作失败');
+  }
+}
+
+function openPasswordDialog(row: { id: string; username: string }) {
+  passwordTarget.value = { id: row.id, username: row.username };
+  passwordForm.value = { password: '' };
+  passwordDialogVisible.value = true;
+}
+
+async function submitPasswordChange() {
+  if (!passwordTarget.value) return;
+  if (!passwordForm.value.password || passwordForm.value.password.length < 8) {
+    ElMessage.warning('密码至少 8 位');
+    return;
+  }
+  passwordSaving.value = true;
+  try {
+    await updateUser(passwordTarget.value.id, { password: passwordForm.value.password });
+    ElMessage.success('密码已更新');
+    passwordDialogVisible.value = false;
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '更新失败');
+  } finally {
+    passwordSaving.value = false;
+  }
+}
+
+async function saveUserNotes(row: { id: string; notes?: string }) {
+  if (notesSaving.value[row.id]) return;
+  notesSaving.value[row.id] = true;
+  try {
+    await updateUser(row.id, { notes: row.notes ?? '' });
+    ElMessage.success('备注已保存');
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '保存失败');
+    await loadAuthInfo();
+  } finally {
+    notesSaving.value[row.id] = false;
   }
 }
 
