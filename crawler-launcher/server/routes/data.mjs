@@ -167,14 +167,12 @@ export default async function dataRoutes(fastify) {
               'created_by', t.created_by
             ) order by t.group_id), '[]'::json)
             from (
-              select distinct on (ccs.group_id)
-                ccs.group_id,
-                comp.group_name,
-                comp.created_by
+              select distinct comp.group_id, comp.group_name, comp.created_by
               from comment_crawl_sources ccs
-              left join competitors comp on comp.group_id = ccs.group_id
-              where ccs.comment_id = c.id and ccs.source_type = 'competitor_group'
-              order by ccs.group_id, comp.id
+              join competitors comp on comp.group_id = ccs.group_id
+              where ccs.comment_id = c.id
+                and ccs.source_type = 'competitor_group'
+                and nullif(trim(comp.group_id), '') is not null
             ) t) as competitor_groups,
            (select coalesce(json_agg(json_build_object(
               'id', t.group_id,
@@ -182,14 +180,19 @@ export default async function dataRoutes(fastify) {
               'created_by', t.created_by
             ) order by t.group_id), '[]'::json)
             from (
-              select distinct on (ccs.group_id)
-                ccs.group_id,
-                k.group_name,
-                k.created_by
+              select distinct k.group_id, k.group_name, k.created_by
+              from contents ct2
+              join keywords k on k.keyword = ct2.source_keyword
+                and (k.platform is null or k.platform = ct2.platform)
+              where ct2.id = c.content_id
+                and nullif(trim(k.group_id), '') is not null
+              union
+              select distinct k.group_id, k.group_name, k.created_by
               from comment_crawl_sources ccs
-              left join keywords k on k.group_id = ccs.group_id
-              where ccs.comment_id = c.id and ccs.source_type = 'keyword_group'
-              order by ccs.group_id, k.id
+              join keywords k on k.group_id = ccs.group_id
+              where ccs.comment_id = c.id
+                and ccs.source_type = 'keyword_group'
+                and nullif(trim(k.group_id), '') is not null
             ) t) as keyword_groups
        ) src on true
        ${where}
