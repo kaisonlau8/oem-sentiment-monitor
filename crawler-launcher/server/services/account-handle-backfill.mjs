@@ -208,7 +208,7 @@ export async function enrichDouyinProfilesFromTikhub({ limit = 50 } = {}) {
 }
 
 async function applyXhsProfileColumns(accountId, account, rawUser) {
-  const profileUserId = /^[0-9a-f]{24}$/i.test(s(account?.platformAccountId))
+  const profileUserId = /^[0-9a-f]{20,32}$/i.test(s(account?.platformAccountId))
     ? s(account.platformAccountId)
     : null;
   await one(

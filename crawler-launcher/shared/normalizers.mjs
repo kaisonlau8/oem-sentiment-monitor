@@ -64,6 +64,9 @@ export function normalizeXhsAccount(user) {
   if (!user) return null;
   const platformAccountId = s(user.userid || user.user_id || user.id);
   if (!platformAccountId) return null;
+  const xhsProfileFromId = /^[0-9a-f]{20,32}$/i.test(platformAccountId)
+    ? `https://www.xiaohongshu.com/user/profile/${platformAccountId}`
+    : null;
   return {
     platform: 'xiaohongshu',
     platformAccountId,
@@ -81,7 +84,7 @@ export function normalizeXhsAccount(user) {
     followingCount: n(user.follows),
     contentCount: n(user.note_num_stat?.total),
     totalLikedCount: n(user.interactions),
-    profileUrl: user.share_link || null,
+    profileUrl: user.share_link || xhsProfileFromId,
     rawProfile: user,
   };
 }

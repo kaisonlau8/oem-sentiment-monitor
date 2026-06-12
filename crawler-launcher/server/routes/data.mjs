@@ -4,6 +4,7 @@
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
 import { jsonb, toTs, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
+import { PROFILE_URL_SQL, XHS_USER_ID_REGEX } from '../../shared/profile-url.mjs';
 import { backfillDouyinHandles, backfillXhsProfileLinks } from '../services/account-handle-backfill.mjs';
 import { runAllDataRepairs } from '../services/data-repair.mjs';
 
@@ -124,27 +125,10 @@ export default async function dataRoutes(fastify) {
               a.platform_account_id as author_platform_account_id,
               coalesce(
                 nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
-                case when a.alternate_platform_id ~ '^[0-9a-f]{24}$' then a.alternate_platform_id end,
-                case when c.platform = 'douyin' then a.platform_account_id end,
-                case when a.platform_account_id ~ '^[0-9a-f]{24}$' then a.platform_account_id end
+                case when c.platform = 'xiaohongshu' and a.platform_account_id ~ '${XHS_USER_ID_REGEX}' then a.platform_account_id end,
+                case when c.platform = 'douyin' then a.platform_account_id end
               ) as author_profile_user_id,
-              coalesce(
-                a.profile_url,
-                case when coalesce(
-                  nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
-                  case when a.alternate_platform_id ~ '^[0-9a-f]{24}$' then a.alternate_platform_id end,
-                  case when a.platform_account_id ~ '^[0-9a-f]{24}$' then a.platform_account_id end
-                ) is not null then
-                  'https://www.xiaohongshu.com/user/profile/' || coalesce(
-                    nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
-                    a.alternate_platform_id,
-                    a.platform_account_id
-                  )
-                end,
-                case when c.platform = 'douyin' and a.platform_account_id is not null then
-                  'https://www.douyin.com/user/' || a.platform_account_id
-                end
-              ) as author_profile_url,
+              (${PROFILE_URL_SQL}) as author_profile_url,
               ct.title as content_title,
               ld.intent_level as lead_intent_level,
               coalesce(src.competitor_groups, '[]'::json) as competitor_groups,
