@@ -135,11 +135,11 @@
           </el-table-column>
           <el-table-column label="短链" min-width="180">
             <template #default="{ row }">
-              <template v-if="shortLinkMap[row.id]">
-                <el-link type="primary" :href="shortLinkMap[row.id]" target="_blank" style="margin-right: 8px">
+              <template v-if="row.shortlink_url">
+                <el-link type="primary" :href="row.shortlink_url" target="_blank" style="margin-right: 8px">
                   打开
                 </el-link>
-                <el-button link type="primary" size="small" @click="copyShortLink(row.id)">复制</el-button>
+                <el-button link type="primary" size="small" @click="copyShortLink(row)">复制</el-button>
               </template>
               <span v-else-if="row.author_profile_url" style="color: #909399; font-size: 12px">待生成</span>
               <span v-else>-</span>
@@ -173,7 +173,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { fetchAccounts, fetchContents, fetchComments, batchLookupShortLinks } from '../api';
+import { fetchAccounts, fetchContents, fetchComments } from '../api';
 import { formatIpLocation } from '../utils/display';
 import { intentTagType } from '../utils/intent';
 
@@ -188,8 +188,6 @@ const filters = ref({
   keyword: '',
   content_type: '',
 });
-const shortLinkMap = ref<Record<string, string>>({});
-
 const searchPlaceholder = computed(() => {
   if (activeTab.value === 'accounts') return '昵称 / 抖音号 / sec_uid';
   if (activeTab.value === 'contents') return '标题 / 正文 / 搜索词';
@@ -221,26 +219,8 @@ function buildParams() {
   return params;
 }
 
-async function loadShortLinksForComments(rows: any[]) {
-  const ids = rows.map((r) => r.id).filter(Boolean);
-  if (!ids.length) {
-    shortLinkMap.value = {};
-    return;
-  }
-  try {
-    const res = await batchLookupShortLinks(ids);
-    const map: Record<string, string> = {};
-    for (const item of res.data || []) {
-      if (item.comment_id && item.url) map[item.comment_id] = item.url;
-    }
-    shortLinkMap.value = map;
-  } catch {
-    shortLinkMap.value = {};
-  }
-}
-
-async function copyShortLink(commentId: string) {
-  const url = shortLinkMap.value[commentId];
+async function copyShortLink(row: { shortlink_url?: string }) {
+  const url = row.shortlink_url;
   if (!url) return;
   try {
     await navigator.clipboard.writeText(url);
@@ -257,11 +237,6 @@ async function loadData() {
     const res = await fn!(buildParams());
     items.value = res.data.rows || [];
     total.value = res.data.total || 0;
-    if (activeTab.value === 'comments') {
-      await loadShortLinksForComments(items.value);
-    } else {
-      shortLinkMap.value = {};
-    }
   } finally {
     loading.value = false;
   }

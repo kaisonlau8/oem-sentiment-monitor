@@ -225,6 +225,10 @@ create table if not exists leads (
   unique (platform, lead_key)
 );
 
+create index if not exists idx_leads_source_comment_created
+  on leads (source_comment_id, created_at desc)
+  where source_comment_id is not null;
+
 -- ============================================================
 -- INTELLIGENCE LAYER
 -- ============================================================
@@ -447,6 +451,8 @@ create index if not exists idx_contents_metrics_gin on contents using gin(metric
 create index if not exists idx_comments_content on comments(content_id);
 create index if not exists idx_comments_author on comments(author_account_id);
 create index if not exists idx_comments_published on comments(platform, published_at desc);
+create index if not exists idx_comments_last_seen on comments(last_seen_at desc);
+create index if not exists idx_comments_platform_last_seen on comments(platform, last_seen_at desc);
 
 -- 评论爬取来源（竞品组 / 关键词组 ID，可多组关联）
 create table if not exists comment_crawl_sources (
