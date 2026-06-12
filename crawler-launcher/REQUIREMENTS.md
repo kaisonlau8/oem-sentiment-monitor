@@ -1,6 +1,6 @@
 # 线索猎手 — 爬虫启动器需求文档（as-built 实况）
 
-> 版本：v2.1（as-built） | 更新：2026-06-11 | 状态：M1–M5 已实现，M6 收尾中
+> 版本：v2.2（as-built） | 更新：2026-06-12 | 状态：M1–M5 已实现，M6 收尾中；阿里云生产已上线
 
 本文档已从"需求规格"改写为 **as-built 实况**：正文描述当前真实实现，而非原始规划口径。整体项目架构见 [项目总览 README](../README.md)。
 
@@ -21,7 +21,9 @@
 | 定时调度（node-cron + next_run_at + 失败兜底） | ✅ 已实现 |
 | Vue 仪表板（8 页面） | ✅ 已实现 |
 | 飞书多维表格配置同步（竞品/关键词） | ✅ 已实现（2026-06-11） |
-| 阅后即焚短链（账号/Passkey + 一次性查看） | ✅ 已实现（2026-06-11） |
+| 阅后即焚短链（账号/Passkey + 一次性查看） | ✅ 已实现（2026-06-11）；域名规范化防 `//p/` 404（2026-06-12） |
+| 评论来源组（竞品组/关键词组 ID） | ✅ 已实现（2026-06-12） |
+| 阿里云 Ubuntu 生产迁移 | ✅ 已切流（2026-06-12） |
 | 集成 + 单元测试（`npm test`，19 例） | ✅ 已实现 |
 | 备用 API + JSON mapping + 报警 | ⏳ 未实现（头号风险，主责王远隆） |
 | 线索池（一线索多卖 / 故障缓冲） | ⏳ 第二阶段 |
@@ -265,7 +267,7 @@
 | **总览** | 4 张统计卡片 + 7 日趋势图 + 最近线索表 + 运行中任务 |
 | **爬虫任务** | 任务列表（筛选/搜索）、创建任务弹窗、任务详情抽屉（含子步骤进度和日志） |
 | **线索** | 线索列表（意向分级筛选）、线索详情（关联内容+评论+AI分析） |
-| **数据浏览** | 账号/内容/评论三 Tab 浏览，支持平台筛选和关键词搜索 |
+| **数据浏览** | 账号/内容/评论三 Tab 浏览，支持平台筛选和关键词搜索；评论 Tab 展示短链及 **竞品组ID / 关键词组ID**（`comment_crawl_sources`） |
 | **竞品配置** | 竞品账号 CRUD、分组管理、导入/导出、**从飞书同步** |
 | **关键词** | 关键词 CRUD、分组（按门店/车型）、**从飞书同步** |
 | **定时任务** | Cron 配置、任务模板选择、执行历史 |
@@ -758,7 +760,9 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 `webauthn_credentials`：Passkey（与密码独立；改密码不失效）
 
-`system_settings` key `shortlink`：`domain`、`protocol`
+`system_settings` key `shortlink`：`domain`、`protocol`（`domain` 仅存主机名，保存时 `normalizeShortlinkDomain` 去协议与尾部 `/`）
+
+`comment_crawl_sources`：`(comment_id, source_type, group_id)`，`source_type` 为 `competitor` / `keyword`；爬虫入库时由 `recordCommentCrawlSources` 写入；飞书同步在 `competitors` / `keywords` 表维护 `group_id`、`created_by`
 
 ### 14.3 鉴权分层与角色
 
@@ -781,8 +785,8 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 ### 14.6 前端
 
-- `DataBrowser.vue` 评论 Tab：短链列（打开/复制，只读展示）
-- `Settings.vue`：短链域名；用户管理（创建/禁用、**改密码**、**备注**、Passkey 注册）
+- `DataBrowser.vue` 评论 Tab：短链列（打开/复制）；竞品组ID / 关键词组ID 列（tooltip 组名、创建人）
+- `Settings.vue`：短链域名（保存前剥离 `https://` 与尾部 `/`）；用户管理（创建/禁用、**改密码**、**备注**、Passkey 注册）
 - `Login.vue`：控制台（`context=console`）与短链（`context=shortlink`）登录
 
 ### 14.7 部署与 Cloudflare

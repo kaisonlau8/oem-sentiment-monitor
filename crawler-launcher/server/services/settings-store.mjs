@@ -37,8 +37,15 @@ export async function getShortlinkConfig() {
 }
 
 export async function saveShortlinkConfig(partial) {
+  const { normalizeShortlinkDomain } = await import('./short-link.mjs');
   const current = await getShortlinkConfig();
   const next = { ...current, ...partial };
+  if (next.domain !== undefined) {
+    next.domain = normalizeShortlinkDomain(next.domain);
+  }
+  if (next.protocol !== undefined) {
+    next.protocol = String(next.protocol).trim().replace(/:$/, '') || 'https';
+  }
   if (Array.isArray(next.admin_emails)) {
     next.admin_emails = next.admin_emails.map((e) => String(e).trim()).filter(Boolean);
   }

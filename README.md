@@ -1,6 +1,6 @@
 # 线索猎手 Lead Hunter
 
-> 项目总览 | 更新日期：2026-06-11（应用鉴权 + 角色分离 + 短链双域）
+> 项目总览 | 更新日期：2026-06-12（阿里云生产上线 + 评论来源组 + 短链域修复）
 
 通过爬虫在全网公域抓取潜在客户的留言与信息，结合大模型筛选分析，为销售赋能——输出高意向客户线索、客户画像与跟进策略。初版聚焦"抓取 + 初步过滤 + 交付线索"，成熟版向 CRM（承接和管理线索）演进。
 
@@ -86,7 +86,18 @@
 
 ---
 
-## 当前进度（截至 2026-06-02）
+## 生产环境
+
+| 环境 | 控制台 | 短链 | 入口形态 | 说明 |
+|------|--------|------|----------|------|
+| **阿里云 Ubuntu（主）** | [aliyun-control-pannel-leadshunter.lancloudtech.com](https://aliyun-control-pannel-leadshunter.lancloudtech.com) | `a-link.lancloudtech.com` | CF A 记录橙云 → 源站 Nginx → edge nginx | `47.238.158.51`，2026-06-12 切流完成，见 [迁移方案](docs/Ubuntu阿里云迁移方案.md) |
+| Mac Studio（备/开发） | `controlpanel-leadshunter-mac-studio.41box.com` | 同 Tunnel 双域 | Cloudflare Tunnel | 本机数据联调、Tunnel 方案参考 |
+
+阿里云生产 `.env` 要点：`AUTH_COOKIE_SECURE=true`、`WEBAUTHN_RP_ID=lancloudtech.com`、`WEBAUTHN_ORIGINS` 含控制台与短链两个 HTTPS 源。
+
+---
+
+## 当前进度（截至 2026-06-12）
 
 会议定的 MVP 目标是 8 个自然日内（约 5/28 前）跑通第一版。按核心组件看：
 
@@ -101,7 +112,9 @@
 | 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
 | 飞书多维表格配置同步 | 明轩 | ✅ 竞品/关键词从飞书 Bitable 同步，支持定时 Cron（系统设置） |
-| 阅后即焚短链 | 明轩 | ✅ 评论自动生链、账号/Passkey、角色分离（admin 不限次 / 销售每链 1 次），见 [短链域文档](docs/短链域部署与Cloudflare配置.md) |
+| 阅后即焚短链 | 明轩 | ✅ 评论自动生链、账号/Passkey、角色分离；阿里云短链域 `a-link.lancloudtech.com` 已验收 |
+| 阿里云生产迁移 | 明轩 | ✅ Ubuntu 24.04 全栈 + Agent timer + 数据同步；Passkey 登录修复已上线 |
+| 评论来源组（数据浏览） | 明轩 | ✅ `comment_crawl_sources` 记录竞品组/关键词组来源；飞书同步写入 `group_id`、创建人 |
 | 飞书客户交付面（线索推送） | — | ⏳ 规划中（工作区另有 feishu-whitelist / feishu-reader 插件） |
 | 线索池（一线索多卖 / 故障缓冲） | — | ⏳ 第二阶段 |
 
@@ -116,7 +129,7 @@
 | 🟡 中 | 飞书客户交付面 | 线索向客户交付走飞书，规划中（配置同步已实现，见 [crawler-launcher README §飞书多维表格](crawler-launcher/README.md)）。 | ⏳ |
 | ⚪ 低 | 线索池（一线索多卖 / 故障缓冲） | 第二阶段。 | ⏳ |
 
-> **当前接入状态**：Agent 与 leadsHunter 并置在 **Mac Studio**。公网：**https://controlpanel-leadshunter-mac-studio.41box.com**（Tunnel → edge nginx → Web **5180**、`/agent/`、`/agent-api/*`）；人类访问控制台须 **admin** 应用登录（可选 CF Access 边缘）。P1/P2 本机已验证；爬虫完成后 webhook 触发 Agent；任务页实时进度；看板五档意向；launchd 2h 评分兜底。鉴权见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md) §零-A。
+> **当前接入状态（生产）**：**阿里云** `47.238.158.51` 运行 leadsHunter + Agent 全栈；公网控制台 **https://aliyun-control-pannel-leadshunter.lancloudtech.com**，短链 **https://a-link.lancloudtech.com/p/{code}**（CF 橙云 → 宿主 Nginx :443 → edge :8080）。人类访问控制台须 **admin** 应用登录；销售仅短链域 `?context=shortlink` 登录且阅后即焚。Agent 经 Docker 内网调 API；`systemd` timer 每 2h 评分兜底；爬虫完成后 webhook 触发 Agent。Mac Studio 仍可作为 Tunnel 开发/备份环境，见 [deploy/cloudflared](deploy/cloudflared/README.md)。鉴权见 [鉴权方案与部署移交](docs/鉴权方案与部署移交.md) §零-A。
 
 ---
 

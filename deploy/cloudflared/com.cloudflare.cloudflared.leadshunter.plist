@@ -8,8 +8,6 @@
 	<array>
 		<string>/opt/homebrew/bin/cloudflared</string>
 		<string>tunnel</string>
-		<string>--protocol</string>
-		<string>http2</string>
 		<string>--config</string>
 		<string>/Users/i/.cloudflared/config-leadshunter-mac-studio.yml</string>
 		<string>run</string>

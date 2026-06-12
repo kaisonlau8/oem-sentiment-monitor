@@ -36,7 +36,7 @@ docker compose up -d --build
 | server | leadshunter-server | `127.0.0.1:3000` | 后端 API |
 | web | leadshunter-web | `127.0.0.1:5180` | 前端仪表板（宿主 **5180→容器 80**；避免与常见 Vite dev **5173** 冲突） |
 
-> 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，公网唯一入口是 Cloudflare Tunnel → edge nginx。人类访问控制台须 **admin** 应用登录（`AUTH_SECRET` + `lh_session`）；可选叠加 CF Access。详见 [鉴权方案 §零-A](../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
+> 🔒 **端口已收敛到 loopback**：三个端口只绑 `127.0.0.1`，公网经 **阿里云 Nginx + edge nginx** 或 **Mac Tunnel + edge nginx** 接入。人类访问控制台须 **admin** 应用登录（`AUTH_SECRET` + `lh_session`）；可选叠加 CF Access。详见 [鉴权方案 §零-A](../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
 
 > ✅ **表结构自动创建**：server 启动时会自动应用 `shared/schema.sql`（幂等 `create/alter ... if not exists`，含 21 张表），**无需手动建表，首次启动也不会因缺表崩溃重启**。
 >
@@ -60,7 +60,7 @@ docker compose restart            # 重启全部
 docker compose down               # 停止（数据卷保留）
 ```
 
-公网（已上线）：Cloudflare Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`；应用鉴权（admin 账号/Passkey）；edge nginx 反代 Web/server。详见 [鉴权方案 §零-A](../docs/鉴权方案与部署移交.md#零-a当前鉴权架构2026-06-11)。
+公网（生产）：**阿里云** `https://aliyun-control-pannel-leadshunter.lancloudtech.com/`（短链 `https://a-link.lancloudtech.com`）；**Mac 备** Tunnel → `https://controlpanel-leadshunter-mac-studio.41box.com/`。应用鉴权（admin 账号/Passkey）；edge nginx 按 Host 分流 Web/server。迁移见 [Ubuntu 阿里云迁移方案](../docs/Ubuntu阿里云迁移方案.md)。
 
 ### 3. （可选）导入示例测试数据集
 
@@ -163,11 +163,11 @@ npm test
 
 将评论者个人主页转为短链分享给销售；控制台与短链域统一 **账号密码 / Passkey** 登录（`lh_session` Cookie）。
 
-**配置入口**：系统设置 → **阅后即焚短链**（域名）；**账号与 Passkey**（创建用户、改密码、备注、禁用、注册 Passkey）
+**配置入口**：系统设置 → **阅后即焚短链**（域名，仅主机名、勿带尾部 `/`）；**账号与 Passkey**（创建用户、改密码、备注、禁用、注册 Passkey）
 
 **自动生成**：评论入库时（`upsertComment`）若有主页 URL 即写入 `profile_short_links`；账号 `profile_url` 补全后也会补链；启动时批量回填历史评论。
 
-**使用入口**：数据浏览 → 评论 Tab → 短链列「打开 / 复制」（无需手动生成）
+**使用入口**：数据浏览 → 评论 Tab → 短链列「打开 / 复制」（无需手动生成）；同页展示 **竞品组ID** / **关键词组ID**（来自 `comment_crawl_sources`，飞书同步写入 `group_id`）
 
 | 规则 | 说明 |
 |------|------|

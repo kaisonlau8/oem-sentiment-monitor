@@ -498,8 +498,9 @@ async function loadShortlinkConfig() {
 async function saveShortlink() {
   shortlinkSaving.value = true;
   try {
+    const domain = String(shortlinkForm.value.domain || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/\/+$/, '');
     const res = await updateShortlinkConfig({
-      domain: shortlinkForm.value.domain,
+      domain: domain || 'link.example.com',
       protocol: shortlinkForm.value.protocol,
     });
     shortlink.value = res.data;

@@ -1,11 +1,27 @@
 # leadsHunter + Agent — Ubuntu 阿里云迁移方案
 
-> 更新：2026-06-11  
+> 更新：2026-06-12  
+> **迁移状态：✅ 已完成（2026-06-12 切流）**  
 > 目标环境：**Ubuntu 24.04** · 公网 IP **`47.238.158.51`**  
 > 控制台域名：**`aliyun-control-pannel-leadshunter.lancloudtech.com`**  
 > 短链域名：**`a-link.lancloudtech.com`**  
 > 入口形态：**Cloudflare DNS A 记录（橙云代理）** → 源站 Nginx → Docker  
 > 关联代码：`crawler-launcher/docker-compose.yml`、`deploy/nginx/`、Agent 仓库 `docker-compose.yml`
+
+### 迁移完成摘要
+
+| 项 | 状态 |
+|----|------|
+| leadsHunter Docker 栈（postgres / server / web） | ✅ |
+| edge nginx `:8080` + 宿主 Nginx `:443`（CF Origin 证书） | ✅ |
+| LH_evaluation_agent 栈 + `systemd` 2h timer | ✅ |
+| 健康检查 `/api/health`、`/agent-api/health` | ✅ |
+| 本机 → 阿里云 `pg_dump` / `pg_restore` 数据同步 | ✅（评论 ~9k、线索 ~8.6k） |
+| Passkey 登录 counter 更新修复（`fddeeb4`） | ✅ |
+| 评论来源组 `comment_crawl_sources` + 飞书 `group_id` | ✅ |
+| 短链域验收（域名勿带尾部 `/`，见 §7.1） | ✅ |
+
+SSH 别名示例：`ubuntu-leadshunter-aliyun` → `root@47.238.158.51`；代码路径 `/opt/leadsHunter`、`/opt/LH_evaluation_agent`。
 
 ---
 
@@ -351,6 +367,38 @@ systemctl status lh-agent-run-once.timer
 
 # 爬虫完成后 webhook：控制台新建任务 → 完成后查 agent-api 日志 / server 日志
 ```
+
+### 7.1 短链域常见问题
+
+| 现象 | 原因 | 处理 |
+|------|------|------|
+| 打开短链 **404 Not Found** | 系统设置中域名带尾部 `/`，生成 `https://a-link...com//p/xxx`（双斜杠） | 控制台 **系统设置 → 阅后即焚短链** 保存为 `a-link.lancloudtech.com`（无 `/`）；重新复制短链。服务端已自动规范化（commit 含 `normalizeShortlinkDomain`） |
+| 未登录打开 `/p/{code}` 应 **302** 到 `/login?context=shortlink` | 正常行为 | 销售账号登录后跳转真实主页；每用户每链仅 1 次 |
+| Passkey 在新域不可用 | `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGINS` 未含新域 | `.env` 设 `WEBAUTHN_RP_ID=lancloudtech.com`，`WEBAUTHN_ORIGINS` 含两个 HTTPS 控制台与短链 URL |
+
+```bash
+# 正确短链应 302（未登录）而非 404
+curl -sI "https://a-link.lancloudtech.com/p/<code>" | grep -E 'HTTP|location'
+
+# 检查库中短链配置（domain 不应含尾部斜杠）
+docker exec leadshunter-postgres psql -U leadshunter -d leadshunter \
+  -c "select value from system_settings where key='shortlink';"
+```
+
+### 7.2 本机与阿里云数据同步（运维）
+
+```bash
+# 本机导出（示例）
+pg_dump -h 127.0.0.1 -p 55432 -U leadshunter -Fc leadshunter > /tmp/leadshunter.dump
+
+# 上传并恢复（阿里云，先停写入或维护窗口）
+scp /tmp/leadshunter.dump ubuntu-leadshunter-aliyun:/tmp/
+ssh ubuntu-leadshunter-aliyun 'docker compose -f /opt/leadsHunter/crawler-launcher/docker-compose.yml stop server web'
+ssh ubuntu-leadshunter-aliyun 'docker exec -i leadshunter-postgres pg_restore -U leadshunter -d leadshunter --clean --if-exists < /tmp/leadshunter.dump'
+ssh ubuntu-leadshunter-aliyun 'docker compose -f /opt/leadsHunter/crawler-launcher/docker-compose.yml up -d'
+```
+
+Agent 库同理（独立 `agent-db`）；恢复前建议 `pg_dump` 备份目标机。
 
 ---
 

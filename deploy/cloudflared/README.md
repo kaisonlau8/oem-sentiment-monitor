@@ -134,7 +134,12 @@ curl https://controlpanel-leadshunter-mac-studio.41box.com/api/health
 
 ### 1033 / 530 常见原因
 
-公网 **1033** 而本机 `127.0.0.1:8080` 正常 → **`leadshunter-mac-studio` 隧道进程未跑**（仅 `store-audit` 在跑）。执行 `install-launchagents.sh` 或前台：
+公网 **1033/530** 而本机 `127.0.0.1:8080` 正常 → **`leadshunter-mac-studio` 隧道未连上 edge**（`cloudflared tunnel list` 中该隧道 CONNECTIONS 为空）。常见两类：
+
+1. **进程未跑**：仅 `store-audit` 在跑。执行 `install-launchagents.sh` 或前台启动。
+2. **fake-ip 代理 + `--protocol http2`**：日志出现 `dial tcp 198.18.0.x:7844: i/o timeout`。LaunchAgent **勿**强制 `http2`（用默认 QUIC，与 `store-timeout-cleaner` 一致）；或把 `*.argotunnel.com` 加入代理直连/REAL-IP 规则。
+
+手动前台调试：
 
 ```bash
 cloudflared tunnel --config ~/.cloudflared/config-leadshunter-mac-studio.yml run leadshunter-mac-studio

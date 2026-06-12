@@ -7,9 +7,18 @@ import pool from '../db/pool.mjs';
 import { ensureShortLinkForComment, ensureShortLinksForAccount } from '../../shared/short-link-auto.mjs';
 import { getShortlinkConfig } from './settings-store.mjs';
 
+/** 去掉协议、路径与尾部斜杠，避免生成 https://host//p/xxx */
+export function normalizeShortlinkDomain(domain) {
+  let d = String(domain || 'link.example.com').trim();
+  d = d.replace(/^https?:\/\//i, '');
+  d = d.replace(/\/.*$/, '');
+  d = d.replace(/\/+$/, '');
+  return d || 'link.example.com';
+}
+
 export function buildShortlinkUrl(config, code) {
-  const protocol = config.protocol || 'https';
-  const domain = config.domain || 'link.example.com';
+  const protocol = (config.protocol || 'https').replace(/:$/, '');
+  const domain = normalizeShortlinkDomain(config.domain);
   return `${protocol}://${domain}/p/${code}`;
 }
 

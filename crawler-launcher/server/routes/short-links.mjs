@@ -9,6 +9,7 @@ import {
 import {
   createOrGetShortLinkForComment,
   buildShortlinkUrl,
+  normalizeShortlinkDomain,
   resolveShortLinkForSession,
   listShortLinksByCommentIds,
 } from '../services/short-link.mjs';
@@ -19,8 +20,8 @@ const DEFAULT_DOMAIN = 'link.example.com';
 
 function publicShortlinkConfig(config) {
   return {
-    domain: config.domain || DEFAULT_DOMAIN,
-    protocol: config.protocol || 'https',
+    domain: normalizeShortlinkDomain(config.domain || DEFAULT_DOMAIN),
+    protocol: (config.protocol || 'https').replace(/:$/, ''),
   };
 }
 
@@ -40,8 +41,8 @@ export default async function shortLinkRoutes(fastify) {
   fastify.put('/api/config/shortlink', async (req) => {
     const { domain, protocol } = req.body;
     const partial = {};
-    if (domain !== undefined) partial.domain = String(domain).trim() || DEFAULT_DOMAIN;
-    if (protocol !== undefined) partial.protocol = String(protocol).trim() || 'https';
+    if (domain !== undefined) partial.domain = normalizeShortlinkDomain(domain);
+    if (protocol !== undefined) partial.protocol = String(protocol).trim().replace(/:$/, '') || 'https';
     await saveShortlinkConfig(partial);
     return publicShortlinkConfig(await getShortlinkConfig());
   });
