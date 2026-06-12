@@ -48,6 +48,7 @@ services:
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
       CF_ACCESS_ENFORCE: ${CF_ACCESS_ENFORCE:-false}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-}
       # 爬虫任务完成后 webhook 触发 LH_evaluation_agent（launchd 每 2h 轮询仍作兜底）
       AGENT_TRIGGER_ENABLED: ${AGENT_TRIGGER_ENABLED:-true}
       AGENT_TRIGGER_URL: ${AGENT_TRIGGER_URL:-http://agent-api:8000/runs/trigger}
