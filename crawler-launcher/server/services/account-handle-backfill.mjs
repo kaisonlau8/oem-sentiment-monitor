@@ -208,7 +208,7 @@ export async function enrichDouyinProfilesFromTikhub({ limit = 50 } = {}) {
 }
 
 async function applyXhsProfileColumns(accountId, account, rawUser) {
-  const profileUserId = /^[0-9a-f]{20,32}$/i.test(s(account?.platformAccountId))
+  const profileUserId = /^[0-9a-f]{24}$/i.test(s(account?.platformAccountId))
     ? s(account.platformAccountId)
     : null;
   await one(
@@ -299,6 +299,74 @@ export async function enrichDouyinProfilesForSecUids(secUids, { tikhub, maxEnric
   return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalSecUids: unique.length };
 }
 
+async function markXhsProfileEnrichFailed(accountId) {
+  await query(
+    `update accounts
+     set raw_profile = coalesce(raw_profile, '{}'::jsonb) || '{"_tikhub_profile_enrich_failed":"true"}'::jsonb
+     where id = $1`,
+    [accountId],
+  );
+}
+
+function isTikhubQuotaError(body) {
+  const code = body?.detail?.code ?? body?.code;
+  return code === 402 || code === 401;
+}
+
+/** 单账号：评论 userid 常不可直开主页，优先 user_info；失败则用 red_id 搜索解析 */
+async function enrichXhsAccountRow(client, row) {
+  let userId = row.platform_account_id;
+  let resp;
+  try {
+    resp = await client.request('xhs_user_info', { user_id: userId });
+  } catch {
+    if (!row.handle) {
+      await markXhsProfileEnrichFailed(row.id);
+      return { ok: false, reason: 'no_handle' };
+    }
+    const resolved = await client.resolveXhsUserId(row.handle);
+    userId = resolved.user_id;
+    resp = await client.request('xhs_user_info', { user_id: userId });
+  }
+  if (isTikhubQuotaError(resp.body)) {
+    return {
+      ok: false,
+      quota: true,
+      message: resp.body?.detail?.message_zh || resp.body?.detail?.message,
+    };
+  }
+  const user = resp.body?.data?.data;
+  if (!user) {
+    await markXhsProfileEnrichFailed(row.id);
+    return { ok: false, reason: 'empty_user' };
+  }
+  const account = normalizeXhsAccount(user);
+  if (!account?.bio) account.bio = '';
+  await applyXhsProfileColumns(row.id, account, user);
+  return { ok: true };
+}
+
+/** 将某关键词下评论的短链 target_url 与账号 profile_url 对齐（修复错误 userid 拼链） */
+export async function repairShortLinksForKeyword(keyword, { limit = 500 } = {}) {
+  const { rows } = await pool.query(
+    `select distinct a.id
+     from accounts a
+     join comments c on c.author_account_id = a.id
+     join contents ct on ct.id = c.content_id
+     where ct.source_keyword = $1 and a.platform = 'xiaohongshu'
+     limit $2`,
+    [keyword, limit],
+  );
+  let ensured = 0;
+  let updated = 0;
+  for (const row of rows) {
+    const r = await ensureShortLinksForAccount(pool, row.id, 'repair');
+    ensured += r.ensured ?? 0;
+    updated += r.updated ?? 0;
+  }
+  return { keyword, accounts: rows.length, ensured, updated };
+}
+
 /** 小红书评论者 profile 补全（评论 user 通常无粉丝/IP） */
 export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich = 50 } = {}) {
   const client = tikhub || createTikHubClient();
@@ -314,7 +382,7 @@ export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich =
 
   for (const userId of toEnrich) {
     const row = await oneOrNull(
-      `select id, raw_profile->>'_tikhub_profile_enriched' as enriched
+      `select id, platform_account_id, handle, raw_profile->>'_tikhub_profile_enriched' as enriched
        from accounts where platform = 'xiaohongshu' and platform_account_id = $1`,
       [userId],
     );
@@ -322,29 +390,77 @@ export async function enrichXhsProfilesForUserIds(userIds, { tikhub, maxEnrich =
       failed += 1;
       continue;
     }
-    if (row.enriched === 'true') {
+    if (row.enriched === 'true' && row.handle) {
       continue;
     }
     try {
-      const resp = await client.request('xhs_user_info', { user_id: userId });
-      const user = resp.body?.data?.data;
-      if (!user) {
-        failed += 1;
-        continue;
+      const result = await enrichXhsAccountRow(client, row);
+      if (result.quota) {
+        return {
+          updated,
+          failed,
+          attempted: toEnrich.length,
+          skipped: true,
+          reason: 'tikhub_quota_exhausted',
+          message: result.message,
+        };
       }
-      const account = normalizeXhsAccount(user);
-      if (!account?.bio) account.bio = '';
-      await applyXhsProfileColumns(row.id, account, user);
-      updated += 1;
+      if (result.ok) updated += 1;
+      else failed += 1;
     } catch {
       failed += 1;
+      await markXhsProfileEnrichFailed(row.id);
     }
   }
 
   return { updated, failed, attempted: toEnrich.length, skipped: skippedCount > 0, skippedCount, totalUserIds: unique.length };
 }
 
-/** 为缺 profile_url 的小红书账号调 TikHub 用户主页，解析可打开的主页 user_id */
+/** 关键词搜索任务：为本次入库的评论者解析可打开的小红书主页（share_link） */
+export async function enrichXhsProfilesForKeyword(keyword, { tikhub, limit = 300 } = {}) {
+  const client = tikhub || createTikHubClient();
+  if (!client) {
+    return { updated: 0, failed: 0, attempted: 0, skipped: true, reason: 'TIKHUB_API_TOKEN not configured' };
+  }
+  const candidates = await query(
+    `select distinct a.id, a.platform_account_id, a.handle
+     from accounts a
+     join comments c on c.author_account_id = a.id
+     join contents ct on ct.id = c.content_id
+     where ct.source_keyword = $1
+       and a.platform = 'xiaohongshu'
+       and a.platform_account_id is not null
+       and coalesce(a.raw_profile->>'_tikhub_profile_enrich_failed', '') <> 'true'
+     order by a.id
+     limit $2`,
+    [keyword, limit],
+  );
+  let updated = 0;
+  let failed = 0;
+  for (const row of candidates) {
+    try {
+      const result = await enrichXhsAccountRow(client, row);
+      if (result.quota) {
+        return {
+          updated,
+          failed,
+          attempted: candidates.length,
+          skipped: true,
+          reason: 'tikhub_quota_exhausted',
+          message: result.message,
+        };
+      }
+      if (result.ok) updated += 1;
+      else failed += 1;
+    } catch {
+      failed += 1;
+      await markXhsProfileEnrichFailed(row.id);
+    }
+  }
+  return { updated, failed, attempted: candidates.length, keyword };
+}
+
+/** 为缺/错 profile_url 的小红书账号调 TikHub，写入 share_link 中的 canonical user_id */
 export async function backfillXhsProfileLinks({ limit = 100 } = {}) {
   const client = createTikHubClient();
   if (!client) {
@@ -355,9 +471,15 @@ export async function backfillXhsProfileLinks({ limit = 100 } = {}) {
     select id, platform_account_id, handle
     from accounts
     where platform = 'xiaohongshu'
-      and (profile_url is null or trim(profile_url) = '')
       and platform_account_id is not null
       and coalesce(raw_profile->>'_tikhub_profile_enrich_failed', '') <> 'true'
+      and (
+        profile_url is null or trim(profile_url) = ''
+        or (
+          length(platform_account_id) <> 24
+          and profile_url = 'https://www.xiaohongshu.com/user/profile/' || platform_account_id
+        )
+      )
     order by last_seen_at desc
     limit $1
   `, [limit]);
@@ -365,60 +487,24 @@ export async function backfillXhsProfileLinks({ limit = 100 } = {}) {
   let updated = 0;
   let failed = 0;
 
-  async function markProfileEnrichFailed(accountId) {
-    await query(
-      `update accounts
-       set raw_profile = coalesce(raw_profile, '{}'::jsonb) || '{"_tikhub_profile_enrich_failed":"true"}'::jsonb
-       where id = $1`,
-      [accountId],
-    );
-  }
-
-  function isTikhubQuotaError(body) {
-    const code = body?.detail?.code ?? body?.code;
-    return code === 402 || code === 401;
-  }
-
   for (const row of candidates) {
     try {
-      let userId = row.platform_account_id;
-      // 评论 userid 有时可直接调 user_info；失败则用小红书号搜索解析
-      let resp;
-      try {
-        resp = await client.request('xhs_user_info', { user_id: userId });
-      } catch {
-        if (!row.handle) {
-          failed += 1;
-          await markProfileEnrichFailed(row.id);
-          continue;
-        }
-        const resolved = await client.resolveXhsUserId(row.handle);
-        userId = resolved.user_id;
-        resp = await client.request('xhs_user_info', { user_id: userId });
-      }
-      if (isTikhubQuotaError(resp.body)) {
+      const result = await enrichXhsAccountRow(client, row);
+      if (result.quota) {
         return {
           updated,
           failed,
           attempted: candidates.length,
           skipped: true,
           reason: 'tikhub_quota_exhausted',
-          message: resp.body?.detail?.message_zh || resp.body?.detail?.message,
+          message: result.message,
         };
       }
-      const user = resp.body?.data?.data;
-      if (!user) {
-        failed += 1;
-        await markProfileEnrichFailed(row.id);
-        continue;
-      }
-      const account = normalizeXhsAccount(user);
-      if (!account?.bio) account.bio = '';
-      await applyXhsProfileColumns(row.id, account, user);
-      updated += 1;
+      if (result.ok) updated += 1;
+      else failed += 1;
     } catch {
       failed += 1;
-      await markProfileEnrichFailed(row.id);
+      await markXhsProfileEnrichFailed(row.id);
     }
   }
 

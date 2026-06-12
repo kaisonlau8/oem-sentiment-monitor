@@ -90,16 +90,15 @@ export async function ensureShortLinkForComment(db, commentId, createdBy = 'auto
 export async function ensureShortLinksForAccount(db, accountId, createdBy = 'auto') {
   if (!accountId) return { ensured: 0 };
   const comments = await db.query(
-    `select c.id
-     from comments c
-     left join profile_short_links psl on psl.comment_id = c.id
-     where c.author_account_id = $1 and psl.id is null`,
+    `select c.id from comments c where c.author_account_id = $1`,
     [accountId],
   );
   let ensured = 0;
+  let updated = 0;
   for (const row of comments.rows) {
     const r = await ensureShortLinkForComment(db, row.id, createdBy);
     if (r.link) ensured += 1;
+    if (r.updated) updated += 1;
   }
-  return { ensured };
+  return { ensured, updated };
 }

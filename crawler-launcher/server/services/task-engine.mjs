@@ -9,7 +9,11 @@ import { createCrawlRun, upsertCrawlFile, recordImportError } from '../../shared
 import * as parsers from '../../shared/parsers.mjs';
 import { sha256 } from '../../shared/utils.mjs';
 import { triggerAgentEvaluation } from './agent-trigger.mjs';
-import { enrichDouyinProfilesForSecUids, enrichXhsProfilesForUserIds } from './account-handle-backfill.mjs';
+import {
+  enrichDouyinProfilesForSecUids,
+  enrichXhsProfilesForUserIds,
+  enrichXhsProfilesForKeyword,
+} from './account-handle-backfill.mjs';
 
 const MAX_CONCURRENT_TASKS = 3;
 
@@ -278,6 +282,12 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
         commentCursor = tikhub._extractNextCursor('xhs_note_comments', commentsResult.body) ?? '';
       }
     }
+
+    // 评论 API 的 userid 不能直接拼主页（会 404）；用 red_id 调 TikHub 解析 share_link
+    checkCancelled(signal);
+    const profileEnrich = await enrichXhsProfilesForKeyword(keyword, { tikhub, limit: 500 });
+    counters.profileEnriched = profileEnrich.updated ?? 0;
+    counters.profileEnrichFailed = profileEnrich.failed ?? 0;
   }
 }
 

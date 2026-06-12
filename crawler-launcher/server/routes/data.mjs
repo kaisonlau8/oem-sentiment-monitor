@@ -4,8 +4,13 @@
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
 import { jsonb, toTs, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
-import { PROFILE_URL_SQL, XHS_USER_ID_REGEX } from '../../shared/profile-url.mjs';
-import { backfillDouyinHandles, backfillXhsProfileLinks } from '../services/account-handle-backfill.mjs';
+import { PROFILE_URL_SQL, XHS_CANONICAL_USER_ID_REGEX } from '../../shared/profile-url.mjs';
+import {
+  backfillDouyinHandles,
+  backfillXhsProfileLinks,
+  enrichXhsProfilesForKeyword,
+  repairShortLinksForKeyword,
+} from '../services/account-handle-backfill.mjs';
 import { runAllDataRepairs } from '../services/data-repair.mjs';
 
 function applyPlatformFilter(conditions, values, idx, platform, column = 'platform') {
@@ -125,7 +130,7 @@ export default async function dataRoutes(fastify) {
               a.platform_account_id as author_platform_account_id,
               coalesce(
                 nullif(substring(a.profile_url from '/user/profile/([^?]+)'), ''),
-                case when c.platform = 'xiaohongshu' and a.platform_account_id ~ '${XHS_USER_ID_REGEX}' then a.platform_account_id end,
+                case when a.alternate_platform_id ~ '${XHS_CANONICAL_USER_ID_REGEX}' then a.alternate_platform_id end,
                 case when c.platform = 'douyin' then a.platform_account_id end
               ) as author_profile_user_id,
               (${PROFILE_URL_SQL}) as author_profile_url,
@@ -452,11 +457,26 @@ export default async function dataRoutes(fastify) {
     const remaining = await query(`
       select count(*)::int as n from accounts
       where platform = 'xiaohongshu'
-        and (profile_url is null or trim(profile_url) = '')
         and platform_account_id is not null
         and coalesce(raw_profile->>'_tikhub_profile_enrich_failed', '') <> 'true'
+        and (
+          profile_url is null or trim(profile_url) = ''
+          or (
+            length(platform_account_id) <> 24
+            and profile_url = 'https://www.xiaohongshu.com/user/profile/' || platform_account_id
+          )
+        )
     `);
     summary.remaining = remaining[0]?.n ?? 0;
     return summary;
+  });
+
+  fastify.post('/api/accounts/backfill-xhs-profile-links-for-keyword', async (req) => {
+    const keyword = String(req.body?.keyword || '').trim();
+    if (!keyword) throw fastify.httpErrors.badRequest('keyword is required');
+    const limit = Math.min(parseInt(req.body?.limit ?? '300', 10) || 300, 500);
+    const profile = await enrichXhsProfilesForKeyword(keyword, { limit });
+    const shortlinks = await repairShortLinksForKeyword(keyword, { limit });
+    return { ...profile, shortlinks };
   });
 }
