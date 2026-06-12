@@ -126,7 +126,7 @@ async function upsertDouyinComment(client, ctx, comment, contentId, parentAwemeI
     authorAccountId: accountId, commentType, body: comment.text || '',
     likeCount: n(comment.digg_count), replyCount: n(comment.reply_comment_total),
     publishedAt: toTs(comment.create_time), rawItemId, rawLatest: comment,
-  }, counters);
+  }, counters, ctx);
 
   await markRawNormalized(client, rawItemId, 'comments', commentId);
   await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);
@@ -259,7 +259,7 @@ export async function parseXhsComments(client, ctx, json, counters, llmOpts) {
       authorAccountId: accountId, commentType: 'comment', body: comment.content || '',
       likeCount: n(comment.like_count), replyCount: n(comment.sub_comment_count),
       publishedAt: toTs(comment.time), rawItemId, rawLatest: comment,
-    }, counters);
+    }, counters, ctx);
 
     await markRawNormalized(client, rawItemId, 'comments', commentId);
     await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);
@@ -278,7 +278,7 @@ export async function parseXhsComments(client, ctx, json, counters, llmOpts) {
         parentCommentId: commentId, authorAccountId: subAccountId, commentType: 'reply',
         body: sub.content || '', likeCount: n(sub.like_count),
         publishedAt: toTs(sub.time), rawItemId: subRawItemId, rawLatest: sub,
-      }, counters);
+      }, counters, ctx);
 
       await markRawNormalized(client, subRawItemId, 'comments', subCommentId);
     }
@@ -385,7 +385,7 @@ async function upsertXhsPipelineComment(client, ctx, comment, contentId, parentN
     authorAccountId: accountId, commentType: 'comment', body: xhsComment.content || '',
     likeCount: n(xhsComment.like_count), publishedAt: toTs(xhsComment.time),
     rawItemId, rawLatest: xhsComment,
-  }, counters);
+  }, counters, ctx);
 
   await markRawNormalized(client, rawItemId, 'comments', commentId);
   await ensureLlmJobs(client, 'comments', commentId, ['comment_intent'], llmOpts, counters);

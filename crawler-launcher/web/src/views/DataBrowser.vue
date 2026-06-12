@@ -78,6 +78,22 @@
           <el-table-column prop="content_title" label="帖子标题" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">{{ row.content_title || '-' }}</template>
           </el-table-column>
+          <el-table-column label="竞品组" min-width="120">
+            <template #default="{ row }">
+              <template v-if="row.competitor_groups?.length">
+                <el-tag v-for="g in row.competitor_groups" :key="'c-' + g" size="small" type="warning" style="margin: 2px 4px 2px 0">{{ g }}</el-tag>
+              </template>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="关键词组" min-width="120">
+            <template #default="{ row }">
+              <template v-if="row.keyword_groups?.length">
+                <el-tag v-for="g in row.keyword_groups" :key="'k-' + g" size="small" type="info" style="margin: 2px 4px 2px 0">{{ g }}</el-tag>
+              </template>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
           <el-table-column label="线索意向" width="90">
             <template #default="{ row }">
               <el-tag v-if="row.lead_intent_level" :type="intentTagType(row.lead_intent_level)" size="small">

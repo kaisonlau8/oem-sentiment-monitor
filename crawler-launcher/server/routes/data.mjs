@@ -146,7 +146,9 @@ export default async function dataRoutes(fastify) {
                 end
               ) as author_profile_url,
               ct.title as content_title,
-              ld.intent_level as lead_intent_level
+              ld.intent_level as lead_intent_level,
+              coalesce(src.competitor_groups, '[]'::json) as competitor_groups,
+              coalesce(src.keyword_groups, '[]'::json) as keyword_groups
        from comments c
        left join accounts a on a.id = c.author_account_id
        left join contents ct on ct.id = c.content_id
@@ -157,6 +159,15 @@ export default async function dataRoutes(fastify) {
          order by created_at desc
          limit 1
        ) ld on true
+       left join lateral (
+         select
+           (select coalesce(json_agg(t.name order by t.name), '[]'::json)
+            from (select distinct group_name as name from comment_crawl_sources
+                  where comment_id = c.id and source_type = 'competitor_group') t) as competitor_groups,
+           (select coalesce(json_agg(t.name order by t.name), '[]'::json)
+            from (select distinct group_name as name from comment_crawl_sources
+                  where comment_id = c.id and source_type = 'keyword_group') t) as keyword_groups
+       ) src on true
        ${where}
        order by c.last_seen_at desc limit $${idx++} offset $${idx++}`,
       [...values, limitVal, offsetVal],

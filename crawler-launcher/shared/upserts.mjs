@@ -78,7 +78,76 @@ export async function upsertContent(client, input, counters) {
 
 // ---- 评论 ----
 
-export async function upsertComment(client, input, counters) {
+function isSearchKeywordJsonType(jsonType) {
+  if (!jsonType) return false;
+  return /search|challenge/i.test(jsonType) && !/comment/i.test(jsonType);
+}
+
+/** 记录评论爬取来源（竞品组 / 关键词组，幂等累积） */
+export async function recordCommentCrawlSources(client, commentId, ctx, contentId) {
+  if (!commentId) return;
+
+  const insertSource = async (sourceType, groupName, crawlFileId = ctx?.crawlFileId ?? null) => {
+    const name = String(groupName || '').trim();
+    if (!name) return;
+    await client.query(
+      `insert into comment_crawl_sources (comment_id, source_type, group_name, crawl_file_id)
+       values ($1, $2, $3, $4)
+       on conflict (comment_id, source_type, group_name) do nothing`,
+      [commentId, sourceType, name, crawlFileId],
+    );
+  };
+
+  if (ctx?.crawlFileId) {
+    const { rows: compRows } = await client.query(
+      `select distinct comp.group_name
+       from pipeline_batches pb
+       join accounts a on a.id = pb.competitor_account_id
+       join competitors comp on comp.platform = a.platform
+         and comp.platform_account_id = a.platform_account_id
+       where pb.crawl_file_id = $1
+         and nullif(trim(comp.group_name), '') is not null`,
+      [ctx.crawlFileId],
+    );
+    for (const row of compRows) await insertSource('competitor_group', row.group_name);
+  }
+
+  if (contentId) {
+    const { rows: ctRows } = await client.query(
+      `select source_keyword, platform from contents where id = $1`,
+      [contentId],
+    );
+    const { source_keyword: sourceKeyword, platform } = ctRows[0] || {};
+    if (sourceKeyword) {
+      const { rows: kwRows } = await client.query(
+        `select distinct group_name from keywords
+         where keyword = $1
+           and nullif(trim(group_name), '') is not null
+           and (platform is null or platform = $2)`,
+        [sourceKeyword, platform],
+      );
+      for (const row of kwRows) await insertSource('keyword_group', row.group_name);
+    }
+  }
+
+  if (ctx?.crawlFileId) {
+    const { rows: cfRows } = await client.query(
+      `select keyword, json_type from crawl_files where id = $1`,
+      [ctx.crawlFileId],
+    );
+    const { keyword, json_type: jsonType } = cfRows[0] || {};
+    if (keyword && isSearchKeywordJsonType(jsonType)) {
+      const { rows: kwRows } = await client.query(
+        `select distinct group_name from keywords
+         where keyword = $1 and nullif(trim(group_name), '') is not null`,
+        [keyword],
+      );
+      for (const row of kwRows) await insertSource('keyword_group', row.group_name);
+    }
+  }
+}
+
+export async function upsertComment(client, input, counters, ctx) {
   if (!input.platformCommentId) return null;
   const platform = normalizePlatform(input.platform);
   const row = await one(client,
@@ -105,6 +174,11 @@ export async function upsertComment(client, input, counters) {
     await ensureShortLinkForComment(client, row.id);
   } catch {
     // 短链生成失败不阻断评论入库
+  }
+  try {
+    await recordCommentCrawlSources(client, row.id, ctx, input.contentId);
+  } catch {
+    // 来源标注失败不阻断评论入库
   }
   return row.id;
 }
