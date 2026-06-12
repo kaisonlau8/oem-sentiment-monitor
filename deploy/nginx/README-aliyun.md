@@ -1,6 +1,7 @@
 # 阿里云 Ubuntu 入口 Nginx 配置
 
-Ubuntu 24.04 · Cloudflare A 记录（橙云）→ 源站 Nginx → Docker edge nginx
+服务器：**47.238.158.51** · Ubuntu 24.04  
+完整迁移步骤见 [docs/Ubuntu阿里云迁移方案.md](../../docs/Ubuntu阿里云迁移方案.md)
 
 ## 文件说明
 
@@ -27,5 +28,3 @@ sudo cp leadshunter-aliyun-host.conf.example /etc/nginx/sites-available/leadshun
 sudo ln -sf /etc/nginx/sites-available/leadshunter-aliyun.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
-
-Origin 证书放 `/etc/ssl/cloudflare/origin.pem` 与 `origin-key.pem`（权限 `600`）。

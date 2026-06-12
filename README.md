@@ -74,6 +74,7 @@
 | ↳ 飞书多维表格配置同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格配置同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词 Bitable 结构、API、定时 Cron |
 | ↳ 阅后即焚短链 | [短链域部署与 CF 配置](docs/短链域部署与Cloudflare配置.md) · [REQUIREMENTS §14](crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格) | 双域、角色分离、admin 不限次、销售阅后即焚 |
 | ↳ 需求(as-built) | [REQUIREMENTS.md](crawler-launcher/REQUIREMENTS.md) · [P1](crawler-launcher/REQUIREMENTS_P1.md) | 已实现需求实况 |
+| **☁️ 阿里云迁移** | [docs/Ubuntu阿里云迁移方案.md](docs/Ubuntu阿里云迁移方案.md) | Ubuntu 24.04 · `47.238.158.51` · CF A 记录橙云 |
 | **🔑 鉴权与部署收口** | [docs/鉴权方案与部署移交.md](docs/鉴权方案与部署移交.md) | **应用账号/Passkey + 角色分离**（权威）；含可选 CF Access 历史与回滚 |
 | ↳ Tunnel / 可选 Access | [deploy/cloudflared/README.md](deploy/cloudflared/README.md) | Cloudflare Tunnel；控制台域可选 Access |
 | **Agent 接入** | [docs/LH_evaluation_agent_接入方案-并置部署.md](docs/LH_evaluation_agent_接入方案-并置部署.md) | Agent 与 leadsHunter 并置、内网契约 |
