@@ -35,6 +35,22 @@ export function textField(fields, name) {
   return null;
 }
 
+/** 人员字段（创建人等）：取展示名便于按人索引 */
+export function personField(fields, name) {
+  const v = fields?.[name];
+  if (v == null) return null;
+  if (typeof v === 'string') return v.trim() || null;
+  if (Array.isArray(v) && v.length > 0) {
+    const p = v[0];
+    if (typeof p === 'string') return p.trim() || null;
+    return (p.name || p.en_name || p.email || p.id || null)?.toString().trim() || null;
+  }
+  if (typeof v === 'object') {
+    return (v.name || v.en_name || v.email || v.id || null)?.toString().trim() || null;
+  }
+  return null;
+}
+
 /** 从双向关联字段提取关联记录的 record_id 列表 */
 export function linkRecordIds(fields, name) {
   const v = fields?.[name];

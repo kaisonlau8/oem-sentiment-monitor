@@ -36,6 +36,12 @@
       <el-table-column prop="group_name" label="分组" width="120">
         <template #default="{ row }">{{ row.group_name || '-' }}</template>
       </el-table-column>
+      <el-table-column prop="group_id" label="竞品组ID" width="120" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.group_id || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="created_by" label="创建人" width="100" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.created_by || '-' }}</template>
+      </el-table-column>
       <el-table-column prop="notes" label="备注" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">{{ row.notes || '-' }}</template>
       </el-table-column>

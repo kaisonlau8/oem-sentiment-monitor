@@ -8,6 +8,7 @@ import {
   FeishuBitableClient,
   parseBitableUrl,
   textField,
+  personField,
   linkRecordIds,
   mapPlatform,
 } from '../../shared/feishu-bitable.mjs';
@@ -25,20 +26,26 @@ async function createClient() {
   return { client: new FeishuBitableClient(app_id, app_secret), appToken, config };
 }
 
-function buildGroupNameMap(records, nameField, idField) {
+function buildGroupMetaMap(records, nameFieldName, idFieldName) {
   const map = new Map();
   for (const rec of records) {
-    const name = textField(rec.fields, nameField);
-    const id = textField(rec.fields, idField);
-    map.set(rec.record_id, name || id || rec.record_id);
+    map.set(rec.record_id, {
+      name: textField(rec.fields, nameFieldName),
+      id: textField(rec.fields, idFieldName),
+    });
   }
   return map;
 }
 
-function resolveGroupName(fields, linkField, groupMap) {
+function resolveLinkedGroup(fields, linkField, groupMap) {
   const ids = linkRecordIds(fields, linkField);
-  if (ids.length === 0) return null;
-  return groupMap.get(ids[0]) ?? null;
+  if (ids.length === 0) return { name: null, id: null };
+  const meta = groupMap.get(ids[0]);
+  if (!meta) return { name: null, id: null };
+  return {
+    name: meta.name || meta.id || null,
+    id: meta.id || meta.name || null,
+  };
 }
 
 export async function testFeishuConnection() {
@@ -58,7 +65,7 @@ export async function syncCompetitorsFromFeishu() {
   const groupRecords = tableIds.competitorGroups
     ? await client.listRecords(appToken, tableIds.competitorGroups)
     : [];
-  const groupMap = buildGroupNameMap(groupRecords, '竞品组名称', '竞品组ID');
+  const groupMap = buildGroupMetaMap(groupRecords, '竞品组名称', '竞品组ID');
 
   const accountRecords = await client.listRecords(appToken, tableIds.competitorAccounts);
   const results = { synced: 0, skipped: 0, errors: [] };
@@ -72,20 +79,23 @@ export async function syncCompetitorsFromFeishu() {
     }
 
     const nickname = textField(rec.fields, '昵称');
-    const groupName = resolveGroupName(rec.fields, '竞品组', groupMap);
+    const group = resolveLinkedGroup(rec.fields, '竞品组', groupMap);
+    const createdBy = personField(rec.fields, '创建人');
     const profileUrl = textField(rec.fields, '个人主页链接');
     const notes = profileUrl ? `主页: ${profileUrl}` : null;
 
     try {
       await one(
-        `insert into competitors (platform, platform_account_id, nickname, group_name, notes)
-         values ($1, $2, $3, $4, $5)
+        `insert into competitors (platform, platform_account_id, nickname, group_name, group_id, created_by, notes)
+         values ($1, $2, $3, $4, $5, $6, $7)
          on conflict (platform, platform_account_id) do update set
            nickname = coalesce(excluded.nickname, competitors.nickname),
            group_name = coalesce(excluded.group_name, competitors.group_name),
+           group_id = coalesce(excluded.group_id, competitors.group_id),
+           created_by = coalesce(excluded.created_by, competitors.created_by),
            notes = coalesce(excluded.notes, competitors.notes)
          returning id`,
-        [platform, accountId, nickname, groupName, notes],
+        [platform, accountId, nickname, group.name, group.id, createdBy, notes],
       );
       results.synced++;
     } catch (e) {
@@ -108,7 +118,7 @@ export async function syncKeywordsFromFeishu() {
   const groupRecords = tableIds.keywordGroups
     ? await client.listRecords(appToken, tableIds.keywordGroups)
     : [];
-  const groupMap = buildGroupNameMap(groupRecords, '关键词组名称', '关键词组ID');
+  const groupMap = buildGroupMetaMap(groupRecords, '关键词组名称', '关键词组ID');
 
   const keywordRecords = await client.listRecords(appToken, tableIds.keywords);
   const results = { synced: 0, skipped: 0, errors: [] };
@@ -121,22 +131,28 @@ export async function syncKeywordsFromFeishu() {
     }
 
     const platform = mapPlatform(textField(rec.fields, '搜索平台'));
-    const groupName = resolveGroupName(rec.fields, '关键词组', groupMap);
+    const group = resolveLinkedGroup(rec.fields, '关键词组', groupMap);
+    const createdBy = personField(rec.fields, '创建人');
 
     try {
       const existing = await oneOrNull(
         `select id from keywords where keyword = $1 and coalesce(group_name, '') = coalesce($2, '')`,
-        [keyword, groupName],
+        [keyword, group.name],
       );
       if (existing) {
         await one(
-          `update keywords set platform = coalesce($1, platform), notes = coalesce($2, notes) where id = $3 returning id`,
-          [platform, '来源: 飞书多维表格', existing.id],
+          `update keywords set platform = coalesce($1, platform),
+           group_id = coalesce($2, group_id),
+           created_by = coalesce($3, created_by),
+           notes = coalesce($4, notes)
+           where id = $5 returning id`,
+          [platform, group.id, createdBy, '来源: 飞书多维表格', existing.id],
         );
       } else {
         await one(
-          `insert into keywords (keyword, group_name, platform, notes) values ($1, $2, $3, $4) returning id`,
-          [keyword, groupName, platform, '来源: 飞书多维表格'],
+          `insert into keywords (keyword, group_name, group_id, created_by, platform, notes)
+           values ($1, $2, $3, $4, $5, $6) returning id`,
+          [keyword, group.name, group.id, createdBy, platform, '来源: 飞书多维表格'],
         );
       }
       results.synced++;

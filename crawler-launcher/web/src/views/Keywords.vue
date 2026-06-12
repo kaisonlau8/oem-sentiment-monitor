@@ -29,6 +29,12 @@
       <el-table-column prop="group_name" label="分组" width="120">
         <template #default="{ row }">{{ row.group_name || '-' }}</template>
       </el-table-column>
+      <el-table-column prop="group_id" label="关键词组ID" width="120" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.group_id || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="created_by" label="创建人" width="100" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.created_by || '-' }}</template>
+      </el-table-column>
       <el-table-column prop="platform" label="平台" width="100">
         <template #default="{ row }">{{ row.platform ? (row.platform === 'douyin' ? '抖音' : '小红书') : '全部' }}</template>
       </el-table-column>

@@ -41,19 +41,28 @@ export default async function configRoutes(fastify) {
   // ============================================================
 
   fastify.get('/api/config/competitors', async (req) => {
-    const { platform, group_name } = req.query;
+    const { platform, group_name, group_id } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
     if (platform) { conditions.push(`platform = $${idx++}`); values.push(platform); }
     if (group_name) { conditions.push(`group_name = $${idx++}`); values.push(group_name); }
+    if (group_id) { conditions.push(`group_id = $${idx++}`); values.push(group_id); }
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-    const rows = await query(`select * from competitors ${where} order by group_name, created_at desc`, values);
+    const rows = await query(`select * from competitors ${where} order by group_id, group_name, created_at desc`, values);
+    return rows;
+  });
+
+  fastify.get('/api/config/competitors/by-group/:group_id', async (req) => {
+    const rows = await query(
+      `select * from competitors where group_id = $1 order by platform, nickname`,
+      [req.params.group_id],
+    );
     return rows;
   });
 
   fastify.post('/api/config/competitors', async (req) => {
-    let { platform, platform_account_id, nickname, group_name, notes } = req.body;
+    let { platform, platform_account_id, nickname, group_name, group_id, created_by, notes } = req.body;
     if (!platform || !platform_account_id) throw fastify.httpErrors.badRequest('platform and platform_account_id are required');
 
     let resolved;
@@ -66,8 +75,9 @@ export default async function configRoutes(fastify) {
     nickname = resolved.nickname;
 
     return one(
-      `insert into competitors (platform, platform_account_id, nickname, group_name, notes) values ($1,$2,$3,$4,$5) returning *`,
-      [platform, platform_account_id, nickname || null, group_name || null, notes || null],
+      `insert into competitors (platform, platform_account_id, nickname, group_name, group_id, created_by, notes)
+       values ($1,$2,$3,$4,$5,$6,$7) returning *`,
+      [platform, platform_account_id, nickname || null, group_name || null, group_id || null, created_by || null, notes || null],
     );
   });
 
@@ -85,10 +95,13 @@ export default async function configRoutes(fastify) {
   });
 
   fastify.put('/api/config/competitors/:id', async (req) => {
-    const { nickname, group_name, notes } = req.body;
+    const { nickname, group_name, group_id, created_by, notes } = req.body;
     return one(
-      `update competitors set nickname = coalesce($1, nickname), group_name = coalesce($2, group_name), notes = coalesce($3, notes) where id = $4 returning *`,
-      [nickname ?? null, group_name ?? null, notes ?? null, req.params.id],
+      `update competitors set nickname = coalesce($1, nickname),
+       group_name = coalesce($2, group_name), group_id = coalesce($3, group_id),
+       created_by = coalesce($4, created_by), notes = coalesce($5, notes)
+       where id = $6 returning *`,
+      [nickname ?? null, group_name ?? null, group_id ?? null, created_by ?? null, notes ?? null, req.params.id],
     );
   });
 
@@ -126,31 +139,42 @@ export default async function configRoutes(fastify) {
   // ============================================================
 
   fastify.get('/api/config/keywords', async (req) => {
-    const { group_name, platform } = req.query;
+    const { group_name, group_id, platform } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
     if (group_name) { conditions.push(`group_name = $${idx++}`); values.push(group_name); }
+    if (group_id) { conditions.push(`group_id = $${idx++}`); values.push(group_id); }
     if (platform) { conditions.push(`(platform = $${idx} or platform is null)`); values.push(platform); idx++; }
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-    const rows = await query(`select * from keywords ${where} order by group_name, keyword`, values);
+    const rows = await query(`select * from keywords ${where} order by group_id, group_name, keyword`, values);
+    return rows;
+  });
+
+  fastify.get('/api/config/keywords/by-group/:group_id', async (req) => {
+    const rows = await query(
+      `select * from keywords where group_id = $1 order by keyword`,
+      [req.params.group_id],
+    );
     return rows;
   });
 
   fastify.post('/api/config/keywords', async (req) => {
-    const { keyword, group_name, platform, notes } = req.body;
+    const { keyword, group_name, group_id, created_by, platform, notes } = req.body;
     if (!keyword) throw fastify.httpErrors.badRequest('keyword is required');
     return one(
-      `insert into keywords (keyword, group_name, platform, notes) values ($1,$2,$3,$4) returning *`,
-      [keyword, group_name || null, platform || null, notes || null],
+      `insert into keywords (keyword, group_name, group_id, created_by, platform, notes)
+       values ($1,$2,$3,$4,$5,$6) returning *`,
+      [keyword, group_name || null, group_id || null, created_by || null, platform || null, notes || null],
     );
   });
 
   fastify.put('/api/config/keywords/:id', async (req) => {
-    const { keyword, group_name, platform, notes } = req.body;
+    const { keyword, group_name, group_id, created_by, platform, notes } = req.body;
     return one(
-      `update keywords set keyword = coalesce($1, keyword), group_name = $2, platform = $3, notes = $4 where id = $5 returning *`,
-      [keyword ?? null, group_name ?? null, platform ?? null, notes ?? null, req.params.id],
+      `update keywords set keyword = coalesce($1, keyword), group_name = $2, group_id = $3,
+       created_by = $4, platform = $5, notes = $6 where id = $7 returning *`,
+      [keyword ?? null, group_name ?? null, group_id ?? null, created_by ?? null, platform ?? null, notes ?? null, req.params.id],
     );
   });
 

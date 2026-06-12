@@ -83,33 +83,41 @@ function isSearchKeywordJsonType(jsonType) {
   return /search|challenge/i.test(jsonType) && !/comment/i.test(jsonType);
 }
 
-/** 记录评论爬取来源（竞品组 / 关键词组，幂等累积） */
+/** 记录评论爬取来源（竞品组 / 关键词组 ID，幂等累积） */
 export async function recordCommentCrawlSources(client, commentId, ctx, contentId) {
   if (!commentId) return;
 
-  const insertSource = async (sourceType, groupName, crawlFileId = ctx?.crawlFileId ?? null) => {
-    const name = String(groupName || '').trim();
-    if (!name) return;
+  const insertSource = async (sourceType, groupId, crawlFileId = ctx?.crawlFileId ?? null) => {
+    const id = String(groupId || '').trim();
+    if (!id) return;
     await client.query(
-      `insert into comment_crawl_sources (comment_id, source_type, group_name, crawl_file_id)
+      `insert into comment_crawl_sources (comment_id, source_type, group_id, crawl_file_id)
        values ($1, $2, $3, $4)
-       on conflict (comment_id, source_type, group_name) do nothing`,
-      [commentId, sourceType, name, crawlFileId],
+       on conflict (comment_id, source_type, group_id) do nothing`,
+      [commentId, sourceType, id, crawlFileId],
     );
+  };
+
+  const resolveGroupId = (groupId, groupName) => {
+    const id = String(groupId || '').trim();
+    if (id) return id;
+    return String(groupName || '').trim() || null;
   };
 
   if (ctx?.crawlFileId) {
     const { rows: compRows } = await client.query(
-      `select distinct comp.group_name
+      `select distinct comp.group_id, comp.group_name
        from pipeline_batches pb
        join accounts a on a.id = pb.competitor_account_id
        join competitors comp on comp.platform = a.platform
          and comp.platform_account_id = a.platform_account_id
-       where pb.crawl_file_id = $1
-         and nullif(trim(comp.group_name), '') is not null`,
+       where pb.crawl_file_id = $1`,
       [ctx.crawlFileId],
     );
-    for (const row of compRows) await insertSource('competitor_group', row.group_name);
+    for (const row of compRows) {
+      const gid = resolveGroupId(row.group_id, row.group_name);
+      if (gid) await insertSource('competitor_group', gid);
+    }
   }
 
   if (contentId) {
@@ -120,13 +128,15 @@ export async function recordCommentCrawlSources(client, commentId, ctx, contentI
     const { source_keyword: sourceKeyword, platform } = ctRows[0] || {};
     if (sourceKeyword) {
       const { rows: kwRows } = await client.query(
-        `select distinct group_name from keywords
+        `select distinct group_id, group_name from keywords
          where keyword = $1
-           and nullif(trim(group_name), '') is not null
            and (platform is null or platform = $2)`,
         [sourceKeyword, platform],
       );
-      for (const row of kwRows) await insertSource('keyword_group', row.group_name);
+      for (const row of kwRows) {
+        const gid = resolveGroupId(row.group_id, row.group_name);
+        if (gid) await insertSource('keyword_group', gid);
+      }
     }
   }
 
@@ -138,11 +148,13 @@ export async function recordCommentCrawlSources(client, commentId, ctx, contentI
     const { keyword, json_type: jsonType } = cfRows[0] || {};
     if (keyword && isSearchKeywordJsonType(jsonType)) {
       const { rows: kwRows } = await client.query(
-        `select distinct group_name from keywords
-         where keyword = $1 and nullif(trim(group_name), '') is not null`,
+        `select distinct group_id, group_name from keywords where keyword = $1`,
         [keyword],
       );
-      for (const row of kwRows) await insertSource('keyword_group', row.group_name);
+      for (const row of kwRows) {
+        const gid = resolveGroupId(row.group_id, row.group_name);
+        if (gid) await insertSource('keyword_group', gid);
+      }
     }
   }
 }

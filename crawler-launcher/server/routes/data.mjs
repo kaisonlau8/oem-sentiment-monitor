@@ -161,12 +161,36 @@ export default async function dataRoutes(fastify) {
        ) ld on true
        left join lateral (
          select
-           (select coalesce(json_agg(t.name order by t.name), '[]'::json)
-            from (select distinct group_name as name from comment_crawl_sources
-                  where comment_id = c.id and source_type = 'competitor_group') t) as competitor_groups,
-           (select coalesce(json_agg(t.name order by t.name), '[]'::json)
-            from (select distinct group_name as name from comment_crawl_sources
-                  where comment_id = c.id and source_type = 'keyword_group') t) as keyword_groups
+           (select coalesce(json_agg(json_build_object(
+              'id', t.group_id,
+              'name', t.group_name,
+              'created_by', t.created_by
+            ) order by t.group_id), '[]'::json)
+            from (
+              select distinct on (ccs.group_id)
+                ccs.group_id,
+                comp.group_name,
+                comp.created_by
+              from comment_crawl_sources ccs
+              left join competitors comp on comp.group_id = ccs.group_id
+              where ccs.comment_id = c.id and ccs.source_type = 'competitor_group'
+              order by ccs.group_id, comp.id
+            ) t) as competitor_groups,
+           (select coalesce(json_agg(json_build_object(
+              'id', t.group_id,
+              'name', t.group_name,
+              'created_by', t.created_by
+            ) order by t.group_id), '[]'::json)
+            from (
+              select distinct on (ccs.group_id)
+                ccs.group_id,
+                k.group_name,
+                k.created_by
+              from comment_crawl_sources ccs
+              left join keywords k on k.group_id = ccs.group_id
+              where ccs.comment_id = c.id and ccs.source_type = 'keyword_group'
+              order by ccs.group_id, k.id
+            ) t) as keyword_groups
        ) src on true
        ${where}
        order by c.last_seen_at desc limit $${idx++} offset $${idx++}`,

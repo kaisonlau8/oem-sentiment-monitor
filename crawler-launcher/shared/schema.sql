@@ -340,27 +340,39 @@ create table if not exists competitors (
   platform_account_id text not null,
   nickname text,
   group_name text,
+  group_id text,
+  created_by text,
   notes text,
   last_monitored_at timestamptz,
   created_at timestamptz not null default now(),
   unique (platform, platform_account_id)
 );
 
+alter table competitors add column if not exists group_id text;
+alter table competitors add column if not exists created_by text;
+
 create index if not exists idx_competitors_platform on competitors(platform);
 create index if not exists idx_competitors_group on competitors(group_name);
+create index if not exists idx_competitors_group_id on competitors(group_id);
 
 create table if not exists keywords (
   id serial primary key,
   keyword text not null,
   group_name text,
+  group_id text,
+  created_by text,
   platform text,
   notes text,
   last_searched_at timestamptz,
   created_at timestamptz not null default now()
 );
 
+alter table keywords add column if not exists group_id text;
+alter table keywords add column if not exists created_by text;
+
 create unique index if not exists uq_keywords_keyword_group on keywords (keyword, coalesce(group_name, ''));
 create index if not exists idx_keywords_group on keywords(group_name);
+create index if not exists idx_keywords_group_id on keywords(group_id);
 create index if not exists idx_keywords_platform on keywords(platform);
 
 create table if not exists system_settings (
@@ -436,19 +448,21 @@ create index if not exists idx_comments_content on comments(content_id);
 create index if not exists idx_comments_author on comments(author_account_id);
 create index if not exists idx_comments_published on comments(platform, published_at desc);
 
--- 评论爬取来源（竞品组 / 关键词组，可多组关联）
+-- 评论爬取来源（竞品组 / 关键词组 ID，可多组关联）
 create table if not exists comment_crawl_sources (
   id uuid primary key default gen_random_uuid(),
   comment_id uuid not null references comments(id) on delete cascade,
   source_type text not null check (source_type in ('competitor_group', 'keyword_group')),
-  group_name text not null,
+  group_id text not null,
   crawl_file_id uuid references crawl_files(id) on delete set null,
   created_at timestamptz not null default now(),
-  unique (comment_id, source_type, group_name)
+  unique (comment_id, source_type, group_id)
 );
 
+alter table comment_crawl_sources add column if not exists group_id text;
+
 create index if not exists idx_comment_crawl_sources_comment on comment_crawl_sources(comment_id);
-create index if not exists idx_comment_crawl_sources_group on comment_crawl_sources(source_type, group_name);
+create index if not exists idx_comment_crawl_sources_group on comment_crawl_sources(source_type, group_id);
 create index if not exists idx_topics_name on topics(platform, name);
 create index if not exists idx_search_queries_keyword on search_queries(platform, keyword);
 create index if not exists idx_llm_jobs_status on llm_jobs(status, priority, created_at);

@@ -78,18 +78,32 @@
           <el-table-column prop="content_title" label="帖子标题" min-width="160" show-overflow-tooltip>
             <template #default="{ row }">{{ row.content_title || '-' }}</template>
           </el-table-column>
-          <el-table-column label="竞品组" min-width="120">
+          <el-table-column label="竞品组ID" min-width="140">
             <template #default="{ row }">
               <template v-if="row.competitor_groups?.length">
-                <el-tag v-for="g in row.competitor_groups" :key="'c-' + g" size="small" type="warning" style="margin: 2px 4px 2px 0">{{ g }}</el-tag>
+                <el-tooltip
+                  v-for="g in row.competitor_groups"
+                  :key="'c-' + g.id"
+                  :content="groupTip(g)"
+                  placement="top"
+                >
+                  <el-tag size="small" type="warning" style="margin: 2px 4px 2px 0; cursor: help">{{ g.id }}</el-tag>
+                </el-tooltip>
               </template>
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column label="关键词组" min-width="120">
+          <el-table-column label="关键词组ID" min-width="140">
             <template #default="{ row }">
               <template v-if="row.keyword_groups?.length">
-                <el-tag v-for="g in row.keyword_groups" :key="'k-' + g" size="small" type="info" style="margin: 2px 4px 2px 0">{{ g }}</el-tag>
+                <el-tooltip
+                  v-for="g in row.keyword_groups"
+                  :key="'k-' + g.id"
+                  :content="groupTip(g)"
+                  placement="top"
+                >
+                  <el-tag size="small" type="info" style="margin: 2px 4px 2px 0; cursor: help">{{ g.id }}</el-tag>
+                </el-tooltip>
               </template>
               <span v-else>-</span>
             </template>
@@ -185,6 +199,13 @@ const searchPlaceholder = computed(() => {
 function formatTime(value: string | null | undefined) {
   if (!value) return '-';
   return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
+}
+
+function groupTip(g: { id?: string; name?: string; created_by?: string }) {
+  const parts = [`ID: ${g.id || '-'}`];
+  if (g.name) parts.push(`组名: ${g.name}`);
+  if (g.created_by) parts.push(`创建人: ${g.created_by}`);
+  return parts.join(' · ');
 }
 
 function buildParams() {
