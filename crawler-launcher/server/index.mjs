@@ -4,6 +4,8 @@
 
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import sensible from '@fastify/sensible';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +37,24 @@ const app = Fastify({
   },
 });
 
-await app.register(cors, { origin: true, credentials: true });
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
+
+await app.register(cors, {
+  origin: ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : true,
+  credentials: true,
+});
+await app.register(helmet, {
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+});
+await app.register(rateLimit, {
+  max: 120,
+  timeWindow: '1 minute',
+  keyGenerator: (req) => req.ip,
+});
 await app.register(sensible);
 await app.register(cookie);
 

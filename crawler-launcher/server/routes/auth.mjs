@@ -112,10 +112,16 @@ async function completeLogin(reply, user, context) {
   return { ok: true, user: toPublicUser(user) };
 }
 
+function safeNextPath(n) {
+  if (!n || typeof n !== 'string') return '/';
+  if (!n.startsWith('/') || n.includes('//') || n.includes('\\')) return '/';
+  return n;
+}
+
 export default async function authRoutes(fastify) {
   fastify.get('/login', async (req, reply) => {
     const context = normalizeAuthContext(req.query.context);
-    const next = req.query.next || (context === AUTH_CONTEXT_SHORTLINK ? '/' : '/');
+    const next = safeNextPath(req.query.next);
     const token = extractSessionCookie(req.headers.cookie);
     const session = await verifyAuthSession(token);
     if (session) {
@@ -130,7 +136,11 @@ export default async function authRoutes(fastify) {
     return reply.type('text/html').send(loginPageHtml(next, context));
   });
 
-  fastify.post('/api/auth/login', async (req, reply) => {
+  fastify.post('/api/auth/login', {
+    config: {
+      rateLimit: { max: 5, timeWindow: '1 minute' },
+    },
+  }, async (req, reply) => {
     if (!isAuthConfigured()) throw fastify.httpErrors.serviceUnavailable('AUTH_SECRET 未配置');
     const { username, password, context } = req.body || {};
     if (!username || !password) throw fastify.httpErrors.badRequest('用户名和密码必填');
@@ -155,7 +165,11 @@ export default async function authRoutes(fastify) {
     return { authenticated: true, user: session };
   });
 
-  fastify.post('/api/auth/passkey/login/options', async (req) => {
+  fastify.post('/api/auth/passkey/login/options', {
+    config: {
+      rateLimit: { max: 5, timeWindow: '1 minute' },
+    },
+  }, async (req) => {
     const { username } = req.body || {};
     return getPasskeyLoginOptions(req, username ? String(username) : undefined);
   });

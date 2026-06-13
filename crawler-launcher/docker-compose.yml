@@ -4,9 +4,9 @@ services:
     container_name: leadshunter-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: leadshunter
-      POSTGRES_USER: leadshunter
-      POSTGRES_PASSWORD: leadshunter
+      POSTGRES_DB: ${POSTGRES_DB:-leadshunter}
+      POSTGRES_USER: ${POSTGRES_USER:-leadshunter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leadshunter}
       TZ: Asia/Shanghai
       PGTZ: Asia/Shanghai
     # 仅绑定到 loopback：宿主本机工具（tikhub_importer / 本地调试）可走 localhost:55432，
@@ -24,6 +24,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.server
+      args:
+        HTTP_PROXY: ${DOCKER_BUILD_PROXY:-}
+        HTTPS_PROXY: ${DOCKER_BUILD_PROXY:-}
     container_name: leadshunter-server
     restart: unless-stopped
     # 仅绑定 loopback：宿主上的 launchd 兜底 Agent 可走 localhost:3000；
@@ -31,7 +34,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
-      DATABASE_URL: postgres://leadshunter:leadshunter@postgres:5432/leadshunter?TimeZone=Asia/Shanghai
+      DATABASE_URL: postgres://${POSTGRES_USER:-leadshunter}:${POSTGRES_PASSWORD:-leadshunter}@postgres:5432/${POSTGRES_DB:-leadshunter}?TimeZone=Asia/Shanghai
       TIKHUB_API_TOKEN: ${TIKHUB_API_TOKEN:-}
       TIKHUB_BASE_URL: https://api.tikhub.io
       TIKHUB_RPM: "30"

@@ -2,12 +2,21 @@
  * 任务管理路由
  */
 
+import { timingSafeEqual } from 'node:crypto';
 import { createTask, getTask, listTasks, startTask, cancelTask, pauseTask, deleteTask, getRunningTaskIds } from '../services/task-engine.mjs';
 import { query } from '../db/pool.mjs';
 import { buildTaskPipeline } from '../services/task-progress.mjs';
 import { applyAgentCallback } from '../services/agent-status.mjs';
 
 const TRIGGER_SECRET = (process.env.AGENT_TRIGGER_SECRET || '').trim();
+
+function safeCompareSecret(provided, expected) {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 async function enrichTasksWithPipeline(rows) {
   if (!rows.length) return rows;
@@ -115,7 +124,7 @@ export default async function taskRoutes(fastify) {
   fastify.post('/api/tasks/agent-callback', async (req) => {
     if (TRIGGER_SECRET) {
       const secret = (req.headers['x-agent-trigger-secret'] || '').trim();
-      if (secret !== TRIGGER_SECRET) {
+      if (!safeCompareSecret(secret, TRIGGER_SECRET)) {
         throw fastify.httpErrors.unauthorized('invalid trigger secret');
       }
     }
