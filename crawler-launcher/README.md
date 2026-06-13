@@ -397,26 +397,40 @@ curl -X POST http://localhost:3000/api/config/feishu/sync \
 | Intelligence | `llm_jobs`、`llm_annotations` |
 | Operations | `import_errors` |
 
-### LLM / Agent 评分与 `llm_jobs` 说明
+### LLM / Agent 评分与 `llm_jobs`（legacy queue）
 
 当前**生产评分链路**以 `GET /api/comments` 增量流为输入；`LH_evaluation_agent` 写回 `POST /api/annotations` 与 `POST /api/leads`。爬虫任务完成后通过 webhook / systemd timer 触发 Agent，**不消费** `llm_jobs` 队列。
 
-`llm_jobs` 为早期队列兼容表（状态枚举：`pending` / `running` / `done` / `failed` / `skipped`）。自 2026-06-13 起，新爬虫任务默认 **`createLlmJobs: false`**，不再持续制造 `pending` 积压。
+`llm_jobs` 为 **legacy queue**（状态枚举：`pending` / `running` / `done` / `failed` / `skipped`），**已停止作为生产评分队列**。自 2026-06-13 起，新爬虫任务默认 **`createLlmJobs: false`**，不再持续制造 `pending` 积压。
 
-**队列健康请勿看 `llm_jobs.pending`**，应关注：
+`prompt_version=v1` 的旧 `pending` job **不是未执行任务**，而是早期队列表与后续 Agent v3/v4 评分链路迁移造成的**历史影子状态**（爬虫入队写 `v1`，Agent 实际写 `v3-llm-*` / `v4-semantic-role-*` 等版本）。
+
+**历史 pending 关闭规则**（一次性 SQL，生产执行前建议备份）：
+
+| 情形 | 终态 | 说明 |
+|------|------|------|
+| 与 `llm_annotations` **prompt_version 精确匹配** | `done` | 极少数真正闭环的记录 |
+| 同 subject 已有任意版本 annotation，但 prompt_version 不一致 | `skipped` | `error` 注明 superseded by newer annotation |
+| 剩余 legacy v1 `comment_intent` pending | `skipped` | `error` 注明 queue disabled，当前源为 `/api/comments` |
+
+```bash
+# 精确匹配回填（通常 UPDATE 0，因 v1 job 与 v3/v4 annotation 版本不一致）
+docker exec -i leadshunter-postgres psql -U leadshunter -d leadshunter \
+  < crawler-launcher/server/db/migrations/20260613_mark_matched_llm_jobs_done.sql
+
+# 关闭 legacy v1 comment_intent pending（superseded / queue disabled）
+docker exec -i leadshunter-postgres psql -U leadshunter -d leadshunter \
+  < crawler-launcher/server/db/migrations/20260613_close_legacy_llm_jobs_queue.sql
+```
+
+**为何用 `skipped` 而非 `done`**：v1 job 从未被 Agent 执行，实际评分由 v3/v4 新链路完成；标 `done` 会误导为「该 job 已被消费」，`skipped` + `error` 审计信息更准确。
+
+**真实健康指标**（勿用 `llm_jobs.pending`）：
 
 - `tasks.agent_status`（爬虫任务上的 Agent 评分状态）
 - `llm_annotations` / `leads` 增量增长
 - Agent systemd timer / webhook 日志
-
-**历史 pending 清理**（一次性，生产执行前建议备份）：
-
-```bash
-docker exec -i leadshunter-postgres psql -U leadshunter -d leadshunter \
-  < crawler-launcher/server/db/migrations/20260613_mark_matched_llm_jobs_done.sql
-```
-
-脚本仅将能与 `llm_annotations` **按 subject + task_type + prompt_version 精确匹配**的 `pending` 记录标为 `done`；不做 DELETE，不忽略 `prompt_version`。
+- `comments_without_any_annotation` 审计查询（见关闭 SQL 末尾输出）
 
 ---
 
