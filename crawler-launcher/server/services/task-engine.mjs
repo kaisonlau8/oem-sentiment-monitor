@@ -9,6 +9,7 @@ import { createCrawlRun, upsertCrawlFile, recordImportError } from '../../shared
 import * as parsers from '../../shared/parsers.mjs';
 import { sha256 } from '../../shared/utils.mjs';
 import { triggerAgentEvaluation } from './agent-trigger.mjs';
+import { triggerCommentsFeishuSync } from './feishu-comment-trigger.mjs';
 import {
   enrichDouyinProfilesForSecUids,
   enrichXhsProfilesForUserIds,
@@ -189,6 +190,7 @@ async function executeTask(taskId, signal) {
 
     if (counters.comments > 0) {
       await query(`update tasks set agent_status = 'pending', updated_at = now() where id = $1`, [taskId]);
+      triggerCommentsFeishuSync({ crawlRunId: runId, taskId }).catch(() => {});
       triggerAgentEvaluation({
         taskId,
         crawlRunId: runId,

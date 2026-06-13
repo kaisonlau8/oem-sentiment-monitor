@@ -71,7 +71,7 @@
 |------|------|------|
 | **项目总览** | 本文（`README.md`） | 架构决策、数据流、进度、待办（权威入口） |
 | **运行中枢** | [crawler-launcher/README.md](crawler-launcher/README.md) | 部署、API 参考、表结构、端点映射 |
-| ↳ 飞书多维表格配置同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格配置同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词 Bitable 结构、API、定时 Cron |
+| ↳ 飞书多维表格同步 | [README §飞书多维表格](crawler-launcher/README.md#飞书多维表格同步) · [REQUIREMENTS §13](crawler-launcher/REQUIREMENTS.md#13-飞书多维表格配置同步--详细规格) | 竞品/关键词导入 + 评论总表导出、API、Cron、生产 `FEISHU_COMMENTS_SYNC_PRIMARY` |
 | ↳ 阅后即焚短链 | [短链域部署与 CF 配置](docs/短链域部署与Cloudflare配置.md) · [REQUIREMENTS §14](crawler-launcher/REQUIREMENTS.md#14-阅后即焚短链--详细规格) | 双域、角色分离、admin 不限次、销售阅后即焚 |
 | ↳ 需求(as-built) | [REQUIREMENTS.md](crawler-launcher/REQUIREMENTS.md) · [P1](crawler-launcher/REQUIREMENTS_P1.md) | 已实现需求实况 |
 | **☁️ 阿里云迁移** | [docs/Ubuntu阿里云迁移方案.md](docs/Ubuntu阿里云迁移方案.md) | Ubuntu 24.04 · `47.238.158.51` · CF A 记录橙云 |
@@ -93,7 +93,7 @@
 | **阿里云 Ubuntu（主）** | [aliyun-control-pannel-leadshunter.lancloudtech.com](https://aliyun-control-pannel-leadshunter.lancloudtech.com) | `a-link.lancloudtech.com` | CF A 记录橙云 → 源站 Nginx → edge nginx | `47.238.158.51`，2026-06-12 切流完成，见 [迁移方案](docs/Ubuntu阿里云迁移方案.md) |
 | Mac Studio（备/开发） | `controlpanel-leadshunter-mac-studio.41box.com` | 同 Tunnel 双域 | Cloudflare Tunnel | 本机数据联调、Tunnel 方案参考 |
 
-阿里云生产 `.env` 要点：`AUTH_COOKIE_SECURE=true`、`WEBAUTHN_RP_ID=lancloudtech.com`、`WEBAUTHN_ORIGINS` 含控制台与短链两个 HTTPS 源。
+阿里云生产 `.env` 要点：`AUTH_COOKIE_SECURE=true`、`WEBAUTHN_RP_ID=lancloudtech.com`、`WEBAUTHN_ORIGINS` 含控制台与短链两个 HTTPS 源、`FEISHU_COMMENTS_SYNC_PRIMARY=true`（评论导出仅生产实例）。
 
 ---
 
@@ -111,7 +111,7 @@
 | LLM 意向分析 Agent | Jeff + 明轩接入 | ✅ Mac Studio 并置、P1/P2、Tunnel、**爬虫完成 webhook 触发**、launchd 2h 兜底；端口收敛 loopback、Agent 走内网 API |
 | 抖音竞品 sec_uid 解析 | 明轩 | ✅ 竞品配置/监控支持填抖音号，自动解析为 sec_uid |
 | 备用 API + JSON mapping + 报警 | 王远隆 | ⏳ 当前单一 TikHub 源，备用源/报警未落地（头号风险） |
-| 飞书多维表格配置同步 | 明轩 | ✅ 竞品/关键词从飞书 Bitable 同步，支持定时 Cron（系统设置） |
+| 飞书多维表格同步 | 明轩 | ✅ 竞品/关键词导入 + **评论总表导出**（实时/Cron/手动）；生产仅阿里云 `FEISHU_COMMENTS_SYNC_PRIMARY=true` |
 | 阅后即焚短链 | 明轩 | ✅ 评论自动生链、账号/Passkey、角色分离；阿里云短链域 `a-link.lancloudtech.com` 已验收 |
 | 阿里云生产迁移 | 明轩 | ✅ Ubuntu 24.04 全栈 + Agent timer + 数据同步；Passkey 登录修复已上线 |
 | 评论来源组（数据浏览） | 明轩 | ✅ `comment_crawl_sources` 记录竞品组/关键词组来源；飞书同步写入 `group_id`、创建人 |

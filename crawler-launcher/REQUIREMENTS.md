@@ -1,6 +1,6 @@
 # 线索猎手 — 爬虫启动器需求文档（as-built 实况）
 
-> 版本：v2.2（as-built） | 更新：2026-06-12 | 状态：M1–M5 已实现，M6 收尾中；阿里云生产已上线
+> 版本：v2.2（as-built） | 更新：2026-06-13 | 状态：M1–M5 已实现，M6 收尾中；阿里云生产已上线
 
 本文档已从"需求规格"改写为 **as-built 实况**：正文描述当前真实实现，而非原始规划口径。整体项目架构见 [项目总览 README](../README.md)。
 
@@ -21,6 +21,7 @@
 | 定时调度（node-cron + next_run_at + 失败兜底） | ✅ 已实现 |
 | Vue 仪表板（8 页面） | ✅ 已实现 |
 | 飞书多维表格配置同步（竞品/关键词） | ✅ 已实现（2026-06-11） |
+| 飞书评论总表导出（评论 → Bitable） | ✅ 已实现（2026-06-13） |
 | 阅后即焚短链（账号/Passkey + 一次性查看） | ✅ 已实现（2026-06-11）；域名规范化防 `//p/` 404（2026-06-12） |
 | 评论来源组（竞品组/关键词组 ID） | ✅ 已实现（2026-06-12） |
 | 阿里云 Ubuntu 生产迁移 | ✅ 已切流（2026-06-12） |
@@ -103,10 +104,14 @@
 运营在飞书多维表格维护竞品组/竞品账号/关键词组/关键词
 → 在系统设置配置飞书 App ID、App Secret、多维表格链接
 → 可选：启用定时同步（Cron，默认每天 9:00）
-→ 测试连接确认四张数据表齐全
-→ 手动「同步全部」，或在竞品/关键词页分别「从飞书同步」
-→ 数据写入本地 competitors / keywords 表，供监控与搜索任务选用
+→ 测试连接确认配置表 +「评论总表」齐全
+→ 手动「同步全部」：拉取竞品/关键词 + 全量刷新评论到「评论总表」
+→ 或在竞品/关键词页分别「从飞书同步」
+→ 竞品/关键词写入本地 competitors / keywords 表
+→ 评论由爬虫任务完成、Agent 评分完成后实时推送；Cron 兜底补未同步记录
 ```
+
+**生产约束**：评论导出仅 `FEISHU_COMMENTS_SYNC_PRIMARY=true` 的实例执行（阿里云生产）；本机勿开启。
 
 ---
 
@@ -166,7 +171,7 @@
 | `/api/config/schedules` | GET/POST/PUT/DELETE | 定时任务配置（含 `/:id/toggle`） |
 | `/api/config/feishu` | GET/PUT | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
 | `/api/config/feishu/test` | POST | 测试飞书连接，返回数据表识别结果 |
-| `/api/config/feishu/sync` | POST | 手动同步（`type`: `all` / `competitors` / `keywords`） |
+| `/api/config/feishu/sync` | POST | 手动同步（`type`: `all` / `competitors` / `keywords` / `comments` / `cleanup-orphans`） |
 
 #### 3.1.5 系统
 
@@ -659,7 +664,7 @@ CREATE TABLE IF NOT EXISTS keywords (
 
 ## 13. 飞书多维表格配置同步 — 详细规格
 
-> **定位**：这是**对内运营配置通道**——运营在飞书多维表格维护竞品与关键词，系统同步到 PostgreSQL 供爬虫使用。与「飞书客户交付面」（向客户推送线索）是不同模块。
+> **定位**：这是**对内运营配置与数据出口通道**——运营在飞书多维表格维护竞品与关键词（**飞书 → 本地**），系统将数据浏览评论页字段推送到「评论总表」（**本地 → 飞书**）。与「飞书客户交付面」（向客户推送线索）是不同模块。
 
 ### 13.1 用例
 
@@ -690,11 +695,15 @@ CREATE TABLE IF NOT EXISTS system_settings (
   "sync_next_run_at": "2026-06-12T01:00:00.000Z",
   "sync_last_run_at": "2026-06-11T06:50:52.353Z",
   "last_sync_at": "2026-06-11T06:50:52.353Z",
-  "sync_last_error": null
+  "sync_last_error": null,
+  "comments_last_sync_at": "2026-06-13T02:00:00.000Z",
+  "comments_sync_last_error": null
 }
 ```
 
-同步目标仍为既有表 `competitors`、`keywords`（见 §10.2、§11.2），按平台+账号 ID / 关键词+分组 upsert。
+**导入**（飞书 → 本地）：`competitors`、`keywords`（见 §10.2、§11.2），按平台+账号 ID / 关键词+分组 upsert。
+
+**导出**（本地 → 飞书）：「评论总表」，按评论 UUID upsert；`comments.feishu_record_id` 缓存飞书记录 ID。
 
 ### 13.3 多维表格结构约定
 
@@ -706,8 +715,17 @@ CREATE TABLE IF NOT EXISTS system_settings (
 | 竞品账号 | → `competitors` | 竞品平台、竞品账号ID、昵称、竞品组（双向关联）、个人主页链接 |
 | 关键词组 | 分组名解析 | 关键词组名称、关键词组ID |
 | 关键词 | → `keywords` | 搜索关键词、搜索平台、关键词组（双向关联） |
+| 评论总表 | ← `comments`（导出） | 评论ID、内容、帖子标题、竞品组ID、关键词组ID、线索意向、评论者、短链、平台、赞、时间 |
 
 平台枚举：`抖音` → `douyin`，`小红书` → `xiaohongshu`。
+
+**评论总表字段说明**：
+
+- **评论ID**：系统 UUID（`comments.id`），作为幂等键
+- **短链**：飞书 **Url** 类型，写入 `{ link, text }`（均为 `https://{短链域}/p/{code}`）；短链域来自 `system_settings.shortlink`（生产：`a-link.lancloudtech.com`）
+- **竞品组ID / 关键词组ID**：来自 `comment_crawl_sources`，多组逗号分隔
+- **线索意向**：`leads` 表最新 `intent_level`；Agent 评分完成后会再次同步更新
+- 正文为空的评论不同步
 
 ### 13.4 API
 
@@ -716,15 +734,36 @@ CREATE TABLE IF NOT EXISTS system_settings (
 | `/api/config/feishu` | GET | 返回配置（App Secret 脱敏，不返回明文） |
 | `/api/config/feishu` | PUT | 保存配置；`sync_schedule_enabled` / `sync_cron` 变更后热重载调度器 |
 | `/api/config/feishu/test` | POST | 鉴权测试 + 列出数据表 + 检查缺失表 |
-| `/api/config/feishu/sync` | POST | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
+| `/api/config/feishu/sync` | POST | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" \| "comments" \| "cleanup-orphans" }`） |
 
-### 13.5 调度逻辑
+`type` 说明：`all` = 竞品+关键词导入 + 评论全量刷新；`comments` = 仅刷新评论；`cleanup-orphans` = 删除飞书中不在本地库的评论记录。
+
+### 13.5 调度与触发逻辑
+
+**导入（竞品/关键词）**
 
 - 独立调度器 `feishu-scheduler.mjs`（与 `scheduled_jobs` 爬虫任务调度解耦）
 - 服务启动时 `startFeishuScheduler()` 从 `system_settings` 恢复 Cron
-- 触发时执行 `syncAllFromFeishu()`（竞品 + 关键词），更新 `last_sync_at` / `sync_next_run_at`
+- 触发时执行 `syncAllFromFeishu()`（竞品 + 关键词 + 评论补同步），更新 `last_sync_at` / `sync_next_run_at`
 - 并发保护：同一时刻仅允许一个同步任务运行
 - 时区：与 server 容器一致（`Asia/Shanghai`）
+
+**导出（评论总表）**
+
+| 触发 | 时机 | 行为 |
+|------|------|------|
+| 实时 | 爬虫任务完成且有新评论 | `triggerCommentsFeishuSync({ crawlRunId, taskId })` |
+| 实时 | Agent 评分完成回调 | 再次同步该任务评论（更新线索意向等） |
+| 兜底 | 飞书 Cron 定时同步 | `syncPendingCommentsToFeishu()`（仅 `feishu_record_id` 为空） |
+| 手动 | 系统设置「同步全部」 | `refreshAllCommentsToFeishu()` 全量刷新 |
+| 运维 | `type: cleanup-orphans` | 删除飞书中不在本地库的记录 |
+
+环境变量：
+
+| 变量 | 默认 | 说明 |
+|------|------|------|
+| `FEISHU_COMMENTS_SYNC_ENABLED` | `true` | `false` 关闭全部评论导出 |
+| `FEISHU_COMMENTS_SYNC_PRIMARY` | `false` | **仅生产设为 `true`**；未开启时跳过任务/Agent 触发的实时导出 |
 
 ### 13.6 前端
 
@@ -738,9 +777,10 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 ### 13.7 飞书应用前置条件
 
-1. 在 [飞书开放平台](https://open.feishu.cn/) 创建自建应用，开通多维表格权限（如 `bitable:app`）
+1. 在 [飞书开放平台](https://open.feishu.cn/) 创建自建应用，开通多维表格权限（如 `bitable:app`；评论写入需编辑权限）
 2. 将应用添加为目标多维表格的协作者
 3. 在仪表板系统设置中填入 App ID、App Secret 与表格链接
+4. **生产环境** `.env` 设置 `FEISHU_COMMENTS_SYNC_PRIMARY=true`；本机/开发环境勿设置
 
 ---
 

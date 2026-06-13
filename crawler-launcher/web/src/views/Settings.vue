@@ -108,7 +108,11 @@
           <p v-if="testResult.missing_tables?.length" style="margin: 4px 0">
             缺少数据表：{{ testResult.missing_tables.join('、') }}
           </p>
-          <p v-else style="margin: 4px 0">已识别全部必需数据表（竞品组、竞品账号、关键词组、关键词）</p>
+          <p v-else style="margin: 4px 0">已识别全部必需配置表（竞品组、竞品账号、关键词组、关键词）</p>
+          <p v-if="testResult.missing_export_tables?.length" style="margin: 4px 0; color: #e6a23c">
+            缺少导出表：{{ testResult.missing_export_tables.join('、') }}
+          </p>
+          <p v-else style="margin: 4px 0">已识别评论导出表（评论总表）</p>
           <ul style="margin: 4px 0; padding-left: 20px">
             <li v-for="t in testResult.tables" :key="t.table_id">{{ t.name }}</li>
           </ul>
@@ -473,8 +477,12 @@ async function doSyncAll() {
     const res = await syncFromFeishu('all');
     const c = res.data.competitors;
     const k = res.data.keywords;
+    const cm = res.data.comments;
+    const commentMsg = cm
+      ? `，评论 ${cm.synced} 条（新增 ${cm.created} / 更新 ${cm.updated}）`
+      : '';
     ElMessage.success(
-      `同步完成：竞品 ${c.synced} 条（跳过 ${c.skipped}），关键词 ${k.synced} 条（跳过 ${k.skipped}）`,
+      `同步完成：竞品 ${c.synced} 条（跳过 ${c.skipped}），关键词 ${k.synced} 条（跳过 ${k.skipped}）${commentMsg}`,
     );
     await loadFeishuConfig();
   } catch (e: any) {

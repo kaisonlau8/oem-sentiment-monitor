@@ -6,6 +6,7 @@ import cron from 'node-cron';
 import cronParser from 'cron-parser';
 import { getFeishuConfig, saveFeishuConfig } from './settings-store.mjs';
 import { syncAllFromFeishu } from './feishu-sync.mjs';
+import { isFeishuCommentsSyncPrimary } from './feishu-comments-sync.mjs';
 
 const DEFAULT_CRON = '0 9 * * *';
 
@@ -32,7 +33,7 @@ async function runScheduledSync() {
 
   try {
     console.log('[feishu-scheduler] starting scheduled sync');
-    const result = await syncAllFromFeishu();
+    const result = await syncAllFromFeishu({ refreshComments: isFeishuCommentsSyncPrimary() });
     const now = new Date().toISOString();
     await saveFeishuConfig({
       last_sync_at: now,

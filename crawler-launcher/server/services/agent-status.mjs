@@ -3,6 +3,7 @@
  */
 
 import { query } from '../db/pool.mjs';
+import { triggerCommentsFeishuSync } from './feishu-comment-trigger.mjs';
 
 export async function setAgentStatus(taskId, status, fields = {}) {
   const sets = ['agent_status = $2', 'updated_at = now()'];
@@ -42,5 +43,8 @@ export async function applyAgentCallback(body) {
     result: result ?? {},
     finishedAt: true,
   });
+  if (agentStatus === 'completed') {
+    triggerCommentsFeishuSync({ taskId }).catch(() => {});
+  }
   return { ok: true, task_id: taskId, agent_status: agentStatus };
 }

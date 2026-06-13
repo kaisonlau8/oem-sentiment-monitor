@@ -4,12 +4,18 @@
 
 const FEISHU_API = 'https://open.feishu.cn/open-apis';
 
-const TABLE_NAMES = {
+const CONFIG_TABLE_NAMES = {
   competitorGroups: '竞品组',
   competitorAccounts: '竞品账号',
   keywordGroups: '关键词组',
   keywords: '关键词',
 };
+
+const EXPORT_TABLE_NAMES = {
+  commentsMaster: '评论总表',
+};
+
+const TABLE_NAMES = { ...CONFIG_TABLE_NAMES, ...EXPORT_TABLE_NAMES };
 
 const PLATFORM_MAP = {
   抖音: 'douyin',
@@ -132,27 +138,118 @@ export class FeishuBitableClient {
     return records;
   }
 
-  resolveTableIds(tables) {
+  resolveTableIds(tables, names = TABLE_NAMES) {
     const byName = Object.fromEntries(tables.map((t) => [t.name, t.table_id]));
     const result = {};
-    for (const [key, name] of Object.entries(TABLE_NAMES)) {
+    for (const [key, name] of Object.entries(names)) {
       result[key] = byName[name] ?? null;
     }
     return result;
   }
 
+  async listFields(appToken, tableId) {
+    const fields = [];
+    let pageToken;
+    do {
+      const params = new URLSearchParams({ page_size: '100' });
+      if (pageToken) params.set('page_token', pageToken);
+      const data = await this.request(
+        `/bitable/v1/apps/${appToken}/tables/${tableId}/fields?${params}`,
+      );
+      fields.push(...(data.items ?? []));
+      pageToken = data.has_more ? data.page_token : null;
+    } while (pageToken);
+    return fields;
+  }
+
+  async createRecord(appToken, tableId, fields) {
+    const data = await this.request(`/bitable/v1/apps/${appToken}/tables/${tableId}/records`, {
+      method: 'POST',
+      body: JSON.stringify({ fields }),
+    });
+    return data.record;
+  }
+
+  async updateRecord(appToken, tableId, recordId, fields) {
+    const data = await this.request(
+      `/bitable/v1/apps/${appToken}/tables/${tableId}/records/${recordId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ fields }),
+      },
+    );
+    return data.record;
+  }
+
+  async batchCreateRecords(appToken, tableId, records) {
+    const data = await this.request(
+      `/bitable/v1/apps/${appToken}/tables/${tableId}/records/batch_create`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ records: records.map((fields) => ({ fields })) }),
+      },
+    );
+    return data.records ?? [];
+  }
+
+  async batchUpdateRecords(appToken, tableId, records) {
+    const data = await this.request(
+      `/bitable/v1/apps/${appToken}/tables/${tableId}/records/batch_update`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          records: records.map(({ recordId, fields }) => ({ record_id: recordId, fields })),
+        }),
+      },
+    );
+    return data.records ?? [];
+  }
+
+  async batchDeleteRecords(appToken, tableId, recordIds) {
+    const data = await this.request(
+      `/bitable/v1/apps/${appToken}/tables/${tableId}/records/batch_delete`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ records: recordIds }),
+      },
+    );
+    return data.records ?? [];
+  }
+
+  async searchRecordsByField(appToken, tableId, fieldName, value) {
+    const data = await this.request(
+      `/bitable/v1/apps/${appToken}/tables/${tableId}/records/search`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          filter: {
+            conjunction: 'and',
+            conditions: [{ field_name: fieldName, operator: 'is', value: [String(value)] }],
+          },
+          page_size: 1,
+        }),
+      },
+    );
+    return data.items ?? [];
+  }
+
   async testConnection(appToken) {
     const tables = await this.listTables(appToken);
     const tableIds = this.resolveTableIds(tables);
-    const missing = Object.entries(TABLE_NAMES)
+    const configTableIds = this.resolveTableIds(tables, CONFIG_TABLE_NAMES);
+    const missing = Object.entries(CONFIG_TABLE_NAMES)
+      .filter(([key]) => !configTableIds[key])
+      .map(([, name]) => name);
+    const missingExport = Object.entries(EXPORT_TABLE_NAMES)
       .filter(([key]) => !tableIds[key])
       .map(([, name]) => name);
     return {
       tables: tables.map((t) => ({ name: t.name, table_id: t.table_id })),
       table_ids: tableIds,
       missing_tables: missing,
+      missing_export_tables: missingExport,
     };
   }
 }
 
-export { TABLE_NAMES };
+export { TABLE_NAMES, CONFIG_TABLE_NAMES, EXPORT_TABLE_NAMES };

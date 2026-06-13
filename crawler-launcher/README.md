@@ -125,9 +125,9 @@ npm test
 
 系统自动编排：拉作品 → 拉评论 → 入库 →（有评论时）触发 Agent 评分写线索。
 
-### 飞书多维表格配置同步
+### 飞书多维表格同步
 
-运营可在飞书多维表格中维护**竞品组 / 竞品账号 / 关键词组 / 关键词**，系统定时或手动同步到本地 `competitors` / `keywords` 表，供爬虫任务使用。
+双向同步：运营在飞书维护**竞品/关键词**（导入本地），系统将**评论**推送到飞书「评论总表」（导出）。
 
 **配置入口**：仪表板 → **系统设置** → **飞书多维表格**
 
@@ -137,27 +137,37 @@ npm test
 | 多维表格链接 | 形如 `https://xxx.feishu.cn/base/{app_token}`，系统自动解析 `app_token` |
 | 启用定时同步 | 开关 + Cron（支持预设频率、每天指定时间、自定义表达式） |
 | 测试连接 | 校验鉴权并列出多维表格中的数据表 |
-| 同步全部 | 立即拉取竞品账号与关键词写入本地库 |
+| 同步全部 | 拉取竞品/关键词 + **全量刷新评论总表**（含短链、线索意向） |
 
 **页面快捷同步**：
 
 - **竞品配置** →「从飞书同步」：仅同步竞品账号
 - **关键词管理** →「从飞书同步」：仅同步关键词
 
-**多维表格结构要求**（按表名自动识别，四张表缺一不可）：
+**多维表格结构**（按表名自动识别）：
 
-| 表名 | 同步目标 | 关键字段 |
-|------|----------|----------|
-| 竞品组 | 解析分组名 | 竞品组名称、竞品组ID |
-| 竞品账号 | `competitors` | 竞品平台（抖音/小红书）、竞品账号ID、昵称、竞品组（关联）、个人主页链接 |
-| 关键词组 | 解析分组名 | 关键词组名称、关键词组ID |
-| 关键词 | `keywords` | 搜索关键词、搜索平台（抖音/小红书）、关键词组（关联） |
+| 表名 | 方向 | 说明 |
+|------|------|------|
+| 竞品组 | 导入 | 解析分组名（竞品组名称、竞品组ID） |
+| 竞品账号 | 导入 → `competitors` | 竞品平台、竞品账号ID、昵称、竞品组、个人主页链接 |
+| 关键词组 | 导入 | 解析分组名（关键词组名称、关键词组ID） |
+| 关键词 | 导入 → `keywords` | 搜索关键词、搜索平台、关键词组 |
+| **评论总表** | **导出 ← 评论** | 评论ID、内容、帖子标题、竞品组ID、关键词组ID、线索意向、评论者、**短链**、平台、赞、时间 |
 
 平台字段映射：`抖音` → `douyin`，`小红书` → `xiaohongshu`。
 
-**飞书应用权限**（开放平台 → 权限管理）：需开通多维表格相关权限（如 `bitable:app` 或 `bitable:app:readonly`），并将应用添加为多维表格协作者。
+**评论导出触发**：
 
-配置持久化在 PostgreSQL `system_settings` 表（`key = 'feishu'`），服务重启后定时任务自动恢复。
+- 爬虫任务完成（有新评论）→ 实时推送
+- Agent 评分完成 → 再次同步（更新线索意向）
+- Cron 定时 → 补同步未推送记录
+- 手动「同步全部」→ 全量刷新
+
+**生产环境**：仅阿里云设置 `FEISHU_COMMENTS_SYNC_PRIMARY=true`（`docker-compose.yml` / `.env`），本机勿开启，避免 `example.com` 短链覆盖飞书。短链 URL 使用系统设置中的阅后即焚短链域名（生产：`a-link.lancloudtech.com`），飞书「短链」列为 **Url** 类型，写入 `{ link, text }` 对象。
+
+**飞书应用权限**（开放平台 → 权限管理）：需开通多维表格读写权限（如 `bitable:app`），并将应用添加为多维表格协作者。
+
+配置持久化在 PostgreSQL `system_settings` 表（`key = 'feishu'`），服务重启后定时任务自动恢复。`comments.feishu_record_id` 缓存飞书记录 ID。
 
 ### 阅后即焚短链
 
@@ -219,8 +229,11 @@ crawler-launcher/
 │   ├── services/
 │   │   ├── task-engine.mjs      # 任务引擎（状态机 + 编排 + 入库）
 │   │   ├── scheduler.mjs        # node-cron 调度器（next_run_at + 失败兜底）
-│   │   ├── feishu-sync.mjs      # 飞书 → 本地竞品/关键词同步
+│   │   ├── feishu-sync.mjs      # 飞书 ↔ 本地竞品/关键词/评论同步编排
+│   │   ├── feishu-comments-sync.mjs  # 评论 → 飞书「评论总表」
+│   │   ├── feishu-comment-trigger.mjs # 任务/Agent 完成后触发评论导出
 │   │   ├── feishu-scheduler.mjs # 飞书定时同步调度
+│   │   ├── comments-query.mjs   # 评论列表查询（数据浏览 / 飞书导出共用）
 │   │   └── settings-store.mjs   # system_settings 持久化
 │   └── db/
 │       ├── pool.mjs             # pg 连接池
@@ -310,7 +323,7 @@ curl -X PATCH http://localhost:3000/api/tasks/1 \
 | GET/POST/PUT/DELETE | `/api/config/schedules` | 定时任务（含 `/:id/toggle` 启停） |
 | GET/PUT | `/api/config/feishu` | 飞书应用与多维表格配置（含定时同步 Cron；Secret 脱敏） |
 | POST | `/api/config/feishu/test` | 测试飞书连接，返回已识别的数据表列表 |
-| POST | `/api/config/feishu/sync` | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" }`） |
+| POST | `/api/config/feishu/sync` | 手动同步（body: `{ type: "all" \| "competitors" \| "keywords" \| "comments" \| "cleanup-orphans" }`） |
 | GET/PUT | `/api/config/shortlink` | 短链域名与协议 |
 | POST | `/api/auth/login` | 账号密码登录 |
 | POST | `/api/auth/passkey/*` | Passkey 注册与登录 |
@@ -338,10 +351,20 @@ curl -X PUT http://localhost:3000/api/config/feishu \
 # 测试连接
 curl -X POST http://localhost:3000/api/config/feishu/test
 
-# 立即同步全部
+# 同步全部（竞品+关键词导入，评论全量刷新）
 curl -X POST http://localhost:3000/api/config/feishu/sync \
   -H "Content-Type: application/json" \
   -d '{"type":"all"}'
+
+# 仅刷新评论总表
+curl -X POST http://localhost:3000/api/config/feishu/sync \
+  -H "Content-Type: application/json" \
+  -d '{"type":"comments"}'
+
+# 清理飞书中不在本地库的评论遗留记录
+curl -X POST http://localhost:3000/api/config/feishu/sync \
+  -H "Content-Type: application/json" \
+  -d '{"type":"cleanup-orphans"}'
 ```
 
 ### 通用参数

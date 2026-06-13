@@ -164,8 +164,14 @@ export async function syncKeywordsFromFeishu() {
   return results;
 }
 
-export async function syncAllFromFeishu() {
+export async function syncAllFromFeishu({ refreshComments = false } = {}) {
   const competitors = await syncCompetitorsFromFeishu();
   const keywords = await syncKeywordsFromFeishu();
-  return { competitors, keywords };
+  const { refreshAllCommentsToFeishu, syncPendingCommentsToFeishu } = await import(
+    './feishu-comments-sync.mjs'
+  );
+  const comments = refreshComments
+    ? await refreshAllCommentsToFeishu()
+    : await syncPendingCommentsToFeishu();
+  return { competitors, keywords, comments };
 }

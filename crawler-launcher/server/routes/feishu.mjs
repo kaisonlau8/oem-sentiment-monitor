@@ -9,6 +9,11 @@ import {
   syncKeywordsFromFeishu,
   syncAllFromFeishu,
 } from '../services/feishu-sync.mjs';
+import {
+  syncPendingCommentsToFeishu,
+  refreshAllCommentsToFeishu,
+  deleteOrphanFeishuCommentRecords,
+} from '../services/feishu-comments-sync.mjs';
 import { parseBitableUrl } from '../../shared/feishu-bitable.mjs';
 import { reloadFeishuScheduler, validateFeishuCron } from '../services/feishu-scheduler.mjs';
 
@@ -33,6 +38,8 @@ function publicFeishuConfig(config) {
     sync_next_run_at: config.sync_next_run_at || null,
     sync_last_run_at: config.sync_last_run_at || null,
     sync_last_error: config.sync_last_error || null,
+    comments_last_sync_at: config.comments_last_sync_at || null,
+    comments_sync_last_error: config.comments_sync_last_error || null,
   };
 }
 
@@ -85,8 +92,12 @@ export default async function feishuRoutes(fastify) {
         result = { competitors: await syncCompetitorsFromFeishu() };
       } else if (type === 'keywords') {
         result = { keywords: await syncKeywordsFromFeishu() };
+      } else if (type === 'comments') {
+        result = { comments: await refreshAllCommentsToFeishu() };
+      } else if (type === 'cleanup-orphans') {
+        result = { cleanup: await deleteOrphanFeishuCommentRecords() };
       } else {
-        result = await syncAllFromFeishu();
+        result = await syncAllFromFeishu({ refreshComments: true });
       }
       await saveFeishuConfig({ last_sync_at: new Date().toISOString() });
       return { ok: true, ...result };

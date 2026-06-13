@@ -129,6 +129,7 @@ create table if not exists comments (
   raw_latest jsonb,
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
+  feishu_record_id text,
   unique (platform, platform_comment_id)
 );
 
@@ -448,6 +449,8 @@ create index if not exists idx_accounts_handle on accounts(platform, handle);
 create index if not exists idx_contents_author on contents(author_account_id);
 create index if not exists idx_contents_published on contents(platform, published_at desc);
 create index if not exists idx_contents_metrics_gin on contents using gin(metrics);
+alter table comments add column if not exists feishu_record_id text;
+create index if not exists idx_comments_feishu_record on comments(feishu_record_id) where feishu_record_id is not null;
 create index if not exists idx_comments_content on comments(content_id);
 create index if not exists idx_comments_author on comments(author_account_id);
 create index if not exists idx_comments_published on comments(platform, published_at desc);

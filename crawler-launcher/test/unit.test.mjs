@@ -124,3 +124,31 @@ test('buildTaskPipeline 展示爬取与 Agent 阶段', async () => {
   assert.equal(agentRunning.phase, 'agent_running');
   assert.equal(agentRunning.label, 'Agent 分析中…');
 });
+
+test('mapCommentToFeishuFields 映射评论总表字段', async () => {
+  const { mapCommentToFeishuFields } = await import('../server/services/feishu-comments-sync.mjs');
+  const fields = mapCommentToFeishuFields({
+    id: 'c1a909f9-abe1-4ae8-b68c-4937b9f6dce5',
+    body: '这款车首付多少钱？',
+    content_title: '智己LS6体验',
+    competitor_groups: [{ id: 'CG001', name: '竞品A' }],
+    keyword_groups: [{ id: 'KG002' }],
+    lead_intent_level: '高意向',
+    author_nickname: '车友小王',
+    shortlink_url: 'https://a-link.example.com/p/abc',
+    platform: 'xiaohongshu',
+    like_count: 12,
+    published_at: '2026-06-13T08:30:00.000Z',
+  });
+  assert.equal(fields['评论ID'], 'c1a909f9-abe1-4ae8-b68c-4937b9f6dce5');
+  assert.equal(fields['内容'], '这款车首付多少钱？');
+  assert.equal(fields['帖子标题'], '智己LS6体验');
+  assert.equal(fields['竞品组ID'], 'CG001');
+  assert.equal(fields['关键词组ID'], 'KG002');
+  assert.equal(fields['线索意向'], '高意向');
+  assert.equal(fields['评论者'], '车友小王');
+  assert.deepEqual(fields['短链'], { link: 'https://a-link.example.com/p/abc', text: 'https://a-link.example.com/p/abc' });
+  assert.equal(fields['平台'], '小红书');
+  assert.equal(fields['赞'], '12');
+  assert.ok(fields['时间']);
+});

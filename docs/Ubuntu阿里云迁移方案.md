@@ -19,6 +19,7 @@
 | 本机 → 阿里云 `pg_dump` / `pg_restore` 数据同步 | ✅（评论 ~9k、线索 ~8.6k） |
 | Passkey 登录 counter 更新修复（`fddeeb4`） | ✅ |
 | 评论来源组 `comment_crawl_sources` + 飞书 `group_id` | ✅ |
+| 飞书评论总表导出（`FEISHU_COMMENTS_SYNC_PRIMARY`） | ✅ |
 | 短链域验收（域名勿带尾部 `/`，见 §7.1） | ✅ |
 
 SSH 别名示例：`ubuntu-leadshunter-aliyun` → `root@47.238.158.51`；代码路径 `/opt/leadsHunter`、`/opt/LH_evaluation_agent`。
