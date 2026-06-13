@@ -1,0 +1,42 @@
+---
+description: LeadsHunter 项目架构与技术栈概览
+alwaysApply: true
+---
+
+# LeadsHunter 项目概览
+
+## 项目定位
+全网线索猎手系统 - 通过爬虫在抖音/小红书抓取潜在客户留言，结合 DeepSeek 大模型筛选分析，为销售赋能。首发场景为二手车/新车线索。
+
+## 技术栈
+- **后端**: Fastify 5 (Node.js 20) + PostgreSQL 16
+- **前端**: Vue 3.5 + TypeScript + Element Plus
+- **部署**: Docker Compose + Nginx 反代
+- **爬虫 API**: TikHub (14 端点)
+- **协同平台**: 飞书多维表格 (双向同步)
+- **AI 引擎**: LH_evaluation_agent (DeepSeek 五档意向评分)
+
+## 核心目录结构
+```
+leadsHunter/
+├── crawler-launcher/          # 运行中枢（核心项目）
+│   ├── server/                # Fastify 后端 (8 路由模块, 18 服务, 60+ API)
+│   │   ├── routes/            # 路由: auth, tasks, data, stats, config, feishu, short-links, intelligence
+│   │   └── services/          # 服务: task-engine, agent-trigger, feishu-sync, scheduler 等
+│   ├── web/                   # Vue 3 前端 (9 个页面)
+│   ├── shared/                # 前后端共享模块 (schema.sql, tikhub-api, parsers, upserts 等)
+│   └── docker-compose.yml     # 三容器编排 (postgres/server/web)
+├── docs/                      # 技术文档
+└── deploy/                    # Nginx + Cloudflare 配置
+```
+
+## 数据流
+```
+TikHub API → Fastify 任务引擎 → PostgreSQL (21+ 表) → Agent 评分 → Vue 控制台 + 飞书 + 销售短链
+```
+
+## 开发规范
+- 所有后端代码使用 ES Modules (.mjs)
+- 数据库变更必须幂等 (IF NOT EXISTS / ON CONFLICT)
+- API 端点遵循 RESTful 风格
+- 鉴权分两种上下文: 控制台 (admin) 和短链 (user/阅后即焚)
