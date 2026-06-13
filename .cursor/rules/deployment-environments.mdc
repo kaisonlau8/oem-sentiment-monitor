@@ -13,6 +13,13 @@ alwaysApply: true
   - `FEISHU_COMMENTS_SYNC_PRIMARY=false` (避免污染飞书生产数据)
   - 短链域名: `example.com` 或本地域名
 - **启动命令**: `cd crawler-launcher && docker compose up -d`
+- **Docker 构建代理**（仅本机网络受限时）:
+  ```bash
+  # 在 .env 中设置（勿提交 Git）
+  DOCKER_BUILD_PROXY=http://host.docker.internal:7897
+  # 或临时 export（shell 内构建 npm 等）
+  export https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7897 all_proxy=socks5://127.0.0.1:7897
+  ```
 
 ## 生产环境 (阿里云 Ubuntu)
 - **服务器**: `47.238.158.51` (Ubuntu 24.04)
@@ -25,6 +32,7 @@ alwaysApply: true
   - `WEBAUTHN_RP_ID=lancloudtech.com`
 - **访问方式**: Cloudflare A 记录橙云 → 宿主 Nginx (:443) → edge nginx (:8080) → Docker 容器
 - **Git 仓库**: `git@github.com:kaisonlau8/leadsHunter.git` (SSH)
+- **构建代理**: 无需配置（香港节点直连 Docker Hub / npm）
 
 ## 测试 → 生产同步流程
 
@@ -63,6 +71,27 @@ docker compose logs -f server
 docker compose exec -T postgres psql -U leadshunter -d leadshunter < /opt/leadsHunter/crawler-launcher/shared/schema.sql
 ```
 
+## 安全配置 (2026-06-13 部署)
+
+### HTTP 安全头部 (Helmet)
+- 通过 `@fastify/helmet` 自动添加：HSTS、X-Frame-Options、X-Content-Type-Options、Referrer-Policy
+- 生产环境验证：`curl -sI http://127.0.0.1:3000/login | grep -iE 'x-frame|strict-transport|referrer'`
+
+### 速率限制
+- **全局**: 120 请求/分钟/IP
+- **登录端点**: 5 请求/分钟/IP (防暴力破解)
+- 配置位置: `server/index.mjs` 和 `server/routes/auth.mjs`
+
+### 环境变量安全
+- `ALLOWED_ORIGINS`: 生产环境设置为白名单域名 (逗号分隔)
+- `POSTGRES_PASSWORD`: 从 .env 读取，不要硬编码
+- `DOCKER_BUILD_PROXY`: **仅 macOS 本机构建**时配置（如 `http://host.docker.internal:7897`）；阿里云香港节点无需代理，`.env` 中勿设置
+
+### Nginx 安全配置
+- `server_tokens off`: 隐藏 Nginx 版本号
+- 安全头部: HSTS、X-Frame-Options、X-Content-Type-Options
+- 配置文件: `deploy/nginx/leadshunter-aliyun-host.conf.example`
+
 ## 关键差异对照
 
 | 项 | Mac Studio (测试) | 阿里云 (生产) |
@@ -73,8 +102,11 @@ docker compose exec -T postgres psql -U leadshunter -d leadshunter < /opt/leadsH
 | Agent 定时 | launchd 每 2h | systemd timer 每 2h |
 | 数据库 | 本地 Docker PG | 阿里云 Docker PG |
 | 部署方式 | 本地 git + docker compose | git pull + docker compose --build |
+| 安全头部 | Helmet 启用 | Helmet 启用 + Nginx 双重 |
+| 速率限制 | 120/min 全局, 5/min 登录 | 120/min 全局, 5/min 登录 |
 
 ## 注意事项
 - **禁止在生产环境直接修改代码**, 必须先提交到 GitHub 再同步
 - **生产环境 .env 敏感配置** (AUTH_SECRET, TIKHUB_API_TOKEN, FEISHU_APP_SECRET 等) 不要提交到 Git
 - **数据库备份**: 生产环境定期 `pg_dump` 备份到 `/opt/backups/`
+- **安全验证**: 每次部署后验证 helmet 头部和速率限制是否生效

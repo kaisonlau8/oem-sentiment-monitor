@@ -174,7 +174,11 @@ export default async function authRoutes(fastify) {
     return getPasskeyLoginOptions(req, username ? String(username) : undefined);
   });
 
-  fastify.post('/api/auth/passkey/login/verify', async (req, reply) => {
+  fastify.post('/api/auth/passkey/login/verify', {
+    config: {
+      rateLimit: { max: 5, timeWindow: '1 minute' },
+    },
+  }, async (req, reply) => {
     const { context, ...credential } = req.body || {};
     const user = await verifyPasskeyLogin(req, credential);
     try {

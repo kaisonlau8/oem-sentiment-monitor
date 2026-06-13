@@ -58,6 +58,22 @@ await app.register(rateLimit, {
 await app.register(sensible);
 await app.register(cookie);
 
+// 生产环境隐藏 5xx 内部错误细节
+app.setErrorHandler((err, req, reply) => {
+  const statusCode = err.statusCode ?? 500;
+  if (statusCode >= 500) {
+    req.log.error(err);
+    return reply.code(statusCode).send({
+      error: 'Internal Server Error',
+      message: '服务器内部错误',
+    });
+  }
+  return reply.code(statusCode).send({
+    error: err.name || 'Error',
+    message: err.message,
+  });
+});
+
 // 鉴权 hook（应用 Session + 可选 CF Access）——必须在路由注册前挂载
 registerAccess(app);
 
