@@ -167,7 +167,7 @@ async function executeTask(taskId, signal) {
     const runId = await createCrawlRun(dbClient, { keyword: params.keyword });
 
     const counters = { rawItems: 0, accounts: 0, contents: 0, comments: 0, topics: 0, media: 0, searchQueries: 0, pipelineBatches: 0, leads: 0, llmJobs: 0, warnings: 0, errors: 0 };
-    const llmOpts = { createLlmJobs: true, promptVersion: 'v1', model: 'pending' };
+    const llmOpts = { createLlmJobs: false, promptVersion: 'v1', model: 'pending' };
 
     switch (task.task_type) {
       case 'keyword_search':

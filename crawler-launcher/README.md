@@ -397,6 +397,27 @@ curl -X POST http://localhost:3000/api/config/feishu/sync \
 | Intelligence | `llm_jobs`、`llm_annotations` |
 | Operations | `import_errors` |
 
+### LLM / Agent 评分与 `llm_jobs` 说明
+
+当前**生产评分链路**以 `GET /api/comments` 增量流为输入；`LH_evaluation_agent` 写回 `POST /api/annotations` 与 `POST /api/leads`。爬虫任务完成后通过 webhook / systemd timer 触发 Agent，**不消费** `llm_jobs` 队列。
+
+`llm_jobs` 为早期队列兼容表（状态枚举：`pending` / `running` / `done` / `failed` / `skipped`）。自 2026-06-13 起，新爬虫任务默认 **`createLlmJobs: false`**，不再持续制造 `pending` 积压。
+
+**队列健康请勿看 `llm_jobs.pending`**，应关注：
+
+- `tasks.agent_status`（爬虫任务上的 Agent 评分状态）
+- `llm_annotations` / `leads` 增量增长
+- Agent systemd timer / webhook 日志
+
+**历史 pending 清理**（一次性，生产执行前建议备份）：
+
+```bash
+docker exec -i leadshunter-postgres psql -U leadshunter -d leadshunter \
+  < crawler-launcher/server/db/migrations/20260613_mark_matched_llm_jobs_done.sql
+```
+
+脚本仅将能与 `llm_annotations` **按 subject + task_type + prompt_version 精确匹配**的 `pending` 记录标为 `done`；不做 DELETE，不忽略 `prompt_version`。
+
 ---
 
 ## TikHub API 端点映射
