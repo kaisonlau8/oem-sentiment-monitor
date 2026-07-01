@@ -3,7 +3,6 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
       <h2 style="margin: 0">竞品配置</h2>
       <div>
-        <el-button @click="syncFromFeishu" :loading="syncing">从飞书同步</el-button>
         <el-button @click="showImportDialog = true">批量导入</el-button>
         <el-button type="primary" @click="openCreateDialog">新增竞品</el-button>
       </div>
@@ -99,10 +98,6 @@
           <el-input-number v-model="monitorOpts.maxPosts" :min="1" :max="100" />
           <span style="margin-left: 8px; color: #909399; font-size: 12px">拉取最近多少个作品</span>
         </el-form-item>
-        <el-form-item label="评论上限">
-          <el-input-number v-model="monitorOpts.maxCommentsPerPost" :min="20" :max="1000" :step="20" />
-          <span style="margin-left: 8px; color: #909399; font-size: 12px">每条作品最多拉取评论数（每页 20 条）</span>
-        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showMonitorOpts = false">取消</el-button>
@@ -141,13 +136,12 @@ import { ref, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   fetchCompetitors, createCompetitor, updateCompetitor, deleteCompetitor,
-  importCompetitors, fetchCompetitorGroups, crawlRun, syncFromFeishu as apiSyncFromFeishu,
+  importCompetitors, fetchCompetitorGroups, crawlRun,
 } from '../api';
 
 const competitors = ref<any[]>([]);
 const groups = ref<string[]>([]);
 const loading = ref(false);
-const syncing = ref(false);
 const filters = ref<Record<string, string>>({});
 const showDialog = ref(false);
 const showImportDialog = ref(false);
@@ -261,7 +255,8 @@ async function createMonitorTask(row: any) {
         platform: row.platform,
         competitor_ids: [row.platform_account_id],
         max_posts: monitorOpts.value.maxPosts,
-        max_comments_per_post: monitorOpts.value.maxCommentsPerPost,
+        max_comments_per_post: 0,
+        posts_only: true,
       },
     });
     ElMessage.success('监控任务已创建并启动');
@@ -278,29 +273,13 @@ async function createMonitorTask(row: any) {
 const showMonitorOpts = ref(false);
 const monitorOpts = ref({
   maxPosts: 20,
-  maxCommentsPerPost: 300,
 });
 const monitorTarget = ref<any>(null);
 
 function openMonitorOpts(row: any) {
   monitorTarget.value = row;
-  monitorOpts.value = { maxPosts: 20, maxCommentsPerPost: 300 };
+  monitorOpts.value = { maxPosts: 20 };
   showMonitorOpts.value = true;
-}
-
-async function syncFromFeishu() {
-  syncing.value = true;
-  try {
-    const res = await apiSyncFromFeishu('competitors');
-    const r = res.data.competitors;
-    ElMessage.success(`已从飞书同步 ${r.synced} 条竞品（跳过 ${r.skipped} 条）`);
-    loadCompetitors();
-    loadGroups();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '同步失败，请先在系统设置中配置飞书');
-  } finally {
-    syncing.value = false;
-  }
 }
 
 onMounted(() => {

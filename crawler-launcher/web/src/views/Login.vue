@@ -34,19 +34,12 @@ const loading = ref(false);
 const passkeyLoading = ref(false);
 
 const authContext = computed(() => {
-  const c = String(route.query.context || 'console');
-  return c === 'shortlink' ? 'shortlink' : 'console';
+  return 'console';
 });
 
-const pageTitle = computed(() =>
-  authContext.value === 'shortlink' ? '登录 · 查看线索' : '管理员登录 · 控制台',
-);
+const pageTitle = computed(() => '管理员登录 · 舆情控制台');
 
-const pageHint = computed(() =>
-  authContext.value === 'shortlink'
-    ? '销售账号每条短链仅可打开 1 次；管理员不限次数'
-    : '请使用管理员账号',
-);
+const pageHint = computed(() => '请使用管理员账号');
 
 async function doPasswordLogin() {
   loading.value = true;

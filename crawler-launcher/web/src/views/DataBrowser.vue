@@ -1,7 +1,7 @@
 <template>
   <div>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
-      <h2 style="margin: 0">数据浏览</h2>
+      <h2 style="margin: 0">帖子库</h2>
       <span style="color: #909399; font-size: 14px">共 {{ total }} 条</span>
     </div>
 
@@ -12,17 +12,31 @@
           <el-option label="小红书" value="xiaohongshu" />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="activeTab === 'contents'" label="类型">
+      <el-form-item label="类型">
         <el-select v-model="filters.content_type" placeholder="全部" clearable style="width: 120px" @change="resetAndLoad">
           <el-option label="视频" value="video" />
           <el-option label="笔记" value="note" />
           <el-option label="直播" value="live" />
         </el-select>
       </el-form-item>
+      <el-form-item label="情感">
+        <el-select v-model="filters.sentiment" placeholder="全部" clearable style="width: 120px" @change="resetAndLoad">
+          <el-option label="正面" value="正面" />
+          <el-option label="中性" value="中性" />
+          <el-option label="负面" value="负面" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="风险">
+        <el-select v-model="filters.risk_level" placeholder="全部" clearable style="width: 120px" @change="resetAndLoad">
+          <el-option label="高" value="高" />
+          <el-option label="中" value="中" />
+          <el-option label="低" value="低" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="搜索">
         <el-input
           v-model="filters.keyword"
-          :placeholder="searchPlaceholder"
+          placeholder="标题 / 正文 / 搜索词 / 作者"
           clearable
           style="width: 280px"
           @keyup.enter="resetAndLoad"
@@ -35,126 +49,54 @@
       </el-form-item>
     </el-form>
 
-    <el-tabs v-model="activeTab" @tab-change="onTabChange">
-      <el-tab-pane label="账号" name="accounts">
-        <el-table :data="items" stripe v-loading="loading" size="small">
-          <el-table-column prop="nickname" label="昵称" min-width="140" />
-          <el-table-column prop="handle" label="抖音号" width="120">
-            <template #default="{ row }">{{ row.handle || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="platform_account_id" label="平台 ID" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="platform" label="平台" width="80">
-            <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="follower_count" label="粉丝" width="80" />
-          <el-table-column prop="verification_text" label="认证" min-width="120" show-overflow-tooltip />
-          <el-table-column label="IP属地" width="100">
-            <template #default="{ row }">{{ formatIpLocation(row.ip_location) }}</template>
-          </el-table-column>
-          <el-table-column prop="last_seen_at" label="最近出现" width="160">
-            <template #default="{ row }">{{ formatTime(row.last_seen_at) }}</template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
-      <el-tab-pane label="内容" name="contents">
-        <el-table :data="items" stripe v-loading="loading" size="small">
-          <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="content_type" label="类型" width="80" />
-          <el-table-column prop="platform" label="平台" width="80">
-            <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="source_keyword" label="搜索词" width="140" show-overflow-tooltip />
-          <el-table-column prop="published_at" label="发布时间" width="160">
-            <template #default="{ row }">{{ formatTime(row.published_at) }}</template>
-          </el-table-column>
-          <el-table-column prop="last_seen_at" label="最近出现" width="160">
-            <template #default="{ row }">{{ formatTime(row.last_seen_at) }}</template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
-      <el-tab-pane label="评论" name="comments">
-        <el-table :data="items" stripe v-loading="loading" size="small">
-          <el-table-column prop="body" label="内容" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="content_title" label="帖子标题" min-width="160" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.content_title || '-' }}</template>
-          </el-table-column>
-          <el-table-column label="竞品组ID" min-width="140">
-            <template #default="{ row }">
-              <template v-if="row.competitor_groups?.length">
-                <el-tooltip
-                  v-for="g in row.competitor_groups"
-                  :key="'c-' + g.id"
-                  :content="groupTip(g)"
-                  placement="top"
-                >
-                  <el-tag size="small" type="warning" style="margin: 2px 4px 2px 0; cursor: help">{{ g.id }}</el-tag>
-                </el-tooltip>
-              </template>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="关键词组ID" min-width="140">
-            <template #default="{ row }">
-              <template v-if="row.keyword_groups?.length">
-                <el-tooltip
-                  v-for="g in row.keyword_groups"
-                  :key="'k-' + g.id"
-                  :content="groupTip(g)"
-                  placement="top"
-                >
-                  <el-tag size="small" type="info" style="margin: 2px 4px 2px 0; cursor: help">{{ g.id }}</el-tag>
-                </el-tooltip>
-              </template>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="线索意向" width="90">
-            <template #default="{ row }">
-              <el-tag v-if="row.lead_intent_level" :type="intentTagType(row.lead_intent_level)" size="small">
-                {{ row.lead_intent_level }}
-              </el-tag>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="author_nickname" label="评论者" width="110" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.author_nickname || '-' }}</template>
-          </el-table-column>
-          <el-table-column label="平台号" width="110" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.author_handle || '-' }}</template>
-          </el-table-column>
-          <el-table-column label="主页" min-width="150" show-overflow-tooltip>
-            <template #default="{ row }">
-              <a
-                v-if="row.author_profile_url"
-                :href="row.author_profile_url"
-                target="_blank"
-                rel="noopener noreferrer"
-              >{{ row.author_profile_user_id || '打开主页' }}</a>
-              <span v-else>{{ row.author_profile_user_id || row.author_platform_account_id || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="短链" min-width="180">
-            <template #default="{ row }">
-              <template v-if="row.shortlink_url">
-                <el-link type="primary" :href="row.shortlink_url" target="_blank" style="margin-right: 8px">
-                  打开
-                </el-link>
-                <el-button link type="primary" size="small" @click="copyShortLink(row)">复制</el-button>
-              </template>
-              <span v-else-if="row.author_profile_url" style="color: #909399; font-size: 12px">待生成</span>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="platform" label="平台" width="80">
-            <template #default="{ row }">{{ row.platform === 'douyin' ? '抖音' : row.platform === 'xiaohongshu' ? '小红书' : row.platform || '-' }}</template>
-          </el-table-column>
-          <el-table-column prop="like_count" label="赞" width="60" />
-          <el-table-column prop="published_at" label="时间" width="160">
-            <template #default="{ row }">{{ formatTime(row.published_at) }}</template>
-          </el-table-column>
-        </el-table>
-      </el-tab-pane>
-    </el-tabs>
+    <el-table :data="items" stripe v-loading="loading" size="small">
+      <el-table-column label="风险" width="70">
+        <template #default="{ row }">
+          <el-tag v-if="row.risk_level" :type="riskTagType(row.risk_level)" size="small">{{ row.risk_level }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="情感" width="70">
+        <template #default="{ row }">
+          <el-tag v-if="row.sentiment" :type="sentimentTagType(row.sentiment)" size="small">{{ row.sentiment }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="标题" min-width="220" show-overflow-tooltip>
+        <template #default="{ row }">
+          <a v-if="row.canonical_url" :href="row.canonical_url" target="_blank" rel="noopener noreferrer">
+            {{ row.title || row.platform_content_id }}
+          </a>
+          <span v-else>{{ row.title || row.platform_content_id }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="摘要" min-width="220" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.sentiment_result?.summary || row.sentiment_summary || '-' }}</template>
+      </el-table-column>
+      <el-table-column label="品牌" min-width="130" show-overflow-tooltip>
+        <template #default="{ row }">{{ formatArray(row.brands_mentioned) }}</template>
+      </el-table-column>
+      <el-table-column label="话题" min-width="130" show-overflow-tooltip>
+        <template #default="{ row }">{{ formatArray(row.topics) }}</template>
+      </el-table-column>
+      <el-table-column label="平台" width="80">
+        <template #default="{ row }">{{ platformLabel(row.platform) }}</template>
+      </el-table-column>
+      <el-table-column prop="content_type" label="类型" width="80" />
+      <el-table-column label="作者" width="120" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.author_nickname || row.author_handle || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="source_keyword" label="搜索词" width="120" show-overflow-tooltip />
+      <el-table-column label="互动" width="120">
+        <template #default="{ row }">{{ metricsText(row.metrics) }}</template>
+      </el-table-column>
+      <el-table-column label="发布时间" width="150">
+        <template #default="{ row }">{{ formatTime(row.published_at) }}</template>
+      </el-table-column>
+      <el-table-column label="标注时间" width="150">
+        <template #default="{ row }">{{ formatTime(row.annotated_at) }}</template>
+      </el-table-column>
+    </el-table>
 
     <el-pagination
       v-if="total > 0"
@@ -171,13 +113,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { ElMessage } from 'element-plus';
-import { fetchAccounts, fetchContents, fetchComments } from '../api';
-import { formatIpLocation } from '../utils/display';
-import { intentTagType } from '../utils/intent';
+import { ref, onMounted } from 'vue';
+import { fetchContents } from '../api';
 
-const activeTab = ref<'accounts' | 'contents' | 'comments'>('accounts');
 const items = ref<any[]>([]);
 const loading = ref(false);
 const total = ref(0);
@@ -187,54 +125,25 @@ const filters = ref({
   platform: '',
   keyword: '',
   content_type: '',
+  sentiment: '',
+  risk_level: '',
 });
-const searchPlaceholder = computed(() => {
-  if (activeTab.value === 'accounts') return '昵称 / 抖音号 / sec_uid';
-  if (activeTab.value === 'contents') return '标题 / 正文 / 搜索词';
-  return '评论内容 / 评论者昵称 / 帖子标题';
-});
-
-function formatTime(value: string | null | undefined) {
-  if (!value) return '-';
-  return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
-}
-
-function groupTip(g: { id?: string; name?: string; created_by?: string }) {
-  const parts = [`ID: ${g.id || '-'}`];
-  if (g.name) parts.push(`组名: ${g.name}`);
-  if (g.created_by) parts.push(`创建人: ${g.created_by}`);
-  return parts.join(' · ');
-}
 
 function buildParams() {
   const params: Record<string, string> = {
     limit: String(pageSize.value),
     offset: String((page.value - 1) * pageSize.value),
   };
-  if (filters.value.platform) params.platform = filters.value.platform;
-  if (filters.value.keyword.trim()) params.keyword = filters.value.keyword.trim();
-  if (activeTab.value === 'contents' && filters.value.content_type) {
-    params.content_type = filters.value.content_type;
+  for (const [key, value] of Object.entries(filters.value)) {
+    if (String(value || '').trim()) params[key] = String(value).trim();
   }
   return params;
-}
-
-async function copyShortLink(row: { shortlink_url?: string }) {
-  const url = row.shortlink_url;
-  if (!url) return;
-  try {
-    await navigator.clipboard.writeText(url);
-    ElMessage.success('短链已复制');
-  } catch {
-    ElMessage.error('复制失败');
-  }
 }
 
 async function loadData() {
   loading.value = true;
   try {
-    const fn = { accounts: fetchAccounts, contents: fetchContents, comments: fetchComments }[activeTab.value];
-    const res = await fn!(buildParams());
+    const res = await fetchContents(buildParams());
     items.value = res.data.rows || [];
     total.value = res.data.total || 0;
   } finally {
@@ -252,10 +161,43 @@ function onPageSizeChange() {
   loadData();
 }
 
-function onTabChange() {
-  page.value = 1;
-  filters.value = { platform: '', keyword: '', content_type: '' };
-  loadData();
+function sentimentTagType(value: string) {
+  if (value === '正面') return 'success';
+  if (value === '负面') return 'danger';
+  return 'info';
+}
+
+function riskTagType(value: string) {
+  if (value === '高') return 'danger';
+  if (value === '中') return 'warning';
+  return 'success';
+}
+
+function platformLabel(value: string) {
+  if (value === 'douyin') return '抖音';
+  if (value === 'xiaohongshu') return '小红书';
+  return value || '-';
+}
+
+function formatArray(value: unknown) {
+  return Array.isArray(value) && value.length ? value.join('、') : '-';
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '-';
+  return new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
+}
+
+function metricsText(metrics: Record<string, unknown> | null) {
+  if (!metrics || typeof metrics !== 'object') return '-';
+  const like = metrics.like_count ?? metrics.digg_count ?? metrics.liked_count;
+  const comment = metrics.comment_count;
+  const share = metrics.share_count;
+  return [
+    like !== undefined ? `赞 ${like}` : '',
+    comment !== undefined ? `评 ${comment}` : '',
+    share !== undefined ? `转 ${share}` : '',
+  ].filter(Boolean).join(' / ') || '-';
 }
 
 onMounted(loadData);

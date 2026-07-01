@@ -13,15 +13,12 @@ import cookie from '@fastify/cookie';
 import taskRoutes from './routes/tasks.mjs';
 import dataRoutes from './routes/data.mjs';
 import statsRoutes from './routes/stats.mjs';
+import brandsRoutes from './routes/brands.mjs';
 import configRoutes from './routes/config.mjs';
-import feishuRoutes from './routes/feishu.mjs';
 import authRoutes from './routes/auth.mjs';
-import shortLinkRoutes from './routes/short-links.mjs';
 import intelligenceRoutes from './routes/intelligence.mjs';
 import { registerAccess } from './access.mjs';
 import { startScheduler } from './services/scheduler.mjs';
-import { startFeishuScheduler } from './services/feishu-scheduler.mjs';
-import { backfillMissingShortLinks } from './services/short-link.mjs';
 import { applySchema } from './db/apply-schema.mjs';
 import { startAgentStatusSync } from './services/agent-status-sync.mjs';
 
@@ -82,15 +79,14 @@ await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(dataRoutes);
 await app.register(statsRoutes);
+await app.register(brandsRoutes);
 await app.register(configRoutes);
-await app.register(feishuRoutes);
-await app.register(shortLinkRoutes);
 await app.register(intelligenceRoutes);
 
 // 健康检查
 app.get('/api/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
 
-// 静态前端（生产模式）——/p/:code 短链路由已在 shortLinkRoutes 中注册，须先于 static
+// 静态前端（生产模式）
 const webDist = path.join(__dirname, '..', 'web', 'dist');
 try {
   const { default: staticPlugin } = await import('@fastify/static');
@@ -111,10 +107,6 @@ try {
   app.log.info(`crawler-launcher API listening on :${PORT}`);
   startAgentStatusSync();
   await startScheduler();
-  await startFeishuScheduler();
-  backfillMissingShortLinks({ limit: 3000 }).then((r) => {
-    app.log.info(`[shortlink] backfill scanned=${r.scanned} created=${r.created} skipped=${r.skipped}`);
-  }).catch((e) => app.log.warn(`[shortlink] backfill failed: ${e.message}`));
 } catch (err) {
   app.log.error(err);
   process.exit(1);

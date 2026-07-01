@@ -3,12 +3,12 @@
  */
 
 import { query, one, oneOrNull } from '../db/pool.mjs';
-import { jsonb, toTs, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
+import { listDongfengMatchKeys } from '../../shared/brand-registry.mjs';
+import { jsonb, toTs, truncateTitle, resolveContentUrl, platformFilterSql, resolveLeadCity, formatIpLocation } from '../../shared/utils.mjs';
 import {
   backfillDouyinHandles,
   backfillXhsProfileLinks,
   enrichXhsProfilesForKeyword,
-  repairShortLinksForKeyword,
 } from '../services/account-handle-backfill.mjs';
 import { runAllDataRepairs } from '../services/data-repair.mjs';
 import { fetchEnrichedComments } from '../services/comments-query.mjs';
@@ -72,23 +72,107 @@ export default async function dataRoutes(fastify) {
 
   // 内容列表
   fastify.get('/api/contents', async (req) => {
-    const { id, platform, content_type, keyword, limit = '20', offset = '0' } = req.query;
+    const {
+      id,
+      platform,
+      content_type,
+      keyword,
+      sentiment,
+      risk_level,
+      brand,
+      is_dongfeng_related,
+      needs_escalation,
+      first_seen_since,
+      annotated_since,
+      limit = '20',
+      offset = '0',
+    } = req.query;
     const conditions = [];
     const values = [];
     let idx = 1;
 
-    if (id) { conditions.push(`id = $${idx++}`); values.push(id); }
-    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform); }
-    if (content_type) { conditions.push(`content_type = $${idx++}`); values.push(content_type); }
-    if (keyword) { conditions.push(`(title ilike $${idx++} or body ilike $${idx++} or source_keyword ilike $${idx++})`); values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`); }
+    if (id) { conditions.push(`c.id = $${idx++}`); values.push(id); }
+    if (platform) { idx = applyPlatformFilter(conditions, values, idx, platform, 'c.platform'); }
+    if (content_type) { conditions.push(`c.content_type = $${idx++}`); values.push(content_type); }
+    if (keyword) {
+      conditions.push(`(
+        c.title ilike $${idx}
+        or c.body ilike $${idx + 1}
+        or c.source_keyword ilike $${idx + 2}
+        or a.nickname ilike $${idx + 3}
+      )`);
+      values.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`, `%${keyword}%`);
+      idx += 4;
+    }
+    if (first_seen_since) { conditions.push(`c.first_seen_at >= $${idx++}`); values.push(first_seen_since); }
+    if (sentiment) { conditions.push(`latest.result->>'sentiment' = $${idx++}`); values.push(sentiment); }
+    if (risk_level) { conditions.push(`latest.result->>'risk_level' = $${idx++}`); values.push(risk_level); }
+    if (brand) { conditions.push(`latest.result->'brands_mentioned' ? $${idx++}`); values.push(brand); }
+    if (is_dongfeng_related !== undefined) {
+      const wantDongfeng = String(is_dongfeng_related) === 'true';
+      conditions.push(`${wantDongfeng ? '' : 'not '}exists (
+        select 1
+        from jsonb_array_elements_text(coalesce(latest.result->'brands_mentioned', '[]'::jsonb)) as dongfeng_brand(value)
+        where lower(trim(dongfeng_brand.value)) = any($${idx}::text[])
+      )`);
+      values.push(listDongfengMatchKeys());
+      idx += 1;
+    }
+    if (needs_escalation !== undefined) {
+      conditions.push(`coalesce((latest.result->>'needs_escalation')::boolean, false) = $${idx++}`);
+      values.push(String(needs_escalation) === 'true');
+    }
+    if (annotated_since) { conditions.push(`latest.created_at >= $${idx++}`); values.push(annotated_since); }
 
     const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
     const limitVal = Math.min(parseInt(limit, 10), 100);
     const offsetVal = parseInt(offset, 10);
 
-    const rows = await query(`select * from contents ${where} order by last_seen_at desc limit $${idx++} offset $${idx++}`, [...values, limitVal, offsetVal]);
-    const countRow = await query(`select count(*)::int as total from contents ${where}`, values);
-    return { rows, total: countRow[0]?.total ?? 0 };
+    const baseFrom = `
+      from contents c
+      left join accounts a on a.id = c.author_account_id
+      left join lateral (
+        select la.*
+        from llm_annotations la
+        where la.subject_table = 'contents'
+          and la.subject_id = c.id
+          and la.task_type = 'post_sentiment'
+        order by la.created_at desc
+        limit 1
+      ) latest on true
+    `;
+    const rows = await query(
+      `select c.*,
+              a.nickname as author_nickname,
+              a.handle as author_handle,
+              a.profile_url as author_profile_url,
+              latest.id as annotation_id,
+              latest.created_at as annotated_at,
+              latest.summary as sentiment_summary,
+              latest.confidence as sentiment_confidence,
+              latest.result->>'sentiment' as sentiment,
+              latest.result->>'risk_level' as risk_level,
+              latest.result->'topics' as topics,
+              latest.result->'brands_mentioned' as brands_mentioned,
+              coalesce((latest.result->>'is_dongfeng_related')::boolean, false) as is_dongfeng_related,
+              coalesce((latest.result->>'needs_escalation')::boolean, false) as needs_escalation,
+              latest.result->>'reason' as sentiment_reason,
+              latest.result as sentiment_result
+       ${baseFrom}
+       ${where}
+       order by c.last_seen_at desc
+       limit $${idx++} offset $${idx++}`,
+      [...values, limitVal, offsetVal],
+    );
+    const countRow = await query(`select count(*)::int as total ${baseFrom} ${where}`, values);
+    return {
+      rows: rows.map((row) => ({
+        ...row,
+        title: row.title || (row.body ? row.body.trim().slice(0, 60) + (row.body.trim().length > 60 ? '…' : '') : row.platform_content_id),
+        canonical_url: resolveContentUrl(row) || row.canonical_url,
+      })),
+      total: countRow[0]?.total ?? 0,
+    };
   });
 
   // 评论列表
@@ -381,8 +465,6 @@ export default async function dataRoutes(fastify) {
     const keyword = String(req.body?.keyword || '').trim();
     if (!keyword) throw fastify.httpErrors.badRequest('keyword is required');
     const limit = Math.min(parseInt(req.body?.limit ?? '300', 10) || 300, 500);
-    const profile = await enrichXhsProfilesForKeyword(keyword, { limit });
-    const shortlinks = await repairShortLinksForKeyword(keyword, { limit });
-    return { ...profile, shortlinks };
+    return enrichXhsProfilesForKeyword(keyword, { limit });
   });
 }

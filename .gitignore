@@ -31,3 +31,12 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Large binary outputs (PPT/PDF/DOCX)
+outputs/
+*.pptx
+*.docx
+docs/*.pdf
+
+# Cursor workspace
+*.code-workspace

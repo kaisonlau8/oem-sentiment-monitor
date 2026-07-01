@@ -3,7 +3,7 @@
  * 复用自 tikhub_importer，适配 API 直通模式
  */
 
-import { get, s, n, bool, toTs, truncateTitle, firstUrl, firstNestedStreamUrl, parseJsonString, pickSearchContext, xhsNoteMetrics, normalizePlatform } from './utils.mjs';
+import { get, s, n, bool, toTs, truncateTitle, buildXhsNoteUrl, firstUrl, firstNestedStreamUrl, parseJsonString, pickSearchContext, xhsNoteMetrics, normalizePlatform } from './utils.mjs';
 import { normalizeDouyinAccount, normalizeDouyinSearchAccount, normalizeXhsAccount, douyinUserFromPipelineComment } from './normalizers.mjs';
 import {
   maybeUpsertAccount, upsertContent, upsertComment, upsertTopic, upsertContentTopic,
@@ -223,8 +223,8 @@ async function upsertXhsNote(client, ctx, note, index, fromSearch, counters, llm
 
   const contentId = await upsertContent(client, {
     platform: 'xiaohongshu', platformContentId: s(note.id), contentType,
-    authorAccountId: accountId, title: truncateTitle(note.title || note.display_title),
-    body: note.desc, canonicalUrl: `https://www.xiaohongshu.com/explore/${note.id}`,
+    authorAccountId: accountId, title: truncateTitle(note.title || note.display_title || note.desc),
+    body: note.desc, canonicalUrl: buildXhsNoteUrl(note.id, note.xsec_token),
     publishedAt: toTs(note.timestamp || note.create_time || note.time),
     city: note.ip_location, metrics: xhsNoteMetrics(note),
     sourceKeyword: fromSearch ? ctx.keyword : null,

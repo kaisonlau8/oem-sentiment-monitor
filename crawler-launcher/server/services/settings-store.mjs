@@ -17,21 +17,6 @@ export async function setSetting(key, value) {
   );
 }
 
-export async function getFeishuConfig() {
-  return (await getSetting('feishu')) ?? {};
-}
-
-export async function saveFeishuConfig(partial) {
-  const current = await getFeishuConfig();
-  const next = { ...current, ...partial };
-  if (next.bitable_url && !next.app_token) {
-    const { parseBitableUrl } = await import('../../shared/feishu-bitable.mjs');
-    next.app_token = parseBitableUrl(next.bitable_url);
-  }
-  await setSetting('feishu', next);
-  return next;
-}
-
 export async function getShortlinkConfig() {
   return (await getSetting('shortlink')) ?? {};
 }

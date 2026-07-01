@@ -3,10 +3,10 @@ import { fetchAuthMe } from '../api';
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { title: '管理员登录', public: true } },
-  { path: '/', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '总览' } },
+  { path: '/', name: 'board', component: () => import('../views/SentimentBoard.vue'), meta: { title: '舆情看板', fullscreen: true } },
+  { path: '/dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '数据总览' } },
   { path: '/tasks', name: 'tasks', component: () => import('../views/Tasks.vue'), meta: { title: '爬虫任务' } },
-  { path: '/leads', name: 'leads', component: () => import('../views/Leads.vue'), meta: { title: '线索' } },
-  { path: '/data', name: 'data', component: () => import('../views/DataBrowser.vue'), meta: { title: '数据浏览' } },
+  { path: '/data', name: 'data', component: () => import('../views/DataBrowser.vue'), meta: { title: '帖子库' } },
   { path: '/competitors', name: 'competitors', component: () => import('../views/Competitors.vue'), meta: { title: '竞品配置' } },
   { path: '/keywords', name: 'keywords', component: () => import('../views/Keywords.vue'), meta: { title: '关键词' } },
   { path: '/schedules', name: 'schedules', component: () => import('../views/Schedules.vue'), meta: { title: '定时任务' } },
@@ -19,7 +19,7 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  document.title = `${to.meta.title || '线索猎手'} · 仪表板`;
+  document.title = `${to.meta.title || '东风舆情雷达'} · 舆情监控`;
   if (to.meta.public) return true;
   try {
     const res = await fetchAuthMe();

@@ -38,7 +38,10 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       TIKHUB_API_TOKEN: ${TIKHUB_API_TOKEN:-}
       TIKHUB_BASE_URL: https://api.tikhub.io
-      TIKHUB_RPM: "30"
+      TIKHUB_RPM: ${TIKHUB_RPM:-90}
+      PRODUCT_MODE: ${PRODUCT_MODE:-sentiment}
+      CRAWL_COMMENTS: ${CRAWL_COMMENTS:-false}
+      CRAWL_COMMENT_PROFILES: ${CRAWL_COMMENT_PROFILES:-false}
       PORT: "3000"
       TZ: Asia/Shanghai
       AUTH_SECRET: ${AUTH_SECRET:-}
@@ -48,7 +51,7 @@ services:
       AUTH_BOOTSTRAP_PASSWORD: ${AUTH_BOOTSTRAP_PASSWORD:-}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
-      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-LeadsHunter}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-东风舆情雷达}
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
       CF_ACCESS_ENFORCE: ${CF_ACCESS_ENFORCE:-false}
@@ -58,8 +61,6 @@ services:
       AGENT_TRIGGER_URL: ${AGENT_TRIGGER_URL:-http://agent-api:8000/runs/trigger}
       AGENT_TRIGGER_SECRET: ${AGENT_TRIGGER_SECRET:-}
       AGENT_API_URL: ${AGENT_API_URL:-http://agent-api:8000}
-      # 仅阿里云生产设为 true，本机勿开启，避免用 example.com 短链覆盖飞书评论总表
-      FEISHU_COMMENTS_SYNC_PRIMARY: ${FEISHU_COMMENTS_SYNC_PRIMARY:-false}
       # Docker 内优先 IPv4，降低间歇性 TLS/DNS 解析失败
       NODE_OPTIONS: "--dns-result-order=ipv4first"
     depends_on:

@@ -36,10 +36,6 @@ export const crawlCancel = (taskId: number) => api.post('/crawl/cancel', { task_
 export const fetchAccounts = (params?: Record<string, string>) => api.get('/accounts', { params });
 export const fetchContents = (params?: Record<string, string>) => api.get('/contents', { params });
 export const fetchComments = (params?: Record<string, string>) => api.get('/comments', { params });
-export const fetchLeads = (params?: Record<string, string>) => api.get('/leads', { params });
-export const backfillLeadsFromScores = () => api.post('/leads/backfill-from-scores');
-export const backfillCommenterNicknames = () => api.post('/leads/backfill-commenter-nicknames');
-export const fetchLead = (id: string) => api.get(`/leads/${id}`);
 
 // ---- 评分标注 ----
 export const fetchAnnotations = (params?: Record<string, string>) => api.get('/annotations', { params });
@@ -47,7 +43,16 @@ export const fetchAnnotations = (params?: Record<string, string>) => api.get('/a
 // ---- 统计 ----
 export const fetchOverview = () => api.get('/stats/overview');
 export const fetchTrend = (days?: number) => api.get('/stats/trend', { params: { days } });
+export const fetchSentimentStats = (days?: number) => api.get('/sentiment/stats', { params: { days } });
+export const exportSentimentCsv = (params?: Record<string, string>) => api.get('/sentiment/export.csv', { params, responseType: 'blob' });
 export const fetchApiUsage = (days?: number) => api.get('/api-usage', { params: { days } });
+
+// ---- 品牌分析 ----
+export const fetchBrandAnalysis = () => api.get('/sentiment/brand-analysis');
+export const fetchBrandInsights = () => api.get('/sentiment/brand-insights');
+
+// ---- 品牌 ----
+export const fetchBrandRegistry = () => api.get('/brands/registry');
 
 // ---- 系统 ----
 export const fetchHealth = () => api.get('/health');
@@ -82,19 +87,6 @@ export const updateTikhubToken = (token: string) => api.put('/config/tikhub-toke
 export const fetchRpm = () => api.get('/config/rpm');
 export const updateRpm = (rpm: number) => api.put('/config/rpm', { rpm });
 
-// ---- 飞书多维表格 ----
-export const fetchFeishuConfig = () => api.get('/config/feishu');
-export const updateFeishuConfig = (data: {
-  app_id?: string;
-  app_secret?: string;
-  bitable_url?: string;
-  sync_schedule_enabled?: boolean;
-  sync_cron?: string;
-}) => api.put('/config/feishu', data);
-export const testFeishuConnection = () => api.post('/config/feishu/test');
-export const syncFromFeishu = (type: 'all' | 'competitors' | 'keywords' = 'all') =>
-  api.post('/config/feishu/sync', { type });
-
 // ---- 鉴权 ----
 export const fetchAuthMe = () => api.get('/auth/me');
 export const loginWithPassword = (username: string, password: string, context = 'console') =>
@@ -119,11 +111,3 @@ export const createUser = (data: {
 export const deactivateUser = (id: string) => api.delete(`/auth/users/${id}`);
 export const updateUser = (id: string, data: { password?: string; notes?: string }) =>
   api.patch(`/auth/users/${id}`, data);
-
-// ---- 阅后即焚短链 ----
-export const fetchShortlinkConfig = () => api.get('/config/shortlink');
-export const updateShortlinkConfig = (data: { domain?: string; protocol?: string }) =>
-  api.put('/config/shortlink', data);
-export const createShortLink = (comment_id: string) => api.post('/short-links', { comment_id });
-export const batchLookupShortLinks = (comment_ids: string[]) =>
-  api.post('/short-links/batch-lookup', { comment_ids });

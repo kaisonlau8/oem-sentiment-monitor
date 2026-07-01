@@ -2,9 +2,9 @@
   <div class="task-pipeline">
     <div class="task-pipeline__label">
       <span>{{ pipeline.label }}</span>
-      <span v-if="(pipeline.comments ?? 0) > 0 && pipeline.phase.startsWith('agent')" class="task-pipeline__meta">
-        评论 {{ pipeline.comments }}
-        <template v-if="pipeline.agent?.posted_leads != null"> · 线索 +{{ pipeline.agent.posted_leads }}</template>
+      <span v-if="((pipeline.contents ?? pipeline.comments) ?? 0) > 0 && pipeline.phase.startsWith('agent')" class="task-pipeline__meta">
+        帖子 {{ pipeline.contents ?? pipeline.comments }}
+        <template v-if="pipeline.agent?.posted_annotations != null"> · 标注 +{{ pipeline.agent.posted_annotations }}</template>
       </span>
       <span v-else-if="pipeline.phase === 'crawling' && (pipeline.api_calls ?? 0) > 0" class="task-pipeline__meta">
         API {{ pipeline.api_calls }}
@@ -35,10 +35,11 @@ const props = withDefaults(defineProps<{
     indeterminate?: boolean;
     phase: string;
     comments?: number;
+    contents?: number;
     api_calls?: number;
     stepActive?: number;
     steps?: { key: string; label: string; status: string }[];
-    agent?: { posted_leads?: number | null };
+    agent?: { posted_annotations?: number | null; posted_leads?: number | null };
   };
   showSteps?: boolean;
 }>(), {

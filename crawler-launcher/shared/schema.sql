@@ -129,7 +129,6 @@ create table if not exists comments (
   raw_latest jsonb,
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
-  feishu_record_id text,
   unique (platform, platform_comment_id)
 );
 
@@ -448,9 +447,9 @@ create index if not exists idx_accounts_nickname on accounts(platform, nickname)
 create index if not exists idx_accounts_handle on accounts(platform, handle);
 create index if not exists idx_contents_author on contents(author_account_id);
 create index if not exists idx_contents_published on contents(platform, published_at desc);
+create index if not exists idx_contents_last_seen on contents(last_seen_at desc);
+create index if not exists idx_contents_platform_last_seen on contents(platform, last_seen_at desc);
 create index if not exists idx_contents_metrics_gin on contents using gin(metrics);
-alter table comments add column if not exists feishu_record_id text;
-create index if not exists idx_comments_feishu_record on comments(feishu_record_id) where feishu_record_id is not null;
 create index if not exists idx_comments_content on comments(content_id);
 create index if not exists idx_comments_author on comments(author_account_id);
 create index if not exists idx_comments_published on comments(platform, published_at desc);
@@ -472,9 +471,26 @@ alter table comment_crawl_sources add column if not exists group_id text;
 
 create index if not exists idx_comment_crawl_sources_comment on comment_crawl_sources(comment_id);
 create index if not exists idx_comment_crawl_sources_group on comment_crawl_sources(source_type, group_id);
+
+create table if not exists content_crawl_sources (
+  id uuid primary key default gen_random_uuid(),
+  content_id uuid not null references contents(id) on delete cascade,
+  source_type text not null check (source_type in ('competitor_group', 'keyword_group', 'keyword', 'competitor')),
+  group_id text,
+  group_name text,
+  crawl_file_id uuid references crawl_files(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_content_crawl_sources_content on content_crawl_sources(content_id);
+create index if not exists idx_content_crawl_sources_group on content_crawl_sources(source_type, group_id, group_name);
+create unique index if not exists uq_content_crawl_sources_group
+  on content_crawl_sources(content_id, source_type, coalesce(group_id, ''), coalesce(group_name, ''));
 create index if not exists idx_topics_name on topics(platform, name);
 create index if not exists idx_search_queries_keyword on search_queries(platform, keyword);
 create index if not exists idx_llm_jobs_status on llm_jobs(status, priority, created_at);
 create index if not exists idx_llm_annotations_subject on llm_annotations(subject_table, subject_id);
+create index if not exists idx_llm_annotations_task_subject_created
+  on llm_annotations(task_type, subject_table, subject_id, created_at desc);
 create index if not exists idx_llm_annotations_tags on llm_annotations using gin(tags);
 create index if not exists idx_llm_annotations_result on llm_annotations using gin(result);

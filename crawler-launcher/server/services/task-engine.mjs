@@ -9,7 +9,6 @@ import { createCrawlRun, upsertCrawlFile, recordImportError } from '../../shared
 import * as parsers from '../../shared/parsers.mjs';
 import { sha256 } from '../../shared/utils.mjs';
 import { triggerAgentEvaluation } from './agent-trigger.mjs';
-import { triggerCommentsFeishuSync } from './feishu-comment-trigger.mjs';
 import {
   enrichDouyinProfilesForSecUids,
   enrichXhsProfilesForUserIds,
@@ -188,13 +187,15 @@ async function executeTask(taskId, signal) {
 
     await query(`update tasks set status = 'completed', result = $1, crawl_run_id = $2, finished_at = now(), updated_at = now() where id = $3`, [JSON.stringify(counters), runId, taskId]);
 
-    if (counters.comments > 0) {
+    if (counters.contents > 0) {
       await query(`update tasks set agent_status = 'pending', updated_at = now() where id = $1`, [taskId]);
-      triggerCommentsFeishuSync({ crawlRunId: runId, taskId }).catch(() => {});
       triggerAgentEvaluation({
         taskId,
         crawlRunId: runId,
         comments: counters.comments,
+        contents: counters.contents,
+        subjectTable: 'contents',
+        analysisType: 'post_sentiment',
         taskType: task.task_type,
         taskStartedAt: task.started_at,
       }).catch(() => {});
@@ -218,8 +219,9 @@ function checkCancelled(signal) {
 export async function executeKeywordSearch(dbClient, tikhub, runId, params, counters, llmOpts, signal) {
   const keyword = params.keyword;
   const platforms = params.platforms || ['douyin', 'xiaohongshu'];
-  const maxPages = params.max_pages ?? 3;
+  const maxPages = params.max_pages ?? 1;
   const maxCommentPages = params.max_comment_pages ?? 5;
+  const crawlComments = shouldCrawlComments(params);
 
   if (platforms.includes('douyin')) {
     checkCancelled(signal);
@@ -228,32 +230,25 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
       checkCancelled(signal);
       await importApiResponse(dbClient, runId, 'douyin', 'douyin_video_search_v2', keyword, result, counters, llmOpts);
     }
-    // 08 账号搜索
-    checkCancelled(signal);
-    const userResult = await tikhub.request('douyin_user_search', { keyword });
-    await importApiResponse(dbClient, runId, 'douyin', 'douyin_user_search_v2', keyword, userResult, counters, llmOpts);
-    // 07 话题搜索
-    checkCancelled(signal);
-    const challengeResult = await tikhub.request('douyin_challenge_search', { keyword });
-    await importApiResponse(dbClient, runId, 'douyin', 'douyin_challenge_search_v2', keyword, challengeResult, counters, llmOpts);
 
-    // 对搜索到的视频逐条拉评论
-    checkCancelled(signal);
-    const douyinContentIds = await query(
-      `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'douyin' AND source_keyword = $1`,
-      [keyword],
-    );
-    for (const row of douyinContentIds) {
+    if (crawlComments) {
       checkCancelled(signal);
-      let commentCursor = 0;
-      let pages = 0;
-      while (pages < maxCommentPages) {
-        const commentsResult = await tikhub.request('douyin_video_comments', { aweme_id: row.platform_content_id, cursor: commentCursor });
-        await importApiResponse(dbClient, runId, 'douyin', 'douyin_video_comments', row.platform_content_id, commentsResult, counters, llmOpts);
-        pages += 1;
-        if (!tikhub._extractHasMore('douyin_video_comments', commentsResult.body)) break;
-        commentCursor = tikhub._extractNextCursor('douyin_video_comments', commentsResult.body);
-        if (!commentCursor && commentCursor !== 0) break;
+      const douyinContentIds = await query(
+        `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'douyin' AND source_keyword = $1`,
+        [keyword],
+      );
+      for (const row of douyinContentIds) {
+        checkCancelled(signal);
+        let commentCursor = 0;
+        let pages = 0;
+        while (pages < maxCommentPages) {
+          const commentsResult = await tikhub.request('douyin_video_comments', { aweme_id: row.platform_content_id, cursor: commentCursor });
+          await importApiResponse(dbClient, runId, 'douyin', 'douyin_video_comments', row.platform_content_id, commentsResult, counters, llmOpts);
+          pages += 1;
+          if (!tikhub._extractHasMore('douyin_video_comments', commentsResult.body)) break;
+          commentCursor = tikhub._extractNextCursor('douyin_video_comments', commentsResult.body);
+          if (!commentCursor && commentCursor !== 0) break;
+        }
       }
     }
   }
@@ -266,36 +261,37 @@ export async function executeKeywordSearch(dbClient, tikhub, runId, params, coun
       await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_search_notes', keyword, result, counters, llmOpts);
     }
 
-    // 对搜索到的笔记逐条拉评论
-    checkCancelled(signal);
-    const xhsContentIds = await query(
-      `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'xiaohongshu' AND source_keyword = $1`,
-      [keyword],
-    );
-    for (const row of xhsContentIds) {
+    if (crawlComments) {
       checkCancelled(signal);
-      let commentCursor = '';
-      let pages = 0;
-      while (pages < maxCommentPages) {
-        const commentsResult = await tikhub.request('xhs_note_comments', { note_id: row.platform_content_id, cursor: commentCursor, index: pages });
-        await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_note_comments', row.platform_content_id, commentsResult, counters, llmOpts);
-        pages += 1;
-        if (!tikhub._extractHasMore('xhs_note_comments', commentsResult.body)) break;
-        commentCursor = tikhub._extractNextCursor('xhs_note_comments', commentsResult.body) ?? '';
+      const xhsContentIds = await query(
+        `SELECT platform_content_id, xsec_token FROM contents WHERE platform = 'xiaohongshu' AND source_keyword = $1`,
+        [keyword],
+      );
+      for (const row of xhsContentIds) {
+        checkCancelled(signal);
+        let commentCursor = '';
+        let pages = 0;
+        while (pages < maxCommentPages) {
+          const commentsResult = await tikhub.request('xhs_note_comments', { note_id: row.platform_content_id, cursor: commentCursor, index: pages });
+          await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_note_comments', row.platform_content_id, commentsResult, counters, llmOpts);
+          pages += 1;
+          if (!tikhub._extractHasMore('xhs_note_comments', commentsResult.body)) break;
+          commentCursor = tikhub._extractNextCursor('xhs_note_comments', commentsResult.body) ?? '';
+        }
       }
-    }
 
-    // 评论 API 的 userid 不能直接拼主页（会 404）；用 red_id 调 TikHub 解析 share_link
-    checkCancelled(signal);
-    const profileEnrich = await enrichXhsProfilesForKeyword(keyword, { tikhub, limit: 500 });
-    counters.profileEnriched = profileEnrich.updated ?? 0;
-    counters.profileEnrichFailed = profileEnrich.failed ?? 0;
+      checkCancelled(signal);
+      const profileEnrich = await enrichXhsProfilesForKeyword(keyword, { tikhub, limit: 500 });
+      counters.profileEnriched = profileEnrich.updated ?? 0;
+      counters.profileEnrichFailed = profileEnrich.failed ?? 0;
+    }
   }
 }
 
 export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, counters, llmOpts, signal) {
   const platform = params.platform || 'douyin';
   const competitorIds = params.competitor_ids || [];
+  const crawlComments = shouldCrawlComments(params);
 
   for (const id of competitorIds) {
     checkCancelled(signal);
@@ -303,6 +299,11 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
     if (platform === 'douyin') {
       const resolved = await tikhub.resolveDouyinSecUid(id);
       const secUid = resolved.sec_uid;
+      if (!crawlComments) {
+        const postsResult = await tikhub.request('douyin_user_posts', { sec_user_id: secUid });
+        await importApiResponse(dbClient, runId, 'douyin', 'douyin_user_post_videos', secUid, postsResult, counters, llmOpts);
+        continue;
+      }
       const result = await tikhub.runDouyinCompetitorMonitor(secUid, {
         maxPosts: params.max_posts ?? 20,
         maxCommentPages: Math.ceil((params.max_comments_per_post ?? 300) / 20),
@@ -371,6 +372,11 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_user_info', xhsUserId, userInfoResult, counters, llmOpts);
 
       checkCancelled(signal);
+      if (!crawlComments) {
+        const notesResult = await tikhub.request('xhs_user_notes', { user_id: xhsUserId });
+        await importApiResponse(dbClient, runId, 'xiaohongshu', 'xhs_user_posted_notes', xhsUserId, notesResult, counters, llmOpts);
+        continue;
+      }
       const result = await tikhub.runXhsCompetitorMonitor(xhsUserId, {
         maxNotes: params.max_posts ?? 20,
         maxCommentPages: Math.ceil((params.max_comments_per_post ?? 300) / 20),
@@ -418,6 +424,14 @@ export async function executeCompetitorMonitor(dbClient, tikhub, runId, params, 
       }
     }
   }
+}
+
+function shouldCrawlComments(params = {}) {
+  if (params.posts_only === true) return false;
+  if (params.max_comments_per_post === 0 || params.max_comment_pages === 0) return false;
+  const mode = String(process.env.PRODUCT_MODE || 'sentiment').toLowerCase();
+  if (mode === 'sentiment') return false;
+  return String(process.env.CRAWL_COMMENTS || 'false').toLowerCase() === 'true';
 }
 
 export async function executeDeepCrawl(dbClient, tikhub, runId, params, counters, llmOpts, signal) {

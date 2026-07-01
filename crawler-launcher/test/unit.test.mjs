@@ -5,7 +5,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RateLimiter, ENDPOINTS, getSharedRateLimiter, setSharedRpm, resetSharedRateLimiter } from '../shared/tikhub-api.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { RateLimiter, ENDPOINTS, TikHubClient, getSharedRateLimiter, setSharedRpm, resetSharedRateLimiter } from '../shared/tikhub-api.mjs';
 import { executeDeepCrawl } from '../server/services/task-engine.mjs';
 import { isDouyinSecUid, normalizeDouyinAccountInput } from '../shared/douyin-account-resolver.mjs';
 import { douyinUserFromPipelineComment, normalizeDouyinAccount } from '../shared/normalizers.mjs';
@@ -125,30 +128,113 @@ test('buildTaskPipeline 展示爬取与 Agent 阶段', async () => {
   assert.equal(agentRunning.label, 'Agent 分析中…');
 });
 
-test('mapCommentToFeishuFields 映射评论总表字段', async () => {
-  const { mapCommentToFeishuFields } = await import('../server/services/feishu-comments-sync.mjs');
-  const fields = mapCommentToFeishuFields({
-    id: 'c1a909f9-abe1-4ae8-b68c-4937b9f6dce5',
-    body: '这款车首付多少钱？',
-    content_title: '智己LS6体验',
-    competitor_groups: [{ id: 'CG001', name: '竞品A' }],
-    keyword_groups: [{ id: 'KG002' }],
-    lead_intent_level: '高意向',
-    author_nickname: '车友小王',
-    shortlink_url: 'https://a-link.example.com/p/abc',
+test('brand-registry 正确识别东风系与竞品', async () => {
+  const {
+    resolveBrand,
+    isDongfengBrand,
+    isCompetitorBrand,
+    normalizeBrandList,
+    enrichBrandVolumeRow,
+  } = await import('../shared/brand-registry.mjs');
+
+  assert.equal(resolveBrand('岚图').group, 'dongfeng');
+  assert.equal(resolveBrand('eπ').canonical, '奕派');
+  assert.equal(resolveBrand('日产').canonical, '东风日产');
+  assert.equal(resolveBrand('本田').canonical, '东风本田');
+  assert.equal(resolveBrand('日产').group, 'dongfeng');
+  assert.equal(resolveBrand('本田').group, 'dongfeng');
+  assert.equal(resolveBrand('极氪').group, 'competitor');
+  assert.equal(resolveBrand('智己').group, 'competitor');
+  assert.equal(isDongfengBrand('岚图'), true);
+  assert.equal(isDongfengBrand('极氪'), false);
+  assert.equal(isCompetitorBrand('智己'), true);
+  assert.deepEqual(normalizeBrandList(['岚图汽车', '岚图', '极氪']), ['岚图', '极氪']);
+
+  const enriched = enrichBrandVolumeRow({ brand: '智己', mention_count: 2 });
+  assert.equal(enriched.is_dongfeng_brand, false);
+  assert.equal(enriched.is_competitor_brand, true);
+  assert.equal(enriched.brand_group_label, '竞品');
+
+  const voyah = enrichBrandVolumeRow({ brand: 'VOYAH', mention_count: 5 });
+  assert.equal(voyah.brand, '岚图');
+  assert.equal(voyah.is_dongfeng_brand, true);
+});
+
+const __testDir = path.dirname(fileURLToPath(import.meta.url));
+const fixturePath = (...parts) => path.join(__testDir, '..', '..', 'tikhub_search_validation', ...parts);
+
+function loadFixture(name) {
+  return JSON.parse(readFileSync(fixturePath(name), 'utf8')).body;
+}
+
+test('抖音关键词搜索 has_more / cursor / search_id 解析', () => {
+  const client = new TikHubClient('test-token');
+  const body = loadFixture('01_douyin_fetch_video_search_v2.json');
+  assert.equal(client._extractHasMore('douyin_video_search', body), true);
+  assert.equal(client._extractNextCursor('douyin_video_search', body), 8);
+  assert.equal(client._extractSearchId('douyin_video_search', body), '20260521003626BDACA4EE3DB19EA32F1C');
+  assert.ok(client._extractBacktrace('douyin_video_search', body));
+});
+
+test('小红书笔记搜索 has_more / next_page 解析', () => {
+  const client = new TikHubClient('test-token');
+  const body = loadFixture('11_xhs_app_v2_search_notes.json');
+  assert.equal(client._extractHasMore('xhs_search_notes', body), true);
+  assert.equal(client._extractNextCursor('xhs_search_notes', body), 2);
+});
+
+test('requestPaginated 抖音关键词搜索按 max_pages 翻页', async () => {
+  const client = new TikHubClient('test-token');
+  const body = loadFixture('01_douyin_fetch_video_search_v2.json');
+  const calls = [];
+  client.request = async (endpoint, params) => {
+    calls.push({ endpoint, params });
+    if (calls.length === 1) return { body, meta: { ok: true } };
+    return { body: { data: { business_config: { has_more: 0 } } }, meta: { ok: true } };
+  };
+
+  const pages = [];
+  for await (const result of client.requestPaginated('douyin_video_search', { keyword: '武汉 二手车' }, { maxPages: 3 })) {
+    pages.push(result);
+  }
+
+  assert.equal(pages.length, 2);
+  assert.equal(calls[0].params.cursor, 0);
+  assert.equal(calls[1].params.cursor, 8);
+  assert.equal(calls[1].params.search_id, '20260521003626BDACA4EE3DB19EA32F1C');
+  assert.ok(calls[1].params.backtrace);
+});
+
+test('buildXhsNoteUrl 拼接 xsec_token 供浏览器打开', async () => {
+  const { buildXhsNoteUrl, resolveContentUrl } = await import('../shared/utils.mjs');
+  const url = buildXhsNoteUrl('6a0eb0f70000000035027496', 'YBUheTxT9c44TSJVNo1hMDPe7iNZBIuY5b82l6yqM__hQ=');
+  assert.match(url, /xsec_token=/);
+  assert.match(url, /xsec_source=pc_search/);
+  const resolved = resolveContentUrl({
     platform: 'xiaohongshu',
-    like_count: 12,
-    published_at: '2026-06-13T08:30:00.000Z',
+    platform_content_id: '6a0eb0f70000000035027496',
+    canonical_url: 'https://www.xiaohongshu.com/explore/6a0eb0f70000000035027496',
+    xsec_token: 'YBUheTxT9c44TSJVNo1hMDPe7iNZBIuY5b82l6yqM__hQ=',
   });
-  assert.equal(fields['评论ID'], 'c1a909f9-abe1-4ae8-b68c-4937b9f6dce5');
-  assert.equal(fields['内容'], '这款车首付多少钱？');
-  assert.equal(fields['帖子标题'], '智己LS6体验');
-  assert.equal(fields['竞品组ID'], 'CG001');
-  assert.equal(fields['关键词组ID'], 'KG002');
-  assert.equal(fields['线索意向'], '高意向');
-  assert.equal(fields['评论者'], '车友小王');
-  assert.deepEqual(fields['短链'], { link: 'https://a-link.example.com/p/abc', text: 'https://a-link.example.com/p/abc' });
-  assert.equal(fields['平台'], '小红书');
-  assert.equal(fields['赞'], '12');
-  assert.ok(fields['时间']);
+  assert.match(resolved, /xsec_token=/);
+});
+
+test('requestPaginated 小红书笔记搜索按 max_pages 翻页', async () => {
+  const client = new TikHubClient('test-token');
+  const body = loadFixture('11_xhs_app_v2_search_notes.json');
+  const calls = [];
+  client.request = async (endpoint, params) => {
+    calls.push({ endpoint, params });
+    if (calls.length === 1) return { body, meta: { ok: true } };
+    return { body: { data: { page: 2 } }, meta: { ok: true } };
+  };
+
+  const pages = [];
+  for await (const result of client.requestPaginated('xhs_search_notes', { keyword: '武汉 二手车' }, { maxPages: 3 })) {
+    pages.push(result);
+  }
+
+  assert.equal(pages.length, 2);
+  assert.equal(calls[0].params.page, 1);
+  assert.equal(calls[1].params.page, 2);
 });

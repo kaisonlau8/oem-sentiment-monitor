@@ -49,7 +49,7 @@ const PHASE_LABELS = {
   queued: '排队等待',
   crawling: '爬取中…',
   failed: '爬取失败',
-  agent_skipped: '已完成（无评论）',
+  agent_skipped: '已完成（无新帖子）',
   agent_pending: '等待 Agent…',
   agent_running: 'Agent 分析中…',
   agent_done: '全部完成',
@@ -60,6 +60,8 @@ const PHASE_LABELS = {
 export function buildTaskPipeline(task, { apiCalls = 0 } = {}) {
   const result = parseJson(task.result);
   const comments = Number(result.comments ?? 0);
+  const contents = Number(result.contents ?? 0);
+  const analysisItems = contents || comments;
   const agentResult = parseJson(task.agent_result);
   let phase = 'queued';
   let progress = 5;
@@ -82,7 +84,7 @@ export function buildTaskPipeline(task, { apiCalls = 0 } = {}) {
     phase = 'failed';
     progress = 100;
   } else if (task.status === 'completed') {
-    if (comments <= 0) {
+    if (analysisItems <= 0) {
       phase = task.agent_status === 'skipped' ? 'agent_skipped' : 'done';
       progress = 100;
     } else {
@@ -100,8 +102,8 @@ export function buildTaskPipeline(task, { apiCalls = 0 } = {}) {
           active = true;
           indeterminate = true;
           progress = 70;
-          if (agentResult?.scanned_count != null && agentResult?.comments_fetched) {
-            const total = Math.max(agentResult.comments_fetched, comments);
+          if (agentResult?.scanned_count != null && (agentResult?.contents_fetched || agentResult?.comments_fetched)) {
+            const total = Math.max(agentResult.contents_fetched || agentResult.comments_fetched, analysisItems);
             progress = Math.min(95, 50 + Math.round((agentResult.scanned_count / total) * 45));
             indeterminate = false;
           }
@@ -147,12 +149,14 @@ export function buildTaskPipeline(task, { apiCalls = 0 } = {}) {
     stepActive: stepActive >= 0 ? stepActive : steps.filter((s) => s.status === 'done').length,
     api_calls: apiCalls,
     comments,
+    contents,
     agent: {
       status: task.agent_status ?? null,
       run_id: task.agent_run_id ?? null,
       error: task.agent_error ?? null,
       scanned: agentResult?.scanned_count ?? null,
       scored: agentResult?.scored_count ?? null,
+      posted_annotations: agentResult?.posted_annotations ?? null,
       posted_leads: agentResult?.posted_leads ?? null,
       triggered_at: task.agent_triggered_at ?? null,
       finished_at: task.agent_finished_at ?? null,
@@ -164,6 +168,6 @@ export function taskNeedsLivePolling(task) {
   if (['pending', 'running'].includes(task.status)) return true;
   if (task.status !== 'completed') return false;
   const result = parseJson(task.result);
-  if (Number(result.comments ?? 0) <= 0) return false;
+  if (Number(result.contents ?? 0) <= 0 && Number(result.comments ?? 0) <= 0) return false;
   return !task.agent_status || ['pending', 'running'].includes(task.agent_status);
 }

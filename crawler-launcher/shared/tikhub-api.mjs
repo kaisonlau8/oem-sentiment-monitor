@@ -318,24 +318,39 @@ export class TikHubClient {
 
   async *requestPaginated(endpoint, params = {}, options = {}) {
     const maxPages = options.maxPages ?? 3;
-    let page = 0;
+    let iterations = 0;
     let cursor = params.cursor ?? 0;
-    let searchId = '';
+    let searchId = params.search_id || '';
+    let backtrace = params.backtrace || '';
+    let xhsPage = params.page ?? 1;
 
-    while (page < maxPages) {
-      const pageParams = { ...params, cursor };
-      if (searchId) pageParams.search_id = searchId;
+    while (iterations < maxPages) {
+      const pageParams = { ...params };
+      if (this._usesPagePagination(endpoint)) {
+        pageParams.page = xhsPage;
+      } else {
+        pageParams.cursor = cursor;
+        if (searchId) pageParams.search_id = searchId;
+        if (backtrace) pageParams.backtrace = backtrace;
+      }
 
       const result = await this.request(endpoint, pageParams, options);
       yield result;
 
-      // 检查是否有更多数据
-      const hasMore = this._extractHasMore(endpoint, result.body);
-      if (!hasMore) break;
+      if (!this._extractHasMore(endpoint, result.body)) break;
 
-      cursor = this._extractNextCursor(endpoint, result.body) ?? cursor + 20;
-      searchId = this._extractSearchId(endpoint, result.body) ?? searchId;
-      page++;
+      if (this._usesPagePagination(endpoint)) {
+        const nextPage = this._extractNextCursor(endpoint, result.body);
+        if (nextPage == null) break;
+        xhsPage = nextPage;
+      } else {
+        const nextCursor = this._extractNextCursor(endpoint, result.body);
+        if (nextCursor == null) break;
+        cursor = nextCursor;
+        searchId = this._extractSearchId(endpoint, result.body) ?? searchId;
+        backtrace = this._extractBacktrace(endpoint, result.body) ?? backtrace;
+      }
+      iterations += 1;
     }
   }
 
@@ -551,14 +566,43 @@ export class TikHubClient {
     };
   }
 
+  _usesPagePagination(endpoint) {
+    return endpoint === 'xhs_search_notes' || endpoint === 'xhs_search_users';
+  }
+
+  _isDouyinSearchEndpoint(endpoint) {
+    return endpoint === 'douyin_video_search'
+      || endpoint === 'douyin_video_search_web'
+      || endpoint === 'douyin_challenge_search';
+  }
+
+  _douyinSearchConfig(body) {
+    return body?.data?.business_config ?? null;
+  }
+
+  _truthyHasMore(value) {
+    return value === 1 || value === true || value === '1';
+  }
+
   _extractHasMore(endpoint, body) {
     if (!body?.data) return false;
+    // 抖音关键词/话题搜索（POST v2 与 Web 兜底共用 business_config）
+    if (this._isDouyinSearchEndpoint(endpoint)) {
+      const cfg = this._douyinSearchConfig(body);
+      return cfg ? this._truthyHasMore(cfg.has_more) : false;
+    }
     // 抖音评论
     if (endpoint === 'douyin_video_comments') return (body.data.has_more ?? 0) === 1;
     // 抖音用户作品
     if (endpoint === 'douyin_user_posts') return (body.data.has_more ?? 0) === 1;
     // 抖音用户搜索
     if (endpoint === 'douyin_user_search') return body.data?.data?.has_more ?? false;
+    // 小红书笔记/用户搜索（page + next_page）
+    if (this._usesPagePagination(endpoint)) {
+      const data = body.data;
+      if (!data || data.next_page == null) return false;
+      return Number(data.next_page) > Number(data.page ?? 0);
+    }
     // 小红书评论
     if (endpoint === 'xhs_note_comments') return body.data?.data?.has_more ?? false;
     // 小红书用户笔记
@@ -568,9 +612,18 @@ export class TikHubClient {
 
   _extractNextCursor(endpoint, body) {
     if (!body?.data) return null;
+    if (this._isDouyinSearchEndpoint(endpoint)) {
+      const next = this._douyinSearchConfig(body)?.next_page;
+      if (!next || next.cursor == null) return null;
+      return Number(next.cursor);
+    }
     if (endpoint === 'douyin_video_comments') return body.data.cursor;
     if (endpoint === 'douyin_user_posts') return body.data.cursor;
     if (endpoint === 'douyin_user_search') return body.data?.data?.cursor;
+    if (this._usesPagePagination(endpoint)) {
+      const nextPage = body.data?.next_page;
+      return nextPage == null ? null : Number(nextPage);
+    }
     if (endpoint === 'xhs_note_comments') return body.data?.data?.cursor;
     if (endpoint === 'xhs_user_notes') return body.data?.data?.cursor;
     return null;
@@ -578,10 +631,18 @@ export class TikHubClient {
 
   _extractSearchId(endpoint, body) {
     if (!body?.data) return null;
-    if (endpoint === 'douyin_video_search' || endpoint === 'douyin_video_search_web') {
-      return body.data.search_id || null;
+    if (this._isDouyinSearchEndpoint(endpoint)) {
+      return body.data?.business_config?.next_page?.search_id
+        || body.data?.log?.search_id
+        || body.data?.search_id
+        || null;
     }
     return null;
+  }
+
+  _extractBacktrace(endpoint, body) {
+    if (!this._isDouyinSearchEndpoint(endpoint)) return null;
+    return body?.data?.business_config?.backtrace || null;
   }
 
   _sleep(ms) {

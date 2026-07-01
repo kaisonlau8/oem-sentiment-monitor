@@ -83,8 +83,8 @@
           </el-descriptions-item>
           <el-descriptions-item label="开始时间">{{ formatTime(detailStats?.started_at) }}</el-descriptions-item>
           <el-descriptions-item label="结束时间">{{ formatTime(detailStats?.finished_at) }}</el-descriptions-item>
-          <el-descriptions-item v-if="detailStats?.pipeline?.agent?.posted_leads != null" label="新增线索">
-            {{ detailStats.pipeline.agent.posted_leads }}
+          <el-descriptions-item v-if="detailStats?.pipeline?.agent?.posted_annotations != null" label="新增标注">
+            {{ detailStats.pipeline.agent.posted_annotations }}
           </el-descriptions-item>
           <el-descriptions-item v-if="detailStats?.error_message" label="错误" :span="2">
             <span style="color: #f56c6c">{{ detailStats.error_message }}</span>
@@ -178,10 +178,6 @@
           <el-form-item label="作品数">
             <el-input-number v-model="newTask.maxPosts" :min="1" :max="100" />
             <span style="margin-left: 8px; color: #909399; font-size: 12px">拉取最近多少个作品</span>
-          </el-form-item>
-          <el-form-item label="评论上限">
-            <el-input-number v-model="newTask.maxCommentsPerPost" :min="20" :max="1000" :step="20" />
-            <span style="margin-left: 8px; color: #909399; font-size: 12px">每条作品最多拉取评论数（每页 20 条）</span>
           </el-form-item>
         </template>
 
@@ -390,13 +386,20 @@ async function createNewTask() {
   try {
     let params: Record<string, any> = {};
     if (newTask.value.type === 'keyword_search') {
-      params = { keyword: newTask.value.keyword, platforms: newTask.value.platforms, max_pages: newTask.value.maxPages };
+      params = {
+        keyword: newTask.value.keyword,
+        platforms: newTask.value.platforms,
+        max_pages: newTask.value.maxPages,
+        posts_only: true,
+        max_comments_per_post: 0,
+      };
     } else if (newTask.value.type === 'competitor_monitor') {
       params = {
         platform: newTask.value.platform,
         competitor_ids: newTask.value.competitorIds.split('\n').map(s => s.trim()).filter(Boolean),
         max_posts: newTask.value.maxPosts,
-        max_comments_per_post: newTask.value.maxCommentsPerPost,
+        max_comments_per_post: 0,
+        posts_only: true,
       };
     } else if (newTask.value.type === 'deep_crawl') {
       params = { platform: newTask.value.platform, target_type: newTask.value.targetType, target_ids: newTask.value.targetIds.split('\n').map(s => s.trim()).filter(Boolean) };

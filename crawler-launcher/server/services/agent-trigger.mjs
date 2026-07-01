@@ -11,7 +11,7 @@ const TRIGGER_SECRET = (process.env.AGENT_TRIGGER_SECRET || '').trim();
 const TRIGGER_TIMEOUT_MS = parseInt(process.env.AGENT_TRIGGER_TIMEOUT_MS ?? '5000', 10);
 
 /**
- * @param {{ taskId: number, crawlRunId?: number, comments?: number, taskType?: string, taskStartedAt?: string }} meta
+ * @param {{ taskId: number, crawlRunId?: number, comments?: number, contents?: number, subjectTable?: string, analysisType?: string, taskType?: string, taskStartedAt?: string }} meta
  */
 export function triggerAgentEvaluation(meta) {
   if (!TRIGGER_ENABLED) {
@@ -34,6 +34,9 @@ export function triggerAgentEvaluation(meta) {
     task_id: meta.taskId,
     crawl_run_id: meta.crawlRunId ?? null,
     comments: meta.comments ?? 0,
+    contents: meta.contents ?? 0,
+    subject_table: meta.subjectTable ?? 'contents',
+    analysis_type: meta.analysisType ?? 'post_sentiment',
     task_type: meta.taskType ?? null,
     task_started_at: meta.taskStartedAt ?? null,
   };

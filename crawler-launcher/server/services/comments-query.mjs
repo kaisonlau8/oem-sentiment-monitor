@@ -1,5 +1,5 @@
 /**
- * 评论列表查询（数据浏览 / 飞书同步共用）
+ * 评论列表查询
  */
 
 import { query } from '../db/pool.mjs';
@@ -58,7 +58,6 @@ const ENRICHED_COMMENT_SELECT = `
   c.published_at,
   c.first_seen_at,
   c.last_seen_at,
-  c.feishu_record_id,
   a.nickname as author_nickname,
   a.handle as author_handle,
   a.platform_account_id as author_platform_account_id,
@@ -230,28 +229,4 @@ export async function fetchCommentIdsForTask(taskId) {
   const crawlRunId = rows[0]?.crawl_run_id;
   if (!crawlRunId) return [];
   return fetchCommentIdsForCrawlRun(crawlRunId);
-}
-
-export async function fetchCommentIdsNeedingFeishuSync({ since, limit = 500, offset = 0 } = {}) {
-  const conditions = [];
-  const values = [];
-  let idx = 1;
-
-  if (since) {
-    conditions.push(`(c.feishu_record_id is null or c.last_seen_at >= $${idx++})`);
-    values.push(toTs(since));
-  }
-
-  const where = conditions.length ? `where ${conditions.join(' and ')}` : '';
-  values.push(limit, offset);
-
-  const rows = await query(
-    `select c.id
-     from comments c
-     ${where}
-     order by c.last_seen_at desc
-     limit $${idx++} offset $${idx++}`,
-    values,
-  );
-  return rows.map((r) => r.id);
 }

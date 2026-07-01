@@ -101,6 +101,38 @@ export function truncateTitle(text) {
   return String(text).slice(0, 120);
 }
 
+/** 小红书笔记外链：无 xsec_token 时浏览器常 404 或空壳页 */
+export function buildXhsNoteUrl(noteId, xsecToken, { xsecSource = 'pc_search' } = {}) {
+  const id = s(noteId);
+  if (!id) return null;
+  const url = new URL(`https://www.xiaohongshu.com/explore/${id}`);
+  const token = s(xsecToken);
+  if (token) {
+    url.searchParams.set('xsec_token', token);
+    if (xsecSource) url.searchParams.set('xsec_source', xsecSource);
+  }
+  return url.toString();
+}
+
+/** 按平台解析可点击原帖链接（小红书会拼接 xsec_token） */
+export function resolveContentUrl(row) {
+  if (!row) return null;
+  const platform = normalizePlatform(row.platform);
+  if (platform === 'xiaohongshu') {
+    const noteId = s(row.platform_content_id) || extractXhsNoteId(row.canonical_url);
+    if (!noteId) return s(row.canonical_url);
+    return buildXhsNoteUrl(noteId, row.xsec_token) || s(row.canonical_url);
+  }
+  return s(row.canonical_url);
+}
+
+function extractXhsNoteId(url) {
+  const text = s(url);
+  if (!text) return null;
+  const match = text.match(/xiaohongshu\.com\/(?:explore|discovery\/item|search_result)\/([0-9a-f]+)/i);
+  return match?.[1] ?? null;
+}
+
 export function firstUrl(value) {
   if (!value) return null;
   if (typeof value === 'string') return value;
