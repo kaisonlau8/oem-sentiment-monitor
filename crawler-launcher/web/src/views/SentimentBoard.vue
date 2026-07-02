@@ -3,9 +3,11 @@
     <!-- 顶部标题栏 -->
     <header class="board-header">
       <div class="board-title">
-        <span class="board-title__icon">◉</span>
-        <span class="board-title__main">东风天眼</span>
-        <span class="board-title__sub">舆情看板</span>
+        <SkyeyeLogo class="board-title__logo-mark" />
+        <div class="board-title__text">
+          <span class="board-title__main">东风天眼</span>
+          <span class="board-title__sub">舆情看板</span>
+        </div>
       </div>
       <div class="board-header__right">
         <el-radio-group v-model="days" size="small" @change="loadAll">
@@ -250,6 +252,7 @@ import { LineChart, PieChart, BarChart, RadarChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent, TitleComponent, RadarComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { fetchSentimentStats, fetchBrandAnalysis, fetchBrandInsights } from '../api';
+import SkyeyeLogo from '../components/SkyeyeLogo.vue';
 
 use([LineChart, PieChart, BarChart, RadarChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, RadarComponent, CanvasRenderer]);
 
@@ -434,12 +437,13 @@ const brandMatrixOption = computed(() => {
 
 <style scoped>
 .board { min-height: 100vh; background: radial-gradient(ellipse at top, #0a1929 0%, #061327 100%); color: #c0d4e8; padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 14px; }
-.board-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 8px; border-bottom: 1px solid rgba(64,158,255,0.15); }
-.board-title { display: flex; align-items: baseline; gap: 8px; }
-.board-title__icon { color: #409eff; font-size: 20px; text-shadow: 0 0 10px rgba(64,158,255,0.6); }
+.board-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 4px 0 8px; border-bottom: 1px solid rgba(64,158,255,0.15); }
+.board-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.board-title__logo-mark { --skyeye-logo-width: 76px; --skyeye-logo-height: 50px; --skyeye-logo-iris-size: 32px; flex: 0 0 auto; }
+.board-title__text { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
 .board-title__main { font-size: 26px; font-weight: 700; color: #fff; letter-spacing: 4px; text-shadow: 0 0 20px rgba(64,158,255,0.5); }
 .board-title__sub { font-size: 16px; color: #5e7a96; letter-spacing: 2px; }
-.board-header__right { display: flex; align-items: center; gap: 12px; }
+.board-header__right { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
 .board-header__time { font-size: 13px; color: #5e7a96; font-family: 'SF Mono','Menlo',monospace; min-width: 180px; text-align: right; }
 
 .kpi-row { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 14px; }
@@ -530,5 +534,14 @@ const brandMatrixOption = computed(() => {
 .board-footer__updated { margin-left: auto; font-family: 'SF Mono','Menlo',monospace; }
 
 @media (max-width: 1400px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } .chart-row--3 { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .chart-row--3, .chart-row--2 { grid-template-columns: 1fr; } .board-title__main { font-size: 20px; } }
+@media (max-width: 900px) {
+  .board-header { align-items: flex-start; flex-direction: column; }
+  .board-title__logo-mark { --skyeye-logo-width: 64px; --skyeye-logo-height: 42px; --skyeye-logo-line-width: 2.9; --skyeye-logo-iris-size: 26px; --skyeye-logo-glint-left: 6px; --skyeye-logo-glint-top: 5px; --skyeye-logo-glint-size: 3.5px; }
+  .board-title__text { flex-wrap: wrap; row-gap: 2px; }
+  .board-header__right { width: 100%; flex-wrap: wrap; }
+  .board-header__time { min-width: 0; text-align: left; }
+  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  .chart-row--3, .chart-row--2 { grid-template-columns: 1fr; }
+  .board-title__main { font-size: 20px; }
+}
 </style>
