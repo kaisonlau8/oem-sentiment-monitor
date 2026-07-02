@@ -331,7 +331,6 @@ const engagementCards = computed(() => {
     { key: 'comments', label: '总评论', value: formatNumber(e.total_comments) },
     { key: 'shares', label: '总转发', value: formatNumber(e.total_shares) },
     { key: 'collects', label: '总收藏', value: formatNumber(e.total_collects) },
-    { key: 'plays', label: '总播放', value: formatNumber(e.total_plays) },
     { key: 'avg', label: '篇均点赞', value: formatNumber(e.avg_likes) },
     { key: 'max', label: '最高点赞', value: formatNumber(e.max_likes) },
   ];
