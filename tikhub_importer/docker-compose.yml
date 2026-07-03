@@ -1,20 +1,22 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: leadshunter-postgres
+    # 与 LeadsHunter 完全隔离：独立容器名/端口/volume，避免同名目录 project 冲突时
+    # 覆盖生产 leadshunter-postgres 容器（参见 2026-07-03 P0 事故复盘）
+    container_name: skyeye-tikhub-importer-postgres
     environment:
       POSTGRES_DB: leadshunter
       POSTGRES_USER: leadshunter
       POSTGRES_PASSWORD: leadshunter
     ports:
-      - "55432:5432"
+      - "55434:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U leadshunter -d leadshunter"]
       interval: 3s
       timeout: 3s
       retries: 20
     volumes:
-      - leadshunter_pg_data:/var/lib/postgresql/data
+      - skyeye_tikhub_importer_pg_data:/var/lib/postgresql/data
 
 volumes:
-  leadshunter_pg_data:
+  skyeye_tikhub_importer_pg_data:

@@ -1,8 +1,10 @@
-# TikHub Importer
+# TikHub Importer (OEM)
 
-> 子项目之一，整体架构见 [线索猎手项目总览](../README.md)。
+> 子项目之一，本仓库为 OEM 舆情监控独立部署。**本机同时部署 LeadsHunter，端口/容器名与其完全隔离**（见下方连接信息，端口为 55434，非 LeadsHunter 的 55432）。
 
 导入 `tikhub_search_validation` 这类 TikHub JSON 到 PostgreSQL。这个模块遵照 `tikhub_search_validation/IMPORT_SCRIPT_AND_SCHEMA_DESIGN.md` 实现：先完整保存原始 JSON，再把账号、内容、评论、话题、媒体、线索等对象归一到业务表，最后可选创建 LLM 处理任务。
+
+> **重要（2026-07-03 P0 事故后新增）**：务必使用 `docker compose -p skyeye-tikhub-importer up -d` 显式指定 project 名启动，不要省略 `-p`。本目录与 LeadsHunter 仓库中同名的 `tikhub_importer/` 目录曾经共享完全相同的容器名/端口/volume 配置，一旦省略 `-p` 且两边目录名相同，会导致 compose project 命名空间冲突，重演 2026-07-03 的数据丢失事故（详见 `../docs/incident-2026-07-03-oem-data-loss-postmortem.md`）。
 
 ## 连接信息
 
@@ -10,7 +12,7 @@ TablePlus 选择 PostgreSQL：
 
 ```text
 Host/Address: 127.0.0.1
-Port: 55432
+Port: 55434
 User: leadshunter
 Password: leadshunter
 Database: leadshunter
@@ -19,34 +21,34 @@ Database: leadshunter
 默认连接串：
 
 ```bash
-postgres://leadshunter:leadshunter@localhost:55432/leadshunter
+postgres://leadshunter:leadshunter@localhost:55434/leadshunter
 ```
 
 ## 运行
 
-启动数据库：
+启动数据库（务必带 `-p` 指定独立 project 名）：
 
 ```bash
-docker compose up -d
+docker compose -p skyeye-tikhub-importer up -d
 ```
 
 建表：
 
 ```bash
 npm install
-DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter npm run schema:apply
+DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55434/leadshunter npm run schema:apply
 ```
 
 导入样本：
 
 ```bash
-DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter npm run import:samples
+DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55434/leadshunter npm run import:samples
 ```
 
 导入任意目录：
 
 ```bash
-DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55432/leadshunter \
+DATABASE_URL=postgres://leadshunter:leadshunter@localhost:55434/leadshunter \
   npm run import -- --input /path/to/json-dir --create-llm-jobs true
 ```
 
