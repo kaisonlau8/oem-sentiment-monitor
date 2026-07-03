@@ -1,112 +1,190 @@
 ---
-description: 测试环境与生产环境配置及部署流程
+description: OEM 舆情监控系统部署环境与隔离配置
 alwaysApply: true
 ---
 
-# 部署环境
+# 部署环境（OEM 东风天眼 · 舆情雷达）
 
-## 测试环境 (Mac Studio)
-- **用途**: 本地开发、功能测试、Tunnel 调试
-- **访问方式**: `http://localhost:3000` (API) / `http://localhost:5180` (Web)
-- **数据库**: 本地 PostgreSQL (Docker)
-- **环境变量**: 
-  - `FEISHU_COMMENTS_SYNC_PRIMARY=false` (避免污染飞书生产数据)
-  - 短链域名: `example.com` 或本地域名
-- **启动命令**: `cd crawler-launcher && docker compose up -d`
-- **Docker 构建代理**（仅本机网络受限时）:
+## 项目定位
+OEM 舆情监控系统 - 从 LeadsHunter 派生的品牌舆情场景版本，部署在 Mac Studio 本机，与 LeadsHunter **完全隔离**运行。
+
+## 本地部署环境 (Mac Studio)
+- **代码路径**:
+  - 主项目: `/Users/i/myCode/oem-sentiment-monitor`
+  - Agent: `/Users/i/myCode/oem-sentiment-monitor-agent`
+- **Git 仓库**:
+  - `https://github.com/kaisonlau8/oem-sentiment-monitor.git`
+  - `https://github.com/kaisonlau8/oem-sentiment-monitor-agent.git`
+- **公网入口**: Cloudflare Tunnel（无需公网 IP）
+- **控制台域名**: `https://dfm-skyeye.41box.com`
+- **启动命令**:
   ```bash
-  # 在 .env 中设置（勿提交 Git）
-  DOCKER_BUILD_PROXY=http://host.docker.internal:7897
-  # 或临时 export（shell 内构建 npm 等）
-  export https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7897 all_proxy=socks5://127.0.0.1:7897
+  # 主项目（crawler-launcher）
+  cd /Users/i/myCode/oem-sentiment-monitor/crawler-launcher
+  docker compose -p skyeye up -d --build postgres server web
+
+  # Agent（LH_evaluation_agent）
+  cd /Users/i/myCode/oem-sentiment-monitor-agent/LH_dev/LH_evaluation_agent
+  docker compose -p skyeye-agent up -d --build
   ```
 
-## 生产环境 (阿里云 Ubuntu)
-- **服务器**: `47.238.158.51` (Ubuntu 24.04)
-- **SSH 别名**: `ubuntu-leadshunter-aliyun`
-- **代码路径**: `/opt/leadsHunter`
-- **控制台**: `https://aliyun-control-pannel-leadshunter.lancloudtech.com`
-- **短链域**: `https://a-link.lancloudtech.com/p/{code}`
-- **环境变量**:
-  - `FEISHU_COMMENTS_SYNC_PRIMARY=true` (启用评论导出到飞书)
-  - `WEBAUTHN_RP_ID=lancloudtech.com`
-- **访问方式**: Cloudflare A 记录橙云 → 宿主 Nginx (:443) → edge nginx (:8080) → Docker 容器
-- **Git 仓库**: `git@github.com:kaisonlau8/leadsHunter.git` (SSH)
-- **构建代理**: 无需配置（香港节点直连 Docker Hub / npm）
+## 与 LeadsHunter 的隔离
 
-## 测试 → 生产同步流程
+### compose project 隔离
+- OEM 主项目: `-p skyeye`（volume 前缀 `skyeye_`，镜像 tag `skyeye-*`）
+- OEM Agent: `-p skyeye-agent`（volume 前缀 `skyeye-agent_`）
+- LeadsHunter: 默认 project `crawler-launcher`（volume 前缀 `crawler-launcher_`）
 
-### 1. 本地测试完成后提交代码
-```bash
-cd /Users/i/myCode/leadsHunter
-git add .
-git commit -m "feat: ..."
-git push origin main
+> **禁止在 OEM 目录直接 `docker compose up` 不带 `-p`**：会导致 project 名与 LeadsHunter 冲突，容器互相覆盖。
+
+### 端口规划表
+
+| 服务 | LeadsHunter | OEM (skyeye) | 说明 |
+|------|-------------|--------------|------|
+| postgres | 55432 | 55433 | 宿主映射，容器内均 5432 |
+| server | 3000 | 3002 | 3001 被 m-hero-store-timeout-audit 占用 |
+| web | 5180 | 5181 | Cloudflare Tunnel 直连 5181 |
+| agent-api | 8000 | 8001 | 评分 agent API |
+| agent-web | 8787 | 8788 | agent 仪表板 |
+| edge-nginx | 8080 | — | 仅 LeadsHunter 有 |
+
+### Docker 网络隔离
+- LeadsHunter: `crawler-launcher_default`
+- OEM: `skyeye_default`（OEM 主项目与 Agent 共享此网络）
+
+### Volume 隔离
+| 用途 | LeadsHunter | OEM |
+|------|-------------|-----|
+| 主库 | `crawler-launcher_leadshunter_pg_data` | `skyeye_skyeye_pg_data` |
+| Agent 库 | `crawler-launcher_lh_agent_pgdata` | `skyeye-agent_lh_agent_pgdata` |
+
+### 镜像 tag 隔离
+| 服务 | LeadsHunter | OEM |
+|------|-------------|-----|
+| server | `crawler-launcher-server:latest` | `skyeye-server:latest` |
+| web | `leadshunter-web:latest` | `skyeye-web:latest` |
+| agent-api | `crawler-launcher-agent-api:latest` | `lh-evaluation-agent:local` |
+
+## docker-compose.override.yml 说明
+OEM 的 `crawler-launcher/docker-compose.override.yml` 实现本地隔离配置：
+- 所有 `ports` 使用 `!override` 标签强制覆盖基础 `docker-compose.yml`，避免 list 合并导致端口冲突
+- 容器名统一 `skyeye-` 前缀
+- 网络使用 `skyeye_default`（name 固定，不受 project 前缀影响）
+- Agent 回调地址指向 `skyeye-server:3000`
+
+## Cloudflare Tunnel 部署
+
+### Tunnel 配置
+- **Tunnel ID**: `dd68b748-b2c1-4bb1-a801-35b8a7ef8c8e`
+- **配置文件**: `/Users/i/.cloudflared/config-dfm-skyeye.yml`
+- **凭证文件**: `/Users/i/.cloudflared/dd68b748-b2c1-4bb1-a801-35b8a7ef8c8e.json`
+- **域名**: `dfm-skyeye.41box.com`
+- **后端**: `http://127.0.0.1:5181`（skyeye-web 容器）
+
+### 配置文件内容
+```yaml
+tunnel: dd68b748-b2c1-4bb1-a801-35b8a7ef8c8e
+credentials-file: /Users/i/.cloudflared/dd68b748-b2c1-4bb1-a801-35b8a7ef8c8e.json
+
+ingress:
+  - hostname: dfm-skyeye.41box.com
+    service: http://127.0.0.1:5181
+  - service: http_status:404
 ```
 
-### 2. 阿里云同步代码并重建
-```bash
-ssh ubuntu-leadshunter-aliyun
-cd /opt/leadsHunter
-git pull origin main
-cd crawler-launcher
-docker compose up -d --build server web
+### launchd 自启动
+- **plist**: `~/Library/LaunchAgents/com.cloudflare.cloudflared.dfm-skyeye.plist`
+- **Label**: `com.cloudflare.cloudflared.dfm-skyeye`
+- **日志**: `~/Library/Logs/com.cloudflare.cloudflared.dfm-skyeye.{out,err}.log`
+- **管理命令**:
+  ```bash
+  # 加载（开机自启）
+  launchctl load ~/Library/LaunchAgents/com.cloudflare.cloudflared.dfm-skyeye.plist
+  # 卸载
+  launchctl unload ~/Library/LaunchAgents/com.cloudflare.cloudflared.dfm-skyeye.plist
+  # 查看状态
+  launchctl list | grep dfm-skyeye
+  ```
+
+### Tunnel 工作流
+```
+用户浏览器 → dfm-skyeye.41box.com (Cloudflare 边缘)
+  → Cloudflare Tunnel (QUIC, tunnel dd68b748)
+  → Mac Studio localhost:5181 (skyeye-web nginx)
+  → /api/* → skyeye-server:3000 (Fastify)
+  → /    → Vue SPA 静态文件
 ```
 
-### 3. 验证部署
+## 环境变量 (.env)
+OEM 的 `crawler-launcher/.env` 关键配置：
+- `PRODUCT_MODE=sentiment`（舆情模式，非线索模式）
+- `AUTH_BOOTSTRAP_USERNAME=admin` / `AUTH_BOOTSTRAP_PASSWORD=admin123`
+- `WEBAUTHN_RP_ID=dfm-skyeye.41box.com`
+- `ALLOWED_ORIGINS=https://dfm-skyeye.41box.com`
+- `AGENT_TRIGGER_URL=http://skyeye-agent-api:8000/runs/trigger`
+- `TIKHUB_RPM=90`
+
+> **.env 不提交 Git**（已在 .gitignore 中）
+
+## 容器清单
+
+### OEM 主项目 (project: skyeye)
+| 容器 | 镜像 | 端口 | 说明 |
+|------|------|------|------|
+| skyeye-postgres | postgres:16-alpine | 55433→5432 | 主数据库 |
+| skyeye-server | skyeye-server:latest | 3002→3000 | Fastify API |
+| skyeye-web | skyeye-web:latest | 5181→80 | Vue 前端 + nginx 反代 |
+
+### OEM Agent (project: skyeye-agent)
+| 容器 | 镜像 | 端口 | 说明 |
+|------|------|------|------|
+| skyeye-agent-db | postgres:16-alpine | 5432 (内部) | Agent 数据库 |
+| skyeye-agent-api | lh-evaluation-agent:local | 8001→8000 | 评分 agent API |
+| skyeye-agent-web | lh-evaluation-agent-web:public | 8788→80 | Agent 仪表板 |
+
+## 部署/重建流程
+
+### 完整重建（删库重来）
 ```bash
-# 健康检查
-curl -s https://aliyun-control-pannel-leadshunter.lancloudtech.com/api/health
+# 1. 清理旧容器和 volume
+docker rm -f skyeye-web skyeye-server skyeye-postgres skyeye-agent-api skyeye-agent-db skyeye-agent-web
+docker volume rm skyeye_skyeye_pg_data skyeye-agent_lh_agent_pgdata
+docker network rm skyeye_default
 
-# 检查容器状态
-docker compose ps
+# 2. 重建主项目
+cd /Users/i/myCode/oem-sentiment-monitor/crawler-launcher
+docker compose -p skyeye up -d --build postgres server web
 
-# 查看日志
-docker compose logs -f server
+# 3. 重建 Agent（需先构建前端）
+cd /Users/i/myCode/oem-sentiment-monitor-agent/LH_dev/LH_evaluation_agent/dashboard/web
+npm install && npm run build
+cd /Users/i/myCode/oem-sentiment-monitor-agent/LH_dev/LH_evaluation_agent
+docker compose -p skyeye-agent up -d --build
 ```
 
-### 4. 数据库迁移 (如有 schema 变更)
+### 仅更新代码（保留数据）
 ```bash
-# 检查 schema.sql 是否有新增表/列
-docker compose exec -T postgres psql -U leadshunter -d leadshunter < /opt/leadsHunter/crawler-launcher/shared/schema.sql
+cd /Users/i/myCode/oem-sentiment-monitor/crawler-launcher
+git pull
+docker compose -p skyeye up -d --build server web
 ```
 
-## 安全配置 (2026-06-13 部署)
-
-### HTTP 安全头部 (Helmet)
-- 通过 `@fastify/helmet` 自动添加：HSTS、X-Frame-Options、X-Content-Type-Options、Referrer-Policy
-- 生产环境验证：`curl -sI http://127.0.0.1:3000/login | grep -iE 'x-frame|strict-transport|referrer'`
-
-### 速率限制
-- **全局**: 120 请求/分钟/IP
-- **登录端点**: 5 请求/分钟/IP (防暴力破解)
-- 配置位置: `server/index.mjs` 和 `server/routes/auth.mjs`
-
-### 环境变量安全
-- `ALLOWED_ORIGINS`: 生产环境设置为白名单域名 (逗号分隔)
-- `POSTGRES_PASSWORD`: 从 .env 读取，不要硬编码
-- `DOCKER_BUILD_PROXY`: **仅 macOS 本机构建**时配置（如 `http://host.docker.internal:7897`）；阿里云香港节点无需代理，`.env` 中勿设置
-
-### Nginx 安全配置
-- `server_tokens off`: 隐藏 Nginx 版本号
-- 安全头部: HSTS、X-Frame-Options、X-Content-Type-Options
-- 配置文件: `deploy/nginx/leadshunter-aliyun-host.conf.example`
-
-## 关键差异对照
-
-| 项 | Mac Studio (测试) | 阿里云 (生产) |
-|----|------------------|--------------|
-| 公网入口 | Cloudflare Tunnel | A 记录 + CF Proxy |
-| 短链域 | example.com | a-link.lancloudtech.com |
-| 飞书评论同步 | **关闭** (false) | **开启** (true) |
-| Agent 定时 | launchd 每 2h | systemd timer 每 2h |
-| 数据库 | 本地 Docker PG | 阿里云 Docker PG |
-| 部署方式 | 本地 git + docker compose | git pull + docker compose --build |
-| 安全头部 | Helmet 启用 | Helmet 启用 + Nginx 双重 |
-| 速率限制 | 120/min 全局, 5/min 登录 | 120/min 全局, 5/min 登录 |
+## 验证命令
+```bash
+# API 健康
+curl -s https://dfm-skyeye.41box.com/api/health
+# Agent 健康
+curl -s http://127.0.0.1:8001/health
+# 登录测试
+curl -s -X POST https://dfm-skyeye.41box.com/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+# 页面标题（应为"东风天眼 · 舆情雷达"）
+curl -s https://dfm-skyeye.41box.com/ | grep -i title
+```
 
 ## 注意事项
-- **禁止在生产环境直接修改代码**, 必须先提交到 GitHub 再同步
-- **生产环境 .env 敏感配置** (AUTH_SECRET, TIKHUB_API_TOKEN, FEISHU_APP_SECRET 等) 不要提交到 Git
-- **数据库备份**: 生产环境定期 `pg_dump` 备份到 `/opt/backups/`
-- **安全验证**: 每次部署后验证 helmet 头部和速率限制是否生效
+- **禁止不带 `-p skyeye` 在 OEM 目录执行 docker compose**：会与 LeadsHunter 共享 project 名，导致容器互相覆盖
+- **.env 敏感配置不提交 Git**
+- **Tunnel 凭证文件** (`dd68b748-*.json`) 不提交 Git，仅存于本机 `~/.cloudflared/`
+- **数据库无自动备份**：需手动 `docker exec skyeye-postgres pg_dump` 备份

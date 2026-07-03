@@ -1,0 +1,38 @@
+# OEM（东风天眼/舆情雷达）本地覆盖配置
+# 与 LeadsHunter 完全隔离：独立 project(skyeye)、独立镜像 tag、独立网络(skyeye_default)、独立 volume、独立端口
+# 所有 ports 用 !override 强制覆盖基础 docker-compose.yml，避免 list 合并导致端口冲突
+services:
+  postgres:
+    container_name: skyeye-postgres
+    ports: !override
+      - '127.0.0.1:55433:5432'
+    volumes:
+      - skyeye_pg_data:/var/lib/postgresql/data
+    networks:
+      - skyeye
+
+  server:
+    container_name: skyeye-server
+    # 3000 被 LeadsHunter 占用，3001 被 m-hero-store-timeout-audit 占用，用 3002
+    ports: !override
+      - '127.0.0.1:3002:3000'
+    environment:
+      AGENT_TRIGGER_URL: http://skyeye-agent-api:8000/runs/trigger
+      AGENT_API_URL: http://skyeye-agent-api:8000
+    networks:
+      - skyeye
+
+  web:
+    container_name: skyeye-web
+    # 5180 被 LeadsHunter 占用，用 5181
+    ports: !override
+      - '127.0.0.1:5181:80'
+    networks:
+      - skyeye
+
+volumes:
+  skyeye_pg_data:
+
+networks:
+  skyeye:
+    name: skyeye_default
